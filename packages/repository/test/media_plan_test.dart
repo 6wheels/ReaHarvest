@@ -23,6 +23,7 @@ FixFacts facts({
   Set<String> files = const {},
   Map<String, ProjectFacts> projects = const {},
   Map<String, String> unreadable = const {},
+  Set<String> titles = const {},
   String root = song,
   String? target,
   Set<String>? targetNames,
@@ -36,6 +37,7 @@ FixFacts facts({
     ],
     projects: projects,
     unreadable: unreadable,
+    titles: titles,
     files: {for (final path in all) path: entry(path)},
     target: targetNames == null ? null : entry(target!, directory: true),
     targetNames: targetNames ?? const {},
@@ -360,6 +362,56 @@ void main() {
       expect(files(plan), ['move $song/Media/a.rpp -> $song/a/a.rpp']);
     });
 
+    test('a version of a title named Unsorted is copied, not moved', () {
+      final plan = planFix(
+        organize([version('$song/a.rpp', 'a')]),
+        facts(
+          // Only the title Unsorted itself is a title, not its album.
+          titles: {'band/album/unsorted'},
+          projects: {
+            '$song/a.rpp': project([r'..\Unsorted\v\sub.rpp']),
+            'Band/Album/Unsorted/v/sub.rpp': project(const []),
+          },
+        ),
+      );
+
+      expect(files(plan), contains(startsWith('copy Band/Album/Unsorted/v/')));
+      expect(
+        files(plan).where((f) => f.startsWith('move Band/Album/Unsorted')),
+        isEmpty,
+      );
+    });
+
+    test('a project in the Unsorted folder of a title is moved', () {
+      final plan = planFix(
+        organize([version('$song/a.rpp', 'a')]),
+        facts(
+          titles: {song.toLowerCase()},
+          projects: {
+            '$song/a.rpp': project([r'Unsorted\sub.rpp']),
+            '$song/Unsorted/sub.rpp': project(const []),
+          },
+        ),
+      );
+
+      expect(files(plan), contains(startsWith('move $song/Unsorted/sub.rpp')));
+    });
+
+    test('a project in the Unsorted folder of a title too high is moved', () {
+      final plan = planFix(
+        organize([version('$song/a.rpp', 'a')]),
+        facts(
+          titles: {'band/song'},
+          projects: {
+            '$song/a.rpp': project([r'..\..\Song\Unsorted\sub.rpp']),
+            'Band/Song/Unsorted/sub.rpp': project(const []),
+          },
+        ),
+      );
+
+      expect(files(plan), contains(startsWith('move Band/Song/Unsorted/sub')));
+    });
+
     test('creates the node file of a title without one', () {
       final plan = planFix(
         OrganizeTitle('Loose', 'Loose', [
@@ -447,6 +499,38 @@ void main() {
     late MemoryStorage storage;
 
     setUp(() => storage = MemoryStorage());
+
+    test('finds the titles holding an Unsorted folder on the way', () async {
+      storage
+        ..put('$song/.node.json', '{"nodeId":"${newUlid()}","level":"title"}')
+        ..put(
+          '$song/a.rpp',
+          rpp([
+            r'Unsorted\sub.rpp',
+            r'..\Unsorted\o.rpp',
+            r'..\Other\Unsorted\x.rpp',
+          ]),
+        )
+        ..put('$song/Unsorted/sub.rpp', rpp(const []))
+        // A level: not a title.
+        ..put(
+          'Band/Album/.node.json',
+          '{"nodeId":"${newUlid()}","level":"album"}',
+        )
+        ..put('Band/Album/Unsorted/o.rpp', rpp(const []))
+        // Unreadable node file: no title.
+        ..put('Band/Album/Other/.node.json', 'not json')
+        ..put('Band/Album/Other/Unsorted/x.rpp', rpp(const []));
+
+      final gathered = await gatherFix(
+        storage,
+        OrganizeTitle(song, song, [
+          version('$song/a.rpp', 'a'),
+        ], level: 'title'),
+      );
+
+      expect(gathered.titles, {song.toLowerCase()});
+    });
 
     test('reads each project once, one at a time, text not kept', () async {
       storage

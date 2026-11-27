@@ -51,7 +51,28 @@ final class FixFacts {
     this.target,
     this.targetNames = const {},
     this.targetIds = const {},
+    this.unsortedFolder,
+    this.unsortedNames = const {},
+    this.titles = const {},
   });
+
+  /// Lowercase paths of the titles holding an `Unsorted` folder on the way
+  /// to a file of the fix: only there is `Unsorted` a reserved folder.
+  final Set<String> titles;
+
+  /// These facts, with [titles].
+  FixFacts withTitles(Set<String> titles) => FixFacts(
+    entries: entries,
+    projects: projects,
+    unreadable: unreadable,
+    files: files,
+    target: target,
+    targetNames: targetNames,
+    targetIds: targetIds,
+    unsortedFolder: unsortedFolder,
+    unsortedNames: unsortedNames,
+    titles: titles,
+  );
 
   /// Every entry of the folder of the fix (its candidate root, or the
   /// folder of the project moved), listed before any change.
@@ -78,10 +99,19 @@ final class FixFacts {
   /// Version ids of the projects of the target title, when it is another
   /// folder than the one of the fix.
   final Set<VersionId> targetIds;
+
+  /// For an [AttachFile]: path of the `Unsorted/` folder of the target
+  /// title (in any case), null if it has none.
+  final String? unsortedFolder;
+
+  /// For an [AttachFile]: lowercase names of the entries of
+  /// [unsortedFolder].
+  final Set<String> unsortedNames;
 }
 
-/// What a moved or copied file is, for the report.
-enum FileRole { media, proxy, project, folder }
+/// What a moved or copied file is, for the report: [unsorted] for a file
+/// found outside any title, moved into the `Unsorted/` folder of a title.
+enum FileRole { media, proxy, project, folder, unsorted }
 
 /// One operation of a [MediaPlan], applied in order.
 sealed class MediaOperation {
@@ -185,7 +215,8 @@ final class RewriteProject extends MediaOperation {
 
 /// Operations of a fix, in order, and what is left intact or reported with
 /// its reason ([ReportKind.missingMedia], [ReportKind.externalMedia],
-/// [ReportKind.referencedByPlugin], [ReportKind.statusFolderUnmatched],
+/// [ReportKind.referencedByPlugin], [ReportKind.referencedByProject],
+/// [ReportKind.projectUnreadable], [ReportKind.statusFolderUnmatched],
 /// [ReportKind.targetExists], [ReportKind.fixFailed]).
 typedef MediaPlan = ({List<MediaOperation> operations, Report blocked});
 
@@ -197,6 +228,8 @@ const blockingKinds = {
   ReportKind.missingMedia,
   ReportKind.externalMedia,
   ReportKind.referencedByPlugin,
+  ReportKind.referencedByProject,
+  ReportKind.projectUnreadable,
   ReportKind.targetExists,
   ReportKind.fixFailed,
 };
@@ -270,11 +303,105 @@ MediaPlanCounts countPlan(MediaPlan plan) {
 ///
 /// Nothing is planned if a project of the fix cannot be read: its media
 /// are unknown ([ReportKind.fixFailed]).
+///
+/// An [AttachFile] moves its file into the `Unsorted/` folder of its
+/// target title, created if missing, under a free `name (n)` variant of its
+/// name; nothing is planned ([ReportKind.fixFailed]) when the file is
+/// missing or a folder, when the target is not a title (no node file), when
+/// the file already lies in its `Unsorted/` folder, or when the title holds
+/// a file named `Unsorted`.
 MediaPlan planFix(
   MigrationFix fix,
   FixFacts facts, {
   Map<String, List<String>> usage = const {},
-}) => _Planner(fix, facts, usage).plan();
+}) => switch (fix) {
+  AttachFile() => _planAttach(fix, facts, usage),
+  _ => _Planner(fix, facts, usage).plan(),
+};
+
+/// The plan of [fix] ([planFix]).
+MediaPlan _planAttach(
+  AttachFile fix,
+  FixFacts facts,
+  Map<String, List<String>> usage,
+) {
+  MediaPlan failed(String detail) => (
+    operations: const [],
+    blocked: Report({
+      ReportKind.fixFailed: [ReportItem(fix.path, detail)],
+    }),
+  );
+  final source = facts.entries
+      .where((e) => e.path.toLowerCase() == fix.path.toLowerCase())
+      .firstOrNull;
+  if (source == null || source.isDirectory) {
+    return failed('No file at ${fix.path}');
+  }
+  final name = p.posix.basename(fix.path);
+  // A file a project names is never moved automatically (SPEC §4.3).
+  final referencing = {
+    for (final MapEntry(key: file, value: projects) in usage.entries)
+      if (file.toLowerCase() == fix.path.toLowerCase()) ...projects,
+  };
+  final naming = {
+    for (final MapEntry(key: project, value: named) in facts.projects.entries)
+      if (named.namedFiles.any((n) => n.toLowerCase() == name.toLowerCase()))
+        project,
+  };
+  if (referencing.isNotEmpty || naming.isNotEmpty) {
+    String lines(Set<String> projects) =>
+        (projects.toList()..sort()).join('\n');
+    return (
+      operations: const [],
+      blocked: Report({
+        if (referencing.isNotEmpty)
+          ReportKind.referencedByProject: [
+            ReportItem(fix.path, lines(referencing)),
+          ],
+        if (naming.isNotEmpty)
+          ReportKind.referencedByPlugin: [ReportItem(fix.path, lines(naming))],
+      }),
+    );
+  }
+  if (facts.unreadable.isNotEmpty) {
+    // The file is kept: one item for it, naming the projects.
+    return (
+      operations: const [],
+      blocked: Report({
+        ReportKind.projectUnreadable: [
+          ReportItem(
+            fix.path,
+            (facts.unreadable.keys.toList()..sort()).join('\n'),
+          ),
+        ],
+      }),
+    );
+  }
+  final target = fix.target;
+  if (facts.target == null || !facts.targetNames.contains(nodeFileName)) {
+    return failed('No title at $target');
+  }
+  final existing = facts.unsortedFolder;
+  if (existing == null &&
+      facts.targetNames.contains(unsortedFolderName.toLowerCase())) {
+    return failed('A file named $unsortedFolderName is in $target');
+  }
+  final folder = existing ?? joinPath(target, unsortedFolderName);
+  if (isWithin(fix.path, folder)) return failed('Already in $folder');
+  final stem = p.posix.basenameWithoutExtension(name);
+  final ext = p.posix.extension(name);
+  var free = name;
+  for (var i = 2; facts.unsortedNames.contains(free.toLowerCase()); i++) {
+    free = '$stem ($i)$ext';
+  }
+  return (
+    operations: [
+      if (existing == null) CreateFolder(folder),
+      MoveFile(fix.path, joinPath(folder, free), role: FileRole.unsorted),
+    ],
+    blocked: const Report(),
+  );
+}
 
 /// State of one [planFix].
 final class _Planner {
@@ -760,13 +887,24 @@ final class _Planner {
   /// a title): it is copied, not moved.
   bool _shared(String key, String source) {
     if (pinned.contains(key)) return true;
-    if (isProjectFile(key) && !parentOf(key).split('/').any(isReservedFolder)) {
-      return true;
-    }
+    if (isProjectFile(key) && !_inReservedFolder(key)) return true;
     final others = users[key] ?? const {};
     if (others.any((s) => s != source.toLowerCase())) return true;
     return (usedBy[key] ?? const []).any(
       (p) => !sources.contains(p.toLowerCase()),
+    );
+  }
+
+  /// Whether the folders of [key] include a reserved one. `Unsorted` is
+  /// reserved only directly in a title ([FixFacts.titles]), not in a level
+  /// or a title named like it.
+  bool _inReservedFolder(String key) {
+    final segments = parentOf(key).split('/');
+    return segments.indexed.any(
+      (e) =>
+          isReservedOutsideTitle(e.$2) ||
+          (isReservedFolder(e.$2) &&
+              facts.titles.contains(segments.take(e.$1).join('/'))),
     );
   }
 

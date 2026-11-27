@@ -51,8 +51,50 @@ Map<String, List<String>> mediaUsage(ScanResult result) {
 /// reference, each read once, one at a time, its text not kept (gathering
 /// stops at the first unreadable or missing one, recorded); the entries of
 /// the files they reference and of the proxy files of the subprojects; the
-/// target folder and the names it holds.
+/// target folder and the names it holds. For an [AttachFile]: the entry
+/// of its file, the target folder, the names it holds and those of its
+/// `Unsorted/` folder.
 Future<FixFacts> gatherFix(RepositoryStorage storage, MigrationFix fix) async {
+  if (fix is AttachFile) return _gatherAttach(storage, fix);
+  final facts = await _gatherProjects(storage, fix);
+  return facts.withTitles(await _titlesWithUnsorted(storage, fix, facts));
+}
+
+/// Lowercase paths of the titles (nodes of the level of [fix]) holding an
+/// `Unsorted` folder on the way to a file of [facts]: `Unsorted` is
+/// reserved only in a title, wherever it is placed.
+Future<Set<String>> _titlesWithUnsorted(
+  RepositoryStorage storage,
+  MigrationFix fix,
+  FixFacts facts,
+) async {
+  final candidates = <String>{};
+  for (final path in [...facts.files.keys, ...facts.projects.keys]) {
+    final segments = parentOf(path).split('/');
+    for (var i = 0; i < segments.length; i++) {
+      if (segments[i].toLowerCase() == unsortedFolderName.toLowerCase()) {
+        candidates.add(segments.take(i).join('/'));
+      }
+    }
+  }
+  final titles = <String>{};
+  for (final dir in candidates) {
+    try {
+      if ((await readNodeFile(storage, dir))?.level == fix.level) {
+        titles.add(dir.toLowerCase());
+      }
+    } on Object catch (error) {
+      if (!isReadFailure(error)) rethrow;
+    }
+  }
+  return titles;
+}
+
+/// The facts of the projects of [fix] ([gatherFix]).
+Future<FixFacts> _gatherProjects(
+  RepositoryStorage storage,
+  MigrationFix fix,
+) async {
   final root = fix is MoveProject ? parentOf(fix.path) : fix.path;
   final shallow = fix is OrganizeTitle && !fix.titleFolder;
   final entries = await storage.list(
@@ -140,6 +182,66 @@ Future<FixFacts> gatherFix(RepositoryStorage storage, MigrationFix fix) async {
   return facts();
 }
 
+/// The facts of [fix] ([gatherFix]).
+Future<FixFacts> _gatherAttach(
+  RepositoryStorage storage,
+  AttachFile fix,
+) async {
+  final source = await storage.stat(fix.path);
+  final target = await storage.stat(fix.target);
+  final targetEntries = target != null && target.isDirectory
+      ? await storage.list(fix.target)
+      : const <StorageEntry>[];
+  final unsorted = targetEntries
+      .where(
+        (e) =>
+            e.isDirectory &&
+            p.posix.basename(e.path).toLowerCase() ==
+                unsortedFolderName.toLowerCase(),
+      )
+      .firstOrNull;
+  // The projects beside the file may name it (a plugin state, SPEC §4.3).
+  final named = <String, ProjectFacts>{};
+  final unreadable = <String, String>{};
+  if (source != null && !source.isDirectory) {
+    final name = p.posix.basename(fix.path);
+    // The projects of the folder, and of its parents up to the library
+    // root: an unreadable one may use the file (its recordings lie in a
+    // subfolder).
+    for (var dir = parentOf(fix.path); ; dir = parentOf(dir)) {
+      for (final e in await storage.list(dir)) {
+        if (e.isDirectory || !isProjectFile(e.path)) continue;
+        try {
+          final facts = await _readFacts(storage, e.path, [name]);
+          if (dir == parentOf(fix.path)) named[e.path] = facts;
+        } on Object catch (error) {
+          // Any read failure (a locked file too) blocks the attachment.
+          if (!isReadFailure(error)) rethrow;
+          unreadable[e.path] = error is FormatException
+              ? error.message
+              : '$error';
+        }
+      }
+      if (dir.isEmpty) break;
+    }
+  }
+  return FixFacts(
+    entries: [?source],
+    projects: named,
+    unreadable: unreadable,
+    target: target,
+    targetNames: {
+      for (final e in targetEntries) p.posix.basename(e.path).toLowerCase(),
+    },
+    unsortedFolder: unsorted?.path,
+    unsortedNames: {
+      if (unsorted != null)
+        for (final e in await storage.list(unsorted.path))
+          p.posix.basename(e.path).toLowerCase(),
+    },
+  );
+}
+
 /// Facts of the project [path], with which of [names] it names outside its
 /// `FILE` lines. Throws [FormatException] if it is missing or cannot be
 /// read.
@@ -184,6 +286,8 @@ Future<Report> applyPlan(RepositoryStorage storage, MediaPlan plan) async {
             add(ReportKind.projectMoved, ReportItem(to, from));
           case FileRole.folder:
             add(ReportKind.folderMoved, ReportItem(to, from));
+          case FileRole.unsorted:
+            add(ReportKind.fileUnsorted, ReportItem(to, from));
           case FileRole.proxy:
             break;
         }

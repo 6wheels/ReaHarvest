@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:reaharvest_domain/reaharvest_domain.dart';
 
@@ -52,6 +53,10 @@ final class MemoryStorage implements RepositoryStorage {
   /// [append] writes before throwing, as a write cut by the failure or one
   /// failing at its flush; null: none.
   double? appendedOnFailure;
+
+  /// Paths whose `read` throws a [FileSystemException], as a file locked by
+  /// another program.
+  final locked = <String>{};
 
   var _changes = 0;
 
@@ -149,6 +154,7 @@ final class MemoryStorage implements RepositoryStorage {
   Stream<List<int>> read(String path) async* {
     final f = files[path];
     if (f == null) throw StateError('No file $path');
+    if (locked.contains(path)) throw const FileSystemException('locked');
     reads.add(path);
     final project = path.toLowerCase().endsWith('.rpp');
     if (project && ++_openProjectReads > maxOpenProjectReads) {

@@ -420,6 +420,92 @@ void main() {
       expect(result.corrupted, isEmpty);
     });
 
+    test('lists no file beside an unreadable project', () async {
+      final lib = library(Layout.classic());
+      put('band/album/song/v1/v1.rpp', unknown);
+      put('loose/bad.rpp', r'<REAPER_PROJECT  <TRACK');
+      put('loose/sample.wav', 'x');
+      put('free/sample.wav', 'x');
+
+      final result = await scan(storage, lib);
+
+      expect(result.issues.items[ReportKind.fileOutsideTitle], [
+        const ReportItem('free/sample.wav'),
+      ]);
+    });
+
+    test('Unsorted is reserved only directly in a title', () async {
+      final lib = library(Layout.classic());
+      put('Unsorted/demo.rpp', unknown);
+      put('band/album/Unsorted/v1/v1.rpp', unknown);
+
+      final result = await scan(storage, lib);
+
+      // A root folder is a level; a title may be named Unsorted.
+      expect(result.titles.map((t) => t.path), ['band/album/Unsorted']);
+      expect(result.candidates.map((c) => c.root), contains('Unsorted'));
+    });
+
+    test('a title named Unsorted still gets its To sort card', () async {
+      final lib = library(Layout.classic());
+      put('band/album/Unsorted/v1/v1.rpp', unknown);
+      put('band/album/Unsorted/loose.rpp', unknown);
+
+      final result = await scan(storage, lib);
+
+      expect(result.titles.map((t) => t.path), ['band/album/Unsorted']);
+      final candidate = result.candidates.singleWhere(
+        (c) => c.root == 'band/album/Unsorted',
+      );
+      expect(candidate.issues.items, contains(ReportKind.projectInTitleFolder));
+    });
+
+    test('lists no file in the subfolders of an unreadable project', () async {
+      final lib = library(Layout.classic());
+      put('band/album/song/v1/v1.rpp', unknown);
+      put('loose/bad.rpp', r'<REAPER_PROJECT  <TRACK');
+      put('loose/Audio/kick.wav', 'x');
+      put('free/sample.wav', 'x');
+
+      final result = await scan(storage, lib);
+
+      expect(result.issues.items[ReportKind.fileOutsideTitle], [
+        const ReportItem('free/sample.wav'),
+      ]);
+    });
+
+    test('lists no file under an unreadable project at the root', () async {
+      final lib = library(Layout.classic());
+      put('band/album/song/v1/v1.rpp', unknown);
+      put('bad.rpp', r'<REAPER_PROJECT  <TRACK');
+      put('Audio/x.wav', 'x');
+
+      final result = await scan(storage, lib);
+
+      expect(result.issues.items[ReportKind.fileOutsideTitle], isNull);
+    });
+
+    test(
+      'the Unsorted folder of a title placed too high is reserved',
+      () async {
+        final lib = library(Layout.classic());
+        put(
+          'band/Song/.node.json',
+          '{"nodeId":"${newUlid()}","level":"title"}',
+        );
+        put('band/Song/v1/v1.rpp', unknown);
+        put('band/Song/Unsorted/old.rpp', unknown);
+
+        final result = await scan(storage, lib);
+
+        final names = [
+          for (final c in result.candidates)
+            for (final v in c.versions) '${c.root}|${v.fileName}',
+        ];
+        expect(names.where((n) => n.contains('old.rpp')), isEmpty);
+      },
+    );
+
     test('reports corrupted node and project files', () async {
       final lib = library(Layout.classic());
       put('other/broken/.node.json', 'not json');
@@ -465,7 +551,13 @@ void main() {
         'band/album/song',
         'proj',
       });
-      expect(issuePaths(result), ['proj/proj.rpp']);
+      expect(issuePaths(result), [
+        'proj/proj.rpp',
+        // Outside any title.
+        'band/album/empty/notes.txt',
+        'band/audio-files/kick.wav',
+        'band/render/sub/mix.wav',
+      ]);
       for (final dir in [
         'band/audio-files',
         'band/render',
@@ -533,6 +625,69 @@ void main() {
       expect(result.corrupted, isEmpty);
       expect(result.nodes.containsKey('band/audio-files'), isFalse);
       expect(exists('band/audio-files/.node.json'), isTrue);
+    });
+
+    test(
+      'an Unsorted folder of a title is neither a version nor a node',
+      () async {
+        final lib = library(Layout.classic());
+        put('band/album/song/v1/v1.rpp', unknown);
+        put('band/album/song/Unsorted/old.rpp', unknown);
+        put('band/album/song/unsorted/.node.json', '{"nodeId": "01X"}');
+        put('band/album/song/Unsorted/notes.txt', 'x');
+        // Not the Unsorted folder of a title: an orphan node file.
+        put('Unsorted/.node.json', '{"nodeId": "01Y"}');
+
+        final result = await scan(storage, lib);
+
+        expect(result.titles.single.versions.map((v) => v.folder), ['v1']);
+        expect(result.orphanNodes, ['Unsorted/.node.json']);
+        expect(issuePaths(result), isEmpty);
+      },
+    );
+
+    test('reports the files outside any title', () async {
+      final lib = library(Layout.classic());
+      const loose = '''
+<REAPER_PROJECT 0.1 "7.0" 0
+  <TRACK
+    <ITEM
+      <SOURCE WAVE
+        FILE "media/kick.wav"
+      >
+    >
+  >
+>
+''';
+      put('.library.json', '{}');
+      put('band/album/song/v1/v1.rpp', unknown);
+      put('band/album/song/notes.txt', 'in the title');
+      put('readme.txt', 'x');
+      put('band/cover.jpg', 'x');
+      put('band/old/.node.json', '{"nodeId": "01X", "level": "album"}');
+      put('band/Thumbs.db', 'excluded');
+      // A project above the title level, its media and a file beside it.
+      put('band/loose.rpp', loose);
+      put('band/media/kick.wav', 'x');
+      put('band/todo.txt', 'x');
+
+      final result = await scan(storage, lib);
+
+      expect(result.issues.items[ReportKind.fileOutsideTitle], [
+        const ReportItem('band/cover.jpg'),
+        const ReportItem('band/todo.txt'),
+        const ReportItem('readme.txt'),
+      ]);
+      expect(result.orphanNodes, ['band/old/.node.json']);
+    });
+
+    test('a free tree reports no file outside any title', () async {
+      put('a/a.rpp', unknown);
+      put('readme.txt', 'x');
+
+      final result = await scan(storage, library(null));
+
+      expect(result.issues.items[ReportKind.fileOutsideTitle], isNull);
     });
 
     test('is incremental by size and mtime', () async {
