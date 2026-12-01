@@ -359,6 +359,8 @@
   "applicationVersion": "Version",
   "licenses": "Licences",
   "showLicenses": "Afficher les licences",
+  "reaperTrademark": "REAPER est une marque déposée de Cockos Incorporated, utilisée avec autorisation.",
+  "reaperNotAffiliated": "ReaHarvest est un projet indépendant, ni affilié à Cockos Incorporated ni approuvé par elle.",
   "tagsLabel": "Tags",
   "tagAddHint": "Ajouter un tag",
   "tagRemove": "Retirer le tag {tag}",

@@ -50,6 +50,7 @@ flutter:
   assets:
     - assets/fonts/Inter-OFL.txt
     - assets/fonts/JetBrainsMono-OFL.txt
+    - assets/third_party/reaper/NOTICE
     - assets/third_party/reaper/reaper.png
     - assets/brand/reaharvest-1024.png
   fonts:

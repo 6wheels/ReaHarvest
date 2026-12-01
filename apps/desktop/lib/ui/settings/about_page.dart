@@ -33,6 +33,20 @@ class AboutPage extends StatelessWidget {
                 ?.copyWith(fontWeight: Weights.bold),
           ),
         ),
+        Padding(
+          padding: const EdgeInsets.only(bottom: Space.s),
+          child: Text(
+            l10n.reaperTrademark,
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.only(bottom: Space.l),
+          child: Text(
+            l10n.reaperNotAffiliated,
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ),
         FormRow(label: l10n.applicationVersion, child: const Text(appVersion)),
         FormRow(
           label: l10n.licenses,

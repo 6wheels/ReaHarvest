@@ -55,6 +55,9 @@ Future<void> main() async {
     yield LicenseEntryWithLineBreaks([
       'JetBrains Mono',
     ], await rootBundle.loadString('assets/fonts/JetBrainsMono-OFL.txt'));
+    yield LicenseEntryWithLineBreaks([
+      'REAPER logo',
+    ], await rootBundle.loadString('assets/third_party/reaper/NOTICE'));
   });
 
   final appData = _dataDir.isEmpty ? appDataDirectory() : _dataDir;
