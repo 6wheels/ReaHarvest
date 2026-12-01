@@ -6,7 +6,6 @@ import '../../l10n/app_localizations.dart';
 import '../../state/providers.dart';
 import '../../state/reaper.dart';
 import '../../state/report_paths.dart';
-import '../../state/tasks.dart';
 import '../../state/version_actions.dart';
 import '../../theme/app_theme.dart';
 import '../formats.dart';
@@ -42,17 +41,6 @@ class VersionPane extends ConsumerWidget {
   Future<void> _edit(BuildContext context, WidgetRef ref) async {
     final name = await showEditVersionDialog(context, ref, title, version);
     if (name != null) onSelect(name);
-  }
-
-  Future<void> _backup(BuildContext context, WidgetRef ref) async {
-    final l10n = AppLocalizations.of(context);
-    final tasks = ref.read(tasksProvider.notifier);
-    try {
-      await ref.read(versionActionsProvider).backup(title, version);
-      tasks.notify(l10n.backupCreated);
-    } on Object catch (e) {
-      fail(tasks, l10n, e);
-    }
   }
 
   @override
@@ -176,7 +164,8 @@ class VersionPane extends ConsumerWidget {
             if (hasHistory)
               OutlinedButton.icon(
                 icon: const Icon(Icons.bookmark_add_outlined, size: IconSize.l),
-                onPressed: () => _backup(context, ref),
+                onPressed: () =>
+                    backupVersionFromUi(context, ref, title, version),
                 label: Text(l10n.createBackup),
               ),
             MenuAnchor(

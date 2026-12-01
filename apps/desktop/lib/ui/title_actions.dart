@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart' hide Title;
+import 'package:path/path.dart' as p;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:reaharvest_domain/reaharvest_domain.dart';
 
@@ -8,9 +9,10 @@ import '../state/providers.dart';
 import '../theme/app_theme.dart';
 import 'formats.dart';
 import 'kit/kit.dart';
-import 'labels.dart';
 import 'project_actions.dart';
 import 'title_detail/title_detail_page.dart';
+import 'versions/new_version_dialog.dart';
+import 'versions/version_ui_actions.dart';
 
 /// Version opened by the quick "Open in REAPER" button: the latest one of
 /// member [me], else the latest one; null without versions.
@@ -107,6 +109,12 @@ class _TitleActionsState extends ConsumerState<TitleActions> {
     final l10n = AppLocalizations.of(context);
     final visible = widget.visible || _menuOpen;
     final t = widget.title;
+    final freeTree =
+        ref.watch(indexedLibrariesProvider)[t.libraryId]?.isFreeTree ?? true;
+    final backupSource = quickVersion(
+      t,
+      ref.watch(settingsProvider.select((s) => s.identity.memberId)),
+    );
     // Always the width of every action, so that what follows it in a row
     // does not move with a title that has fewer.
     return SizedBox(
@@ -152,27 +160,42 @@ class _TitleActionsState extends ConsumerState<TitleActions> {
                     focusMenuEntry(_first);
                   },
                   onClose: () => setState(() => _menuOpen = false),
-                  // Not wired yet (#51 and following).
                   menuChildren: [
+                    if (!freeTree) ...[
+                      MenuItemButton(
+                        focusNode: _first,
+                        leadingIcon: const Icon(Icons.add_rounded),
+                        onPressed: () => showNewVersionDialog(
+                          context,
+                          t,
+                          recentVersions(t).firstOrNull,
+                        ),
+                        child: Text(l10n.newVersion),
+                      ),
+                      if (backupSource != null)
+                        MenuItemButton(
+                          leadingIcon: const Icon(Icons.bookmark_add_outlined),
+                          onPressed: () => backupVersionFromUi(
+                            context,
+                            ref,
+                            t,
+                            backupSource,
+                          ),
+                          child: Text(l10n.createBackup),
+                        ),
+                    ],
                     MenuItemButton(
-                      leadingIcon: const Icon(Icons.add_rounded),
-                      child: Text(l10n.newVersion),
-                    ),
-                    MenuItemButton(
-                      leadingIcon: const Icon(Icons.bookmark_add_outlined),
-                      child: Text(l10n.createBackup),
-                    ),
-                    SubmenuButton(
-                      focusNode: _first,
-                      leadingIcon: const Icon(Icons.flag_outlined),
-                      menuChildren: [
-                        for (final s in Title.defaultStatuses)
-                          MenuItemButton(child: Text(statusLabel(l10n, s))),
-                      ],
-                      child: Text(l10n.changeStatus),
-                    ),
-                    MenuItemButton(
+                      focusNode: freeTree ? _first : null,
                       leadingIcon: const Icon(Icons.folder_open_outlined),
+                      onPressed: () => ref.read(openFolderProvider)(
+                        p.joinAll([
+                          ref
+                              .read(settingsProvider)
+                              .library(t.libraryId)!
+                              .libraryRoot,
+                          ...t.path.split('/'),
+                        ]),
+                      ),
                       child: Text(l10n.showInExplorer),
                     ),
                   ],
