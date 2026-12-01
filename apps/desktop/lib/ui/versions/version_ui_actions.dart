@@ -53,6 +53,24 @@ void fail(TasksNotifier tasks, AppLocalizations l10n, Object e) {
   tasks.notify(failureMessage(l10n, e), level: NoticeLevel.error);
 }
 
+/// Backs up [version] of [title] as a foreground task; the outcome in the
+/// notification zone.
+Future<void> backupVersionFromUi(
+  BuildContext context,
+  WidgetRef ref,
+  Title title,
+  Version version,
+) async {
+  final l10n = AppLocalizations.of(context);
+  final tasks = ref.read(tasksProvider.notifier);
+  try {
+    await ref.read(versionActionsProvider).backup(title, version);
+    tasks.notify(l10n.backupCreated);
+  } on Object catch (e) {
+    fail(tasks, l10n, e);
+  }
+}
+
 /// Sets the [status] of [version] of [title]; failures in the notification
 /// zone.
 Future<void> setVersionStatusFromUi(
