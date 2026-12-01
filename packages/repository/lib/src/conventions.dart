@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:path/path.dart' as p;
 
 import 'mounted_folder_storage.dart';
@@ -9,15 +11,27 @@ const collabFolderName = '.collab';
 /// (SPEC §5.8).
 const migrationFolderName = '.migration';
 
+/// Folder of a title holding the files found outside any title by the
+/// migration (SPEC §3.2, §5.8 step 4).
+const unsortedFolderName = 'Unsorted';
+
 /// Title subfolders that are not versions (SPEC §3.2), lowercase.
-const reservedTitleFolders = {'assets', '.trash'};
+const reservedTitleFolders = {'assets', 'unsorted', '.trash'};
 
 /// Version subfolders (SPEC §3.2), lowercase.
 const reservedVersionFolders = {'media', 'renders', 'backups', '.history'};
 
-/// Whether [name] is a reserved folder of a title (`Assets`, `.trash`).
+/// Whether [name] is a reserved folder of a title (`Assets`, `Unsorted`,
+/// `.trash`).
 bool isReservedTitleFolder(String name) =>
     reservedTitleFolders.contains(name.toLowerCase());
+
+/// Whether [name] is a reserved folder wherever it lies, as a layout level
+/// or a title: `Unsorted` is reserved only directly in a title (SPEC §3.2),
+/// so it is left out here.
+bool isReservedOutsideTitle(String name) =>
+    isReservedFolder(name) &&
+    name.toLowerCase() != unsortedFolderName.toLowerCase();
 
 /// Whether [name] is a reserved folder of a version (`Media`, `.history`…).
 bool isReservedVersionFolder(String name) =>
@@ -86,3 +100,8 @@ bool isValidFolderName(String name) =>
     !name.endsWith('.') &&
     !name.endsWith(' ') &&
     !RegExp(r'[<>:"/\\|?*\x00-\x1F]').hasMatch(name);
+
+/// Whether [error] is a read failure (I/O error) or invalid content (bad
+/// syntax or shape): the file is then unreadable, not a bug.
+bool isReadFailure(Object error) =>
+    error is IOException || error is FormatException || error is TypeError;

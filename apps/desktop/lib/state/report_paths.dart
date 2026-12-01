@@ -14,6 +14,8 @@ const _pathDetails = {
   ReportKind.mediaMoved,
   ReportKind.mediaCopied,
   ReportKind.referencedByPlugin,
+  ReportKind.referencedByProject,
+  ReportKind.projectUnreadable,
 };
 
 /// [report] of the library at [root], with absolute paths, details

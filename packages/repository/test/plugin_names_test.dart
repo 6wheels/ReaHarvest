@@ -44,6 +44,163 @@ String project(List<int> state, {List<String> media = const []}) => [
 ].join('\n');
 
 void main() {
+  group('attaching a file a project uses', () {
+    late MemoryStorage storage;
+
+    setUp(() {
+      storage = MemoryStorage()
+        ..put('$song/.node.json', '{}')
+        ..put('Band/hat.wav', 'hat');
+    });
+
+    Future<MediaPlan> attach({
+      Map<String, List<String>> usage = const {},
+    }) async {
+      const fix = AttachFile('Band/hat.wav', song);
+      return planFix(fix, await gatherFix(storage, fix), usage: usage);
+    }
+
+    test('is moved when no project uses it', () async {
+      storage.put('Band/other.rpp', project(utf16le('nothing')));
+
+      final plan = await attach();
+
+      expect(plan.blocked.isEmpty, isTrue);
+      expect(plan.operations, isNotEmpty);
+    });
+
+    test('is kept when a project names it in a plugin state', () async {
+      storage.put('Band/tracks.rpp', project(utf16le(r'D:\kits\Hat.wav')));
+
+      final plan = await attach();
+
+      expect(plan.operations, isEmpty);
+      expect(plan.blocked.items[ReportKind.referencedByPlugin], [
+        const ReportItem('Band/hat.wav', 'Band/tracks.rpp'),
+      ]);
+    });
+
+    test('is kept when a project references it', () async {
+      final plan = await attach(
+        usage: {
+          'Band/hat.wav': ['Band/Album/Song/v1/v1.rpp'],
+        },
+      );
+
+      expect(plan.operations, isEmpty);
+      // An ordinary FILE line, not a plugin state.
+      expect(plan.blocked.items.keys, [ReportKind.referencedByProject]);
+      expect(plan.blocked.items[ReportKind.referencedByProject], [
+        const ReportItem('Band/hat.wav', 'Band/Album/Song/v1/v1.rpp'),
+      ]);
+    });
+
+    test('is kept when a project beside it cannot be read', () async {
+      storage.put('Band/bad.rpp', r'<REAPER_PROJECT  <TRACK');
+
+      final plan = await attach();
+
+      expect(plan.operations, isEmpty);
+      expect(plan.blocked.items[ReportKind.projectUnreadable], hasLength(1));
+    });
+
+    test('is kept when a project of a parent folder cannot be read', () async {
+      // The usual layout: the recordings lie in a subfolder of the project.
+      storage
+        ..put('loose/bad.rpp', r'<REAPER_PROJECT  <TRACK')
+        ..put('loose/Audio/kick.wav', 'kick');
+      const fix = AttachFile('loose/Audio/kick.wav', song);
+
+      final plan = planFix(fix, await gatherFix(storage, fix));
+
+      expect(plan.operations, isEmpty);
+      expect(plan.blocked.items[ReportKind.projectUnreadable], [
+        const ReportItem('loose/Audio/kick.wav', 'loose/bad.rpp'),
+      ]);
+    });
+
+    test('is kept when a project cannot be opened at all', () async {
+      storage
+        ..put('Band/locked.rpp', 'x')
+        ..locked.add('Band/locked.rpp');
+      const fix = AttachFile('Band/hat.wav', song);
+
+      final plan = planFix(fix, await gatherFix(storage, fix));
+
+      expect(plan.operations, isEmpty);
+      expect(plan.blocked.items[ReportKind.projectUnreadable], [
+        const ReportItem('Band/hat.wav', 'Band/locked.rpp'),
+      ]);
+    });
+
+    test('reports each unreadable project on its own line', () async {
+      storage
+        ..put('Band/a.rpp', r'<REAPER_PROJECT  <TRACK')
+        ..put('Band/b.rpp', r'<REAPER_PROJECT  <TRACK');
+
+      final plan = await attach();
+
+      // One item for the kept file, naming both projects.
+      expect(plan.blocked.items[ReportKind.projectUnreadable], [
+        const ReportItem('Band/hat.wav', 'Band/a.rpp\nBand/b.rpp'),
+      ]);
+      expect(countPlan(plan).blocked, 1);
+    });
+
+    test('names each kept file once', () async {
+      storage
+        ..put('Band/snare.wav', 'snare')
+        ..put('Band/bad.rpp', r'<REAPER_PROJECT  <TRACK');
+      const fixes = [
+        AttachFile('Band/hat.wav', song),
+        AttachFile('Band/snare.wav', song),
+      ];
+
+      final plans = [
+        for (final fix in fixes) planFix(fix, await gatherFix(storage, fix)),
+      ];
+
+      expect(
+        [
+          for (final plan in plans)
+            plan.blocked.items[ReportKind.projectUnreadable]!.single.path,
+        ],
+        ['Band/hat.wav', 'Band/snare.wav'],
+      );
+      expect(plans.map((plan) => countPlan(plan).blocked), [1, 1]);
+    });
+
+    test('is kept when a project of the library root cannot be read', () async {
+      storage
+        ..put('bad.rpp', r'<REAPER_PROJECT  <TRACK')
+        ..put('Audio/x.wav', 'x');
+      const fix = AttachFile('Audio/x.wav', song);
+
+      final plan = planFix(fix, await gatherFix(storage, fix));
+
+      expect(plan.operations, isEmpty);
+      expect(
+        plan.blocked.items[ReportKind.projectUnreadable]!.single.detail,
+        'bad.rpp',
+      );
+    });
+
+    test('names the plugin and the project apart', () async {
+      storage.put('Band/tracks.rpp', project(utf16le(r'D:\kits\Hat.wav')));
+
+      final plan = await attach(
+        usage: {
+          'Band/hat.wav': ['Band/Album/Song/v1/v1.rpp'],
+        },
+      );
+
+      expect(plan.blocked.items.keys.toSet(), {
+        ReportKind.referencedByPlugin,
+        ReportKind.referencedByProject,
+      });
+    });
+  });
+
   group('namedOutsideSources', () {
     const names = ['Kick.wav', 'snare.wav'];
 
