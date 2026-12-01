@@ -89,7 +89,7 @@ void main() {
     await waitForText(tester, 'REAPER is open');
     expect(h.tasks.length, tasks);
     h.reaperRunning = false;
-    await tapText(tester, 'Continue anyway');
+    await tapText(tester, 'Retry');
     await waitFor(
       tester,
       () => h.tasks.length > tasks && !h.tasks.last.isRunning,
