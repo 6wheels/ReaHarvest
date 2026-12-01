@@ -296,6 +296,7 @@ void main() {
     WidgetTester tester, {
     List<Title> titles = const [],
     bool reaperRunning = false,
+    ValueNotifier<bool>? reaperOpen,
     NavigationSettings navigation = const NavigationSettings(),
     String language = 'en',
     List<LibraryIssue> issues = const [],
@@ -359,7 +360,9 @@ void main() {
           ),
           projectTemplatesProvider.overrideWith((ref, id) async => const []),
           pluginCacheProvider.overrideWith((ref) async => null),
-          reaperRunningProvider.overrideWithValue(() async => reaperRunning),
+          reaperRunningProvider.overrideWithValue(
+            () async => reaperOpen?.value ?? reaperRunning,
+          ),
           logFolderProvider.overrideWithValue('/data/logs'),
           openFolderProvider.overrideWithValue(
             (folder) async => openedFolders.add(folder),
@@ -1483,7 +1486,8 @@ void main() {
   });
 
   testWidgets('adopts a version after the REAPER warning', (tester) async {
-    await pumpApp(tester, titles: demoTitles(), reaperRunning: true);
+    final reaperOpen = ValueNotifier(true);
+    await pumpApp(tester, titles: demoTitles(), reaperOpen: reaperOpen);
     // Hidden on the cards of titles without versions to adopt.
     expect(find.textContaining(' TO ADOPT'), findsOneWidget);
     expect(
@@ -1530,7 +1534,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('REAPER is open'), findsOneWidget);
     expect(busyLabel, findsNothing);
-    await tester.tap(find.text('Continue anyway'));
+    reaperOpen.value = false;
+    await tester.tap(find.text('Retry'));
     await tester.pump();
     await tester.pump();
     expect(busyLabel, findsOneWidget);
@@ -1827,7 +1832,8 @@ void main() {
   });
 
   testWidgets('sets the status and deletes a version', (tester) async {
-    await pumpApp(tester, titles: demoTitles(), reaperRunning: true);
+    final reaperOpen = ValueNotifier(true);
+    await pumpApp(tester, titles: demoTitles(), reaperOpen: reaperOpen);
     await openMidnightFerry(tester);
     await tester.tap(find.byTooltip('More actions').last);
     await tester.pumpAndSettle();
@@ -1847,7 +1853,8 @@ void main() {
     await tester.tap(find.text('Move to the trash').last);
     await tester.pumpAndSettle();
     expect(find.text('REAPER is open'), findsOne);
-    await tester.tap(find.text('Continue anyway'));
+    reaperOpen.value = false;
+    await tester.tap(find.text('Retry'));
     await tester.pumpAndSettle();
     expect(versions.trashed, ['Midnight Ferry v1/Midnight Ferry v1.rpp']);
   });

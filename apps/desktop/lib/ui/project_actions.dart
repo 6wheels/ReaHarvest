@@ -21,21 +21,47 @@ Future<bool> runProjectChange(
   final tasks = ref.read(tasksProvider.notifier);
   if (await ref.read(reaperRunningProvider)()) {
     if (!context.mounted) return false;
+    final isRunning = ref.read(reaperRunningProvider);
+    var stillOpen = false;
+    var checking = false;
     final confirmed = await showGlassDialog<bool>(
       context,
-      (context) => AlertDialog(
-        title: Text(l10n.reaperOpenTitle),
-        content: Text(l10n.reaperOpenHint),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text(l10n.cancel),
+      (context) => StatefulBuilder(
+        builder: (context, setState) => AlertDialog(
+          title: Text(l10n.reaperOpenTitle),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(l10n.reaperOpenHint),
+              if (stillOpen) Text(l10n.reaperStillOpen),
+            ],
           ),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text(l10n.continueAnyway),
-          ),
-        ],
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: Text(l10n.cancel),
+            ),
+            FilledButton(
+              onPressed: checking
+                  ? null
+                  : () async {
+                      setState(() => checking = true);
+                      final running = await isRunning();
+                      if (!context.mounted) return;
+                      if (!running) {
+                        Navigator.of(context).pop(true);
+                        return;
+                      }
+                      setState(() {
+                        checking = false;
+                        stillOpen = true;
+                      });
+                    },
+              child: Text(l10n.retry),
+            ),
+          ],
+        ),
       ),
     );
     if (confirmed != true) return false;
