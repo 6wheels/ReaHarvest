@@ -429,11 +429,14 @@ class _RecentVersion extends ConsumerWidget {
             Pill(statusLabel(l10n, status), color: c.accent),
           ],
           const SizedBox(width: Space.xs),
-          IconAction(
-            icon: const ReaperIcon(),
-            tooltip: l10n.openInReaper,
-            onPressed: () => openVersionInReaper(context, ref, title, version),
-          ),
+          // A title of the repository is read only (#181).
+          if (!title.isReadOnly)
+            IconAction(
+              icon: const ReaperIcon(),
+              tooltip: l10n.openInReaper,
+              onPressed: () =>
+                  openVersionInReaper(context, ref, title, version),
+            ),
           // Not wired yet: renders are played from phase 3 (SPEC §5).
           IconAction(
             icon: const Icon(Icons.play_arrow_rounded),

@@ -104,16 +104,76 @@ void main() {
       expect(ui.titles(library: lib.id).single.versions, hasLength(2));
     });
 
-    test('writes no node file without writeNodes', () async {
+    test('writes no node file in a repository', () async {
       final root = folder('Band');
       project(root, 'A/B/Song/v1/v1.rpp');
       final lib = library();
-      await scanIntoIndex(indexPath, root, lib, writeNodes: false);
+      await scanIntoIndex(indexPath, root, lib, source: RootKind.repository);
       expect(paths(lib.id), isEmpty);
       expect(
         File(p.join(root, 'A', 'B', 'Song', '.node.json')).existsSync(),
         isFalse,
       );
+    });
+
+    test('stores both roots of a library apart, each tagged', () async {
+      final repository = folder('Repository');
+      final workspace = folder('Workspace');
+      project(repository, 'A/B/Song/v1/v1.rpp');
+      project(repository, 'A/B/Other/v1/v1.rpp');
+      final storage = MountedFolderStorage(repository);
+      for (final (dir, level) in [
+        ('A', 'artist'),
+        ('A/B', 'album'),
+        ('A/B/Song', 'title'),
+      ]) {
+        await writeNodeFile(storage, dir, NodeFile(NodeId.generate(), level));
+      }
+      project(workspace, 'A/B/Song/v1/v1.rpp');
+      final lib = library();
+      await scanIntoIndex(
+        indexPath,
+        repository,
+        lib,
+        source: RootKind.repository,
+      );
+      await scanIntoIndex(indexPath, workspace, lib);
+      expect(
+        [for (final t in ui.titles(library: lib.id)) (t.path, t.source)],
+        [('A/B/Song', RootKind.repository), ('A/B/Song', RootKind.workspace)],
+      );
+      // A title candidate of the repository without node file is listed,
+      // never adopted, and nothing is written.
+      final scanned = ui.scanResult(lib.id, source: RootKind.repository)!;
+      expect(
+        [
+          for (final c in scanned.candidates)
+            if (c.title == null) c.root,
+        ],
+        ['A/B/Other'],
+      );
+      expect(
+        File(p.join(repository, 'A', 'B', 'Other', '.node.json')).existsSync(),
+        isFalse,
+      );
+      expect(
+        ui.scanResult(lib.id)!.candidates.where((c) => c.title == null),
+        isEmpty,
+      );
+      // Rescanning one root leaves the other.
+      await scanIntoIndex(indexPath, workspace, lib, full: true);
+      expect(ui.titles(library: lib.id), hasLength(2));
+      expect(
+        await scanTitleIntoIndex(
+          indexPath,
+          repository,
+          lib,
+          'A/B/Song',
+          source: RootKind.repository,
+        ),
+        isTrue,
+      );
+      expect(ui.titles(library: lib.id), hasLength(2));
     });
 
     test(

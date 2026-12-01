@@ -55,6 +55,8 @@ class VersionPane extends ConsumerWidget {
         ref.watch(indexedLibrariesProvider)[title.libraryId]?.isFreeTree ??
         true;
     final hasHistory = !freeTree && m != null;
+    // A title of the repository is read only (#181).
+    final readOnly = title.isReadOnly;
     final entry = ref
         .watch(settingsProvider.select((s) => s.libraries))
         .where((l) => l.id == title.libraryId)
@@ -139,7 +141,7 @@ class VersionPane extends ConsumerWidget {
             ],
           ),
         ],
-        if (alerts.notAdopted) ...[
+        if (alerts.notAdopted && !readOnly) ...[
           const SizedBox(height: Space.l),
           Adopt(title, version),
         ],
@@ -149,92 +151,95 @@ class VersionPane extends ConsumerWidget {
           runSpacing: Space.s,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            FilledButton.icon(
-              icon: const ReaperIcon(),
-              onPressed: () =>
-                  openVersionInReaper(context, ref, title, version),
-              label: Text(l10n.openInReaper),
-            ),
+            if (!readOnly)
+              FilledButton.icon(
+                icon: const ReaperIcon(),
+                onPressed: () =>
+                    openVersionInReaper(context, ref, title, version),
+                label: Text(l10n.openInReaper),
+              ),
             // Not wired yet: renders are played from phase 3 (SPEC §5).
             OutlinedButton.icon(
               icon: const Icon(Icons.play_arrow_rounded, size: IconSize.l),
               onPressed: null,
               label: Text(l10n.playRender),
             ),
-            if (hasHistory)
+            if (hasHistory && !readOnly)
               OutlinedButton.icon(
                 icon: const Icon(Icons.bookmark_add_outlined, size: IconSize.l),
                 onPressed: () =>
                     backupVersionFromUi(context, ref, title, version),
                 label: Text(l10n.createBackup),
               ),
-            MenuAnchor(
-              menuChildren: [
-                if (!freeTree) ...[
-                  MenuItemButton(
-                    leadingIcon: const Icon(Icons.copy_rounded),
-                    onPressed: onDuplicate,
-                    child: Text(l10n.duplicateVersion),
-                  ),
-                  MenuItemButton(
-                    leadingIcon: const Icon(Icons.edit_outlined),
-                    onPressed: () => _edit(context, ref),
-                    child: Text(l10n.editVersion),
-                  ),
-                ],
-                SubmenuButton(
-                  leadingIcon: const Icon(Icons.flag_outlined),
-                  menuChildren: [
-                    for (final s in {...Title.defaultStatuses, ?status})
-                      MenuItemButton(
-                        trailingIcon: s == status
-                            ? const ChoiceLight(checked: true)
-                            : null,
-                        onPressed: () => setVersionStatusFromUi(
-                          context,
-                          ref,
-                          title,
-                          version,
-                          s,
-                        ),
-                        child: Text(statusLabel(l10n, s)),
-                      ),
+            if (!readOnly)
+              MenuAnchor(
+                menuChildren: [
+                  if (!freeTree) ...[
                     MenuItemButton(
-                      onPressed: status == null
-                          ? null
-                          : () => setVersionStatusFromUi(
-                              context,
-                              ref,
-                              title,
-                              version,
-                              null,
-                            ),
-                      child: Text(l10n.noStatus),
+                      leadingIcon: const Icon(Icons.copy_rounded),
+                      onPressed: onDuplicate,
+                      child: Text(l10n.duplicateVersion),
+                    ),
+                    MenuItemButton(
+                      leadingIcon: const Icon(Icons.edit_outlined),
+                      onPressed: () => _edit(context, ref),
+                      child: Text(l10n.editVersion),
                     ),
                   ],
-                  child: Text(l10n.changeStatus),
-                ),
-                MenuItemButton(
-                  leadingIcon: const Icon(Icons.delete_outline_rounded),
-                  onPressed: () =>
-                      deleteVersionFromUi(context, ref, title, version),
-                  child: Text(l10n.deleteVersion),
-                ),
-                if (!freeTree && versionFolderCount(title) > 1)
-                  MenuItemButton(
-                    leadingIcon: const Icon(Icons.filter_1_rounded),
-                    onPressed: () =>
-                        keepOnlyVersionFromUi(context, ref, title, version),
-                    child: Text(l10n.keepOnlyVersion),
+                  SubmenuButton(
+                    leadingIcon: const Icon(Icons.flag_outlined),
+                    menuChildren: [
+                      for (final s in {...Title.defaultStatuses, ?status})
+                        MenuItemButton(
+                          trailingIcon: s == status
+                              ? const ChoiceLight(checked: true)
+                              : null,
+                          onPressed: () => setVersionStatusFromUi(
+                            context,
+                            ref,
+                            title,
+                            version,
+                            s,
+                          ),
+                          child: Text(statusLabel(l10n, s)),
+                        ),
+                      MenuItemButton(
+                        onPressed: status == null
+                            ? null
+                            : () => setVersionStatusFromUi(
+                                context,
+                                ref,
+                                title,
+                                version,
+                                null,
+                              ),
+                        child: Text(l10n.noStatus),
+                      ),
+                    ],
+                    child: Text(l10n.changeStatus),
                   ),
-              ],
-              builder: (context, controller, _) => IconButton(
-                tooltip: l10n.moreActions,
-                onPressed: () =>
-                    controller.isOpen ? controller.close() : controller.open(),
-                icon: const Icon(Icons.more_horiz_rounded),
+                  MenuItemButton(
+                    leadingIcon: const Icon(Icons.delete_outline_rounded),
+                    onPressed: () =>
+                        deleteVersionFromUi(context, ref, title, version),
+                    child: Text(l10n.deleteVersion),
+                  ),
+                  if (!freeTree && versionFolderCount(title) > 1)
+                    MenuItemButton(
+                      leadingIcon: const Icon(Icons.filter_1_rounded),
+                      onPressed: () =>
+                          keepOnlyVersionFromUi(context, ref, title, version),
+                      child: Text(l10n.keepOnlyVersion),
+                    ),
+                ],
+                builder: (context, controller, _) => IconButton(
+                  tooltip: l10n.moreActions,
+                  onPressed: () => controller.isOpen
+                      ? controller.close()
+                      : controller.open(),
+                  icon: const Icon(Icons.more_horiz_rounded),
+                ),
               ),
-            ),
           ],
         ),
         if (alerts.missing.isNotEmpty) ...[
@@ -270,20 +275,21 @@ class VersionPane extends ConsumerWidget {
             ),
             style: text.bodyMedium?.copyWith(color: context.colors.ledAmber),
           ),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: OutlinedButton.icon(
-              icon: const Icon(Icons.call_split_rounded, size: IconSize.l),
-              onPressed: () => runProjectChange(
-                context,
-                ref,
-                () => ref
-                    .read(versionActionsProvider)
-                    .separateDuplicate(title, version),
+          if (!readOnly)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: OutlinedButton.icon(
+                icon: const Icon(Icons.call_split_rounded, size: IconSize.l),
+                onPressed: () => runProjectChange(
+                  context,
+                  ref,
+                  () => ref
+                      .read(versionActionsProvider)
+                      .separateDuplicate(title, version),
+                ),
+                label: Text(l10n.separateDuplicate),
               ),
-              label: Text(l10n.separateDuplicate),
             ),
-          ),
         ],
         if (entry != null) ...[
           const SizedBox(height: Space.l),

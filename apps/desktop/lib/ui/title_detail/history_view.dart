@@ -95,16 +95,19 @@ class History extends ConsumerWidget {
               Expanded(
                 child: Text(format.format(b.created), style: text.bodyMedium),
               ),
-              IconButton(
-                tooltip: l10n.openInReaper,
-                onPressed: () => _open(context, ref, b),
-                icon: const ReaperIcon(),
-              ),
-              OutlinedButton(
-                onPressed: () =>
-                    _restore(context, ref, b, format.format(b.created)),
-                child: Text(l10n.restore),
-              ),
+              // A title of the repository is read only (#181).
+              if (!title.isReadOnly) ...[
+                IconButton(
+                  tooltip: l10n.openInReaper,
+                  onPressed: () => _open(context, ref, b),
+                  icon: const ReaperIcon(),
+                ),
+                OutlinedButton(
+                  onPressed: () =>
+                      _restore(context, ref, b, format.format(b.created)),
+                  child: Text(l10n.restore),
+                ),
+              ],
             ],
           ),
       ],

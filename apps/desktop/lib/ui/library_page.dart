@@ -93,7 +93,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
     final navigation = ref.watch(navigationProvider);
     final hasTitles = ref.watch(titlesProvider).isNotEmpty;
     final scanning = ref.watch(scanActiveProvider) > 0;
-    final hasIssues = ref.watch(issuesProvider).isNotEmpty;
+    final hasIssues = ref.watch(toSortCountProvider) > 0;
     final overview = ref.watch(overviewProvider);
     final l10n = AppLocalizations.of(context);
 

@@ -29,7 +29,7 @@ class FilterBar extends ConsumerWidget {
     final notifier = ref.read(navigationProvider.notifier);
     final owners = ref.watch(ownerNamesProvider);
     final configured = ref.watch(settingsProvider.select((s) => s.libraries));
-    final toSort = ref.watch(issuesProvider).length;
+    final toSort = ref.watch(toSortCountProvider);
     // Titles with a version to adopt, as shown once filtered.
     final toAdopt = {for (final (t, _) in ref.watch(toAdoptProvider)) t.id}
         .length;

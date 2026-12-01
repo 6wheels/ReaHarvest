@@ -9,6 +9,7 @@ import 'package:reaharvest/state/providers.dart';
 import 'package:reaharvest/state/tasks.dart';
 import 'package:reaharvest/ui/labels.dart';
 import 'package:reaharvest_domain/reaharvest_domain.dart';
+import 'package:reaharvest_index/reaharvest_index.dart';
 import 'package:reaharvest_library/reaharvest_library.dart';
 import 'package:reaharvest_repository/reaharvest_repository.dart';
 
@@ -69,6 +70,101 @@ void main() {
     expect(titleName(title), 'My songs');
     expect(parentLevels(title), isEmpty);
     expect(parentLevels(index.titles().single), isEmpty);
+  });
+
+  test('a free tree root title keeps its root (#181)', () async {
+    final library = Library(
+      id: LibraryId.generate(),
+      mode: LibraryMode.local,
+      layout: null,
+    );
+    await container
+        .read(settingsProvider.notifier)
+        .change(
+          (s) => s.addLibrary(
+            LibraryEntry(
+              id: library.id,
+              displayName: 'Songs',
+              workspaceRoot: folder('Songs'),
+            ),
+          ),
+        );
+    final writer = LocalIndex.open(container.read(indexPathProvider));
+    writer.update(
+      library,
+      ScanResult(
+        titles: [
+          Title(
+            id: NodeId.generate(),
+            libraryId: library.id,
+            path: '',
+            levels: const {},
+            source: RootKind.repository,
+          ),
+        ],
+        freeTree: true,
+      ),
+      source: RootKind.repository,
+    );
+    writer.close();
+    container.read(indexRevisionProvider.notifier).bump();
+
+    final title = container.read(titlesProvider).single;
+    expect(title.levels, {'title': 'Songs'});
+    expect(title.source, RootKind.repository);
+  });
+
+  test('the roots of a collab library: known values used in any root, '
+      'nothing to adopt in the repository (#181)', () async {
+    final repository = folder('Repository');
+    final workspace = folder('Workspace');
+    final library = Library(
+      id: LibraryId.generate(),
+      mode: LibraryMode.collab,
+      layout: Layout.classic(),
+      collab: CollabSettings(groupId: GroupId.generate()),
+      knownValues: const [
+        KnownValue('Artist', [KnownValue('Album')]),
+        KnownValue('Band', [KnownValue('Album')]),
+      ],
+    );
+    final storage = MountedFolderStorage(repository);
+    await writeLibrary(storage, library);
+    // A title in each root, its version not adopted.
+    for (final (r, artist) in [(repository, 'Artist'), (workspace, 'Band')]) {
+      final version = p.join(r, artist, 'Album', 'Song', 'v1');
+      Directory(version).createSync(recursive: true);
+      File(p.join(version, 'v1.rpp')).writeAsStringSync(
+        '<REAPER_PROJECT 0.1 "7.0" 0\n  RECORD_PATH "Media" ""\n>\n',
+      );
+    }
+    for (final (dir, level) in [
+      ('Artist', 'artist'),
+      ('Artist/Album', 'album'),
+      ('Artist/Album/Song', 'title'),
+    ]) {
+      await writeNodeFile(storage, dir, NodeFile(NodeId.generate(), level));
+    }
+    final entry = LibraryEntry(
+      id: library.id,
+      displayName: 'Collab',
+      workspaceRoot: workspace,
+      repositoryRoot: repository,
+    );
+    await container
+        .read(settingsProvider.notifier)
+        .change((s) => s.addLibrary(entry));
+    await scans.scanAll();
+
+    expect([
+      for (final t in container.read(titlesProvider)) t.source,
+    ], unorderedEquals([RootKind.repository, RootKind.workspace]));
+    expect(
+      [for (final (t, _) in container.read(toAdoptProvider)) t.source],
+      [RootKind.workspace],
+    );
+    final known = await catalog.knownValuesOf(entry);
+    expect(known.used, {'Artist', 'Artist/Album', 'Band', 'Band/Album'});
   });
 
   test('attaches the library already described in the folder', () async {

@@ -36,10 +36,10 @@ Report rootedReport(String root, Report report) => Report({
 });
 
 /// Absolute path of the project file of [version] of [title], in the
-/// library [entry].
+/// library [entry] (in the root of the title).
 String versionPath(LibraryEntry entry, Title title, Version version) =>
     p.joinAll([
-      entry.libraryRoot,
+      entry.rootOf(title.source),
       ...title.path.split('/'),
       ...version.fileName.split('/'),
     ]);

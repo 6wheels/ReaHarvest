@@ -77,12 +77,17 @@ class TrashView extends ConsumerWidget {
         Row(
           children: [
             Expanded(child: SectionLabel('${l10n.trash} · $trashSize')),
-            OutlinedButton.icon(
-              icon: const Icon(Icons.delete_forever_outlined, size: IconSize.l),
-              onPressed: () =>
-                  _purge(context, ref, files, action: l10n.emptyTrash),
-              label: Text(l10n.emptyTrash),
-            ),
+            // A title of the repository is read only (#181).
+            if (!title.isReadOnly)
+              OutlinedButton.icon(
+                icon: const Icon(
+                  Icons.delete_forever_outlined,
+                  size: IconSize.l,
+                ),
+                onPressed: () =>
+                    _purge(context, ref, files, action: l10n.emptyTrash),
+                label: Text(l10n.emptyTrash),
+              ),
           ],
         ),
         const SizedBox(height: Space.s),
@@ -109,12 +114,13 @@ class TrashView extends ConsumerWidget {
                 '${formatSize(e.size)} · ${format.format(e.modified)}',
                 style: text.bodySmall?.copyWith(color: c.muted),
               ),
-              IconButton(
-                tooltip: l10n.deleteForever,
-                onPressed: () =>
-                    _purge(context, ref, [e], action: l10n.deleteForever),
-                icon: const Icon(Icons.close_rounded, size: IconSize.l),
-              ),
+              if (!title.isReadOnly)
+                IconButton(
+                  tooltip: l10n.deleteForever,
+                  onPressed: () =>
+                      _purge(context, ref, [e], action: l10n.deleteForever),
+                  icon: const Icon(Icons.close_rounded, size: IconSize.l),
+                ),
             ],
           ),
       ],

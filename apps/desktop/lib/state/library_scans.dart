@@ -120,16 +120,16 @@ class LibraryScans {
     Title title,
     Set<String> reread,
   ) async {
-    final root = entry.libraryRoot;
-    final library = await readLibrary(MountedFolderStorage(root));
+    final library = await readLibrary(MountedFolderStorage(entry.libraryRoot));
     if (library == null) return false;
     final stored = await _counted(
       () => scanTitleIntoIndex(
         ref.read(indexPathProvider),
-        root,
+        entry.rootOf(title.source),
         library,
         title.path,
         reread: reread,
+        source: title.source,
       ),
     );
     if (!stored) return false;
@@ -150,11 +150,13 @@ class LibraryScans {
         subject: scanSubject(entry),
       );
 
-  /// Scans [entry] in an isolate that writes the index ([scanIntoIndex]),
-  /// incrementally from the stored scan unless [full] (the files rewritten
-  /// by a migration since read again).
+  /// Scans each root of [entry] in an isolate that writes the index
+  /// ([scanIntoIndex]): the repository without any write, the workspace
+  /// writing its missing node files (SPEC §3.2, #181); incrementally from
+  /// the stored scan unless [full] (the files rewritten by a migration
+  /// since read again).
   /// Unavailable libraries are skipped. Reports the problems found (SPEC
-  /// §5.2).
+  /// §5.2), with absolute paths.
   Future<Report> _scanReport(LibraryEntry entry, {bool full = false}) =>
       _counted(() => _scanLibrary(entry, full: full));
 
@@ -168,22 +170,28 @@ class LibraryScans {
         ReportKind.libraryUnavailable: [ReportItem(root)],
       });
     }
-    final issues = await scanIntoIndex(
-      ref.read(indexPathProvider),
-      root,
-      library,
-      full: full,
-    );
-    ref.read(indexRevisionProvider.notifier).bump();
-    int count(ReportKind kind) => issues.items[kind]?.length ?? 0;
-    final corrupted = count(ReportKind.corrupted);
-    final total = issues.items.values.fold(0, (n, i) => n + i.length);
-    _log.info(
-      'Scanned ${entry.displayName}: '
-      '${total - corrupted - count(ReportKind.orphanNode)} to sort, '
-      '$corrupted corrupted',
-    );
-    return rootedReport(root, issues);
+    var report = const Report();
+    for (final source in entry.rootKinds) {
+      final folder = entry.rootOf(source);
+      final issues = await scanIntoIndex(
+        ref.read(indexPathProvider),
+        folder,
+        library,
+        full: full,
+        source: source,
+      );
+      ref.read(indexRevisionProvider.notifier).bump();
+      int count(ReportKind kind) => issues.items[kind]?.length ?? 0;
+      final corrupted = count(ReportKind.corrupted);
+      final total = issues.items.values.fold(0, (n, i) => n + i.length);
+      _log.info(
+        'Scanned ${entry.displayName} (${source.name}): '
+        '${total - corrupted - count(ReportKind.orphanNode)} to sort, '
+        '$corrupted corrupted',
+      );
+      report += rootedReport(folder, issues);
+    }
+    return report;
   }
 }
 

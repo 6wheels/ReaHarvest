@@ -118,7 +118,7 @@ class _TitleDetailPageState extends ConsumerState<TitleDetailPage> {
                       child: ListView(
                         padding: const EdgeInsets.all(Space.m),
                         children: [
-                          if (!freeTree)
+                          if (!freeTree && !title.isReadOnly)
                             Padding(
                               padding: const EdgeInsets.only(bottom: Space.s),
                               child: OutlinedButton.icon(

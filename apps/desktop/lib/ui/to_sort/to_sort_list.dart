@@ -20,8 +20,8 @@ import 'outside_file.dart';
 import 'to_sort_item.dart';
 import 'version_fields.dart';
 
-/// A title candidate of a library, the key of its card.
-typedef _CardKey = (LibraryId, String);
+/// A title candidate of a root of a library, the key of its card.
+typedef _CardKey = (FixRoot, String);
 
 /// Statuses of the libraries (SPEC §5.9: the provided list until #47).
 Map<String, String> _statuses(AppLocalizations l10n) => {
@@ -155,11 +155,11 @@ class _ToSortListState extends ConsumerState<ToSortList> {
     final unreadable = <Widget>[];
     final others = <Widget>[];
     for (final library in libraries) {
-      final id = library.entry.id;
-      final name = multiple ? library.entry.displayName : null;
+      final id = (library.entry.id, library.source);
+      final name = multiple ? _rootName(l10n, library) : null;
       final scan = library.scan;
       for (final candidate in scan.candidates) {
-        if (candidate.issues.isEmpty) continue;
+        if (!shownToSort(library.source, candidate)) continue;
         final key = (id, candidate.root);
         final choices = (_choices[key] ??= _Choices(
           library,
@@ -319,6 +319,17 @@ class _ToSortListState extends ConsumerState<ToSortList> {
     );
   }
 
+  /// Name of the root of [library]: the name of the library, with its
+  /// root when it has two (#181).
+  static String _rootName(AppLocalizations l10n, ToSortLibrary library) {
+    final name = library.entry.displayName;
+    if (library.entry.repositoryRoot == null) return name;
+    return switch (library.source) {
+      RootKind.repository => l10n.toSortRepositoryOf(name),
+      RootKind.workspace => l10n.toSortWorkspaceOf(name),
+    };
+  }
+
   /// An entry with no action: its name, its folder and [detail].
   static Widget _plain(String path, String? library, {String? detail}) {
     final folder = p.posix.dirname(path);
@@ -345,11 +356,12 @@ class _ToSortListState extends ConsumerState<ToSortList> {
     );
     if (target == null || !context.mounted) return;
     await _run(context, {
-      library.entry.id: [
+      (library.entry.id, library.source): [
         MoveProject(
           version,
           target,
           level: library.library.layout!.leaf.key,
+          parentLevels: parentLevelKeys(library.library.layout!),
           force: choices.force,
         ),
       ],
@@ -360,15 +372,16 @@ class _ToSortListState extends ConsumerState<ToSortList> {
   /// the foreground (SPEC §5.2), once confirmed.
   Future<void> _run(
     BuildContext context,
-    Map<LibraryId, List<MigrationFix>> fixes,
+    Map<FixRoot, List<MigrationFix>> fixes,
   ) async {
     final l10n = AppLocalizations.of(context);
     final tasks = ref.read(tasksProvider.notifier);
     final actions = ref.read(migrationActionsProvider);
     if (!await confirmFixes(context, fixes)) return;
-    for (final MapEntry(key: library, value: batch) in fixes.entries) {
+    for (final MapEntry(key: (library, source), value: batch)
+        in fixes.entries) {
       try {
-        await actions.fix(library, batch);
+        await actions.fix(library, batch, source: source);
       } on Object catch (error) {
         tasks.notify(failureMessage(l10n, error), level: NoticeLevel.error);
       }

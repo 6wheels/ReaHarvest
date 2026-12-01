@@ -56,7 +56,7 @@ class Choice<T> extends StatelessWidget {
 /// confirmed them.
 Future<bool> confirmFixes(
   BuildContext context,
-  Map<LibraryId, List<MigrationFix>> fixes,
+  Map<FixRoot, List<MigrationFix>> fixes,
 ) async =>
     await showGlassDialog<bool>(context, (_) => FixPreview(fixes)) ?? false;
 
@@ -64,7 +64,7 @@ Future<bool> confirmFixes(
 class FixPreview extends ConsumerStatefulWidget {
   const FixPreview(this.fixes, {super.key});
 
-  final Map<LibraryId, List<MigrationFix>> fixes;
+  final Map<FixRoot, List<MigrationFix>> fixes;
 
   @override
   ConsumerState<FixPreview> createState() => _FixPreviewState();
@@ -90,8 +90,9 @@ class _FixPreviewState extends ConsumerState<FixPreview> {
     final actions = ref.read(migrationActionsProvider);
     final plans = <(MigrationFix, MediaPlan)>[];
     try {
-      for (final MapEntry(key: library, value: fixes) in widget.fixes.entries) {
-        final preview = actions.preview(library, fixes);
+      for (final MapEntry(key: (library, source), value: fixes)
+          in widget.fixes.entries) {
+        final preview = actions.preview(library, fixes, source: source);
         _previews.add(preview);
         final byPath = await preview.plans;
         for (final fix in fixes) {
@@ -177,6 +178,8 @@ class _PlanTile extends StatelessWidget {
           MoveFile(:final from, :final to) => l10n.fixOpMove(from, to),
           CopyFile(:final from, :final to) => l10n.fixOpCopy(from, to),
           RewriteProject(:final path) => l10n.fixOpRewrite(path),
+          CreateTitle(:final dir) ||
+          CreateNode(:final dir) => l10n.fixOpNode(joinPath(dir, nodeFileName)),
           _ => null,
         },
       for (final (kind, items) in plan.blocked.sections)

@@ -51,6 +51,19 @@ final class LibraryEntry {
 
   List<String> get roots => [workspaceRoot, ?repositoryRoot];
 
+  /// The kinds of [roots], in the same order.
+  List<RootKind> get rootKinds => [
+    RootKind.workspace,
+    if (repositoryRoot != null) RootKind.repository,
+  ];
+
+  /// Folder of the root [kind]; the workspace when [kind] is the repository
+  /// of a library without one.
+  String rootOf(RootKind kind) => switch (kind) {
+    RootKind.workspace => workspaceRoot,
+    RootKind.repository => repositoryRoot ?? workspaceRoot,
+  };
+
   Map<String, Object?> toJson() => {
     'libraryId': id,
     'displayName': displayName,

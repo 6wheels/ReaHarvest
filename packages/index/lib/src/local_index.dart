@@ -15,7 +15,11 @@ typedef IndexedFile = ({String path, FileStamp stamp, String? hash});
 /// ([ReportKind.corrupted]) or orphan node ([ReportKind.orphanNode]) file.
 typedef LibraryIssue = ({LibraryId library, ReportKind kind, ReportItem item});
 
-const _schemaVersion = 18;
+/// Rows of one root of a library: its id and the name of the root
+/// ([RootKind.name]).
+typedef _Key = (LibraryId, String);
+
+const _schemaVersion = 19;
 
 /// Milliseconds a writing connection waits for another writer: a library
 /// write lasts a few seconds at most.
@@ -24,20 +28,27 @@ const _busyTimeout = 60000;
 const _schema = '''
 CREATE TABLE libraries (
   id TEXT PRIMARY KEY,
-  json TEXT NOT NULL,
+  json TEXT NOT NULL
+);
+CREATE TABLE sources (
+  library_id TEXT NOT NULL REFERENCES libraries(id) ON DELETE CASCADE,
+  source TEXT NOT NULL,
   journal_folder TEXT,
-  journal_line INTEGER
+  journal_line INTEGER,
+  PRIMARY KEY (library_id, source)
 );
 CREATE TABLE nodes (
   library_id TEXT NOT NULL REFERENCES libraries(id) ON DELETE CASCADE,
+  source TEXT NOT NULL,
   path TEXT NOT NULL,
   node_id TEXT NOT NULL,
   level TEXT NOT NULL,
   json TEXT NOT NULL,
-  PRIMARY KEY (library_id, path)
+  PRIMARY KEY (library_id, source, path)
 );
 CREATE TABLE titles (
   library_id TEXT NOT NULL REFERENCES libraries(id) ON DELETE CASCADE,
+  source TEXT NOT NULL,
   path TEXT NOT NULL,
   id TEXT NOT NULL,
   levels TEXT NOT NULL,
@@ -46,10 +57,11 @@ CREATE TABLE titles (
   trash_size INTEGER NOT NULL,
   trashed_versions INTEGER NOT NULL,
   backup_count INTEGER NOT NULL,
-  PRIMARY KEY (library_id, path)
+  PRIMARY KEY (library_id, source, path)
 );
 CREATE TABLE versions (
   library_id TEXT NOT NULL REFERENCES libraries(id) ON DELETE CASCADE,
+  source TEXT NOT NULL,
   title_path TEXT NOT NULL,
   file_name TEXT NOT NULL,
   folder TEXT,
@@ -69,25 +81,28 @@ CREATE TABLE versions (
   record_path TEXT,
   render_file TEXT,
   candidate INTEGER NOT NULL,
-  PRIMARY KEY (library_id, title_path, file_name)
+  PRIMARY KEY (library_id, source, title_path, file_name)
 );
 CREATE TABLE candidates (
   library_id TEXT NOT NULL REFERENCES libraries(id) ON DELETE CASCADE,
+  source TEXT NOT NULL,
   root TEXT NOT NULL,
   title TEXT,
-  PRIMARY KEY (library_id, root)
+  PRIMARY KEY (library_id, source, root)
 );
 CREATE TABLE files (
   library_id TEXT NOT NULL REFERENCES libraries(id) ON DELETE CASCADE,
+  source TEXT NOT NULL,
   path TEXT NOT NULL,
   size INTEGER NOT NULL,
   modified INTEGER NOT NULL,
   hash TEXT,
-  PRIMARY KEY (library_id, path)
+  PRIMARY KEY (library_id, source, path)
 );
 
 CREATE TABLE issues (
   library_id TEXT NOT NULL REFERENCES libraries(id) ON DELETE CASCADE,
+  source TEXT NOT NULL,
   kind TEXT NOT NULL,
   path TEXT NOT NULL,
   detail TEXT,
@@ -95,8 +110,8 @@ CREATE TABLE issues (
   target TEXT,
   candidate TEXT
 );
-CREATE INDEX issues_by_candidate ON issues (library_id, candidate);
-CREATE INDEX issues_by_path ON issues (library_id, path);
+CREATE INDEX issues_by_candidate ON issues (library_id, source, candidate);
+CREATE INDEX issues_by_path ON issues (library_id, source, path);
 ''';
 
 const _tables = [
@@ -105,6 +120,7 @@ const _tables = [
   // Dropped in schema 11; kept here so that an older index drops it.
   'subprojects',
   'files',
+  'sources',
   'versions',
   'titles',
   'nodes',
@@ -156,102 +172,120 @@ final class LocalIndex {
 
   void close() => _db.close();
 
-  /// Stores [library] and the result of its latest [scan], with the
-  /// position of the migration journals it took into account. File hashes
+  /// Stores [library] and the result of its latest [scan] of the root
+  /// [source] (#181), with the position of the migration journals it took
+  /// into account; what is stored for its other root is left. File hashes
   /// are kept for files whose stamp did not change, and cleared otherwise.
-  void update(Library library, ScanResult scan) {
+  void update(
+    Library library,
+    ScanResult scan, {
+    RootKind source = RootKind.workspace,
+  }) {
     final id = library.id;
+    final src = source.name;
     _transaction(() {
       _db.execute(
-        'INSERT INTO libraries (id, json, journal_folder, journal_line) '
-        'VALUES (?, ?, ?, ?) '
-        'ON CONFLICT (id) DO UPDATE SET json = excluded.json, '
+        'INSERT INTO libraries (id, json) VALUES (?, ?) '
+        'ON CONFLICT (id) DO UPDATE SET json = excluded.json',
+        [id, jsonEncode(library.toJson())],
+      );
+      _db.execute(
+        'INSERT INTO sources (library_id, source, journal_folder, '
+        'journal_line) VALUES (?, ?, ?, ?) '
+        'ON CONFLICT (library_id, source) DO UPDATE SET '
         'journal_folder = excluded.journal_folder, '
         'journal_line = excluded.journal_line',
-        [
-          id,
-          jsonEncode(library.toJson()),
-          scan.journalPosition?.folder,
-          scan.journalPosition?.line,
-        ],
+        [id, src, scan.journalPosition?.folder, scan.journalPosition?.line],
       );
       for (final t in ['nodes', 'titles', 'versions', 'issues', 'candidates']) {
-        _db.execute('DELETE FROM $t WHERE library_id = ?', [id]);
+        _db.execute('DELETE FROM $t WHERE library_id = ? AND source = ?', [
+          id,
+          src,
+        ]);
       }
-      _insertNodes(id, scan.nodes);
-      _insertTitles(id, scan.titles);
-      _insertCandidates(id, scan.candidates, scan.titles);
+      final key = (id, src);
+      _insertNodes(key, scan.nodes);
+      _insertTitles(key, scan.titles);
+      _insertCandidates(key, scan.candidates, scan.titles);
       _insertIssues(
-        id,
+        key,
         scan.issues,
         scan.corrupted,
         scan.orphanNodes,
         candidates: scan.candidates,
       );
-      _updateFiles(id, scan.stamps);
+      _updateFiles(key, scan.stamps);
     });
   }
 
   /// Stores the result of [scanTitle] for the title folder [titlePath] of
-  /// [library] (SPEC §8): its node, title, candidate and projects, and the
-  /// files and issues below its folder replace the stored ones; the issues
-  /// of the folder itself (its level) are left. Duplicated version
-  /// identifiers, which span titles, are then found again from the indexed
-  /// projects; versions known by another title are left to the next full
-  /// scan. File hashes are kept for files whose stamp did not change.
-  void updateTitle(Library library, String titlePath, TitleScan scan) {
+  /// [library] in its root [source] (SPEC §8): its node, title, candidate
+  /// and projects, and the files and issues below its folder replace the
+  /// stored ones; the issues of the folder itself (its level) are left.
+  /// Duplicated version identifiers, which span titles, are then found
+  /// again from the indexed projects of that root; versions known by
+  /// another title are left to the next full scan. File hashes are kept
+  /// for files whose stamp did not change.
+  void updateTitle(
+    Library library,
+    String titlePath,
+    TitleScan scan, {
+    RootKind source = RootKind.workspace,
+  }) {
     final id = library.id;
+    final src = source.name;
+    final key = (id, src);
     final prefix = titlePath.isEmpty ? '' : '$titlePath/';
-    const below = 'library_id = ?1 AND substr(path, 1, length(?2)) = ?2';
+    const below =
+        'library_id = ?1 AND source = ?2 '
+        'AND substr(path, 1, length(?3)) = ?3';
     _transaction(() {
       _db.execute('UPDATE libraries SET json = ? WHERE id = ?', [
         jsonEncode(library.toJson()),
         id,
       ]);
-      for (final t in ['nodes', 'titles']) {
-        _db.execute('DELETE FROM $t WHERE library_id = ? AND path = ?', [
-          id,
-          titlePath,
-        ]);
-      }
       for (final (table, column) in [
+        ('nodes', 'path'),
+        ('titles', 'path'),
         ('versions', 'title_path'),
         ('candidates', 'root'),
       ]) {
-        _db.execute('DELETE FROM $table WHERE library_id = ? AND $column = ?', [
-          id,
-          titlePath,
-        ]);
+        _db.execute(
+          'DELETE FROM $table WHERE library_id = ? AND source = ? '
+          'AND $column = ?',
+          [id, src, titlePath],
+        );
       }
-      _db.execute('DELETE FROM issues WHERE $below', [id, prefix]);
+      _db.execute('DELETE FROM issues WHERE $below', [id, src, prefix]);
       final nodes = {titlePath: ?scan.node};
       final titles = [?scan.title];
       final candidates = [?scan.candidate];
-      _insertNodes(id, nodes);
-      _insertTitles(id, titles);
-      _insertCandidates(id, candidates, titles);
+      _insertNodes(key, nodes);
+      _insertTitles(key, titles);
+      _insertCandidates(key, candidates, titles);
       _insertIssues(
-        id,
+        key,
         scan.issues,
         scan.corrupted,
         scan.orphanNodes,
         candidates: candidates,
       );
-      _updateFiles(id, scan.stamps, prefix: prefix);
-      _db.execute('DELETE FROM issues WHERE library_id = ? AND kind = ?', [
-        id,
-        ReportKind.duplicateVersionId.name,
-      ]);
+      _updateFiles(key, scan.stamps, prefix: prefix);
+      _db.execute(
+        'DELETE FROM issues WHERE library_id = ? AND source = ? AND kind = ?',
+        [id, src, ReportKind.duplicateVersionId.name],
+      );
       _insertAll(
-        'INSERT INTO issues (library_id, kind, path, detail, candidate) '
-        'SELECT library_id, ?2, '
+        'INSERT INTO issues (library_id, source, kind, path, detail, '
+        'candidate) SELECT library_id, source, ?3, '
         "title_path || CASE title_path WHEN '' THEN '' ELSE '/' END "
         '|| file_name, version_id, title_path FROM versions '
-        'WHERE library_id = ?1 AND version_id IN (SELECT version_id '
-        'FROM versions WHERE library_id = ?1 AND version_id IS NOT NULL '
+        'WHERE library_id = ?1 AND source = ?2 AND version_id IN (SELECT '
+        'version_id FROM versions WHERE library_id = ?1 AND source = ?2 '
+        'AND version_id IS NOT NULL '
         'GROUP BY version_id HAVING count(*) > 1)',
         [
-          [id, ReportKind.duplicateVersionId.name],
+          [id, src, ReportKind.duplicateVersionId.name],
         ],
       );
     });
@@ -259,24 +293,32 @@ final class LocalIndex {
 
   /// Stores [nodes] with their raw content: the next scan reuses it while
   /// the node file is unchanged, whether the node has a title or not.
-  void _insertNodes(LibraryId id, Map<String, NodeFile> nodes) => _insertAll(
-    'INSERT INTO nodes (library_id, path, node_id, level, json) '
-    'VALUES (?, ?, ?, ?, ?)',
+  void _insertNodes(_Key key, Map<String, NodeFile> nodes) => _insertAll(
+    'INSERT INTO nodes (library_id, source, path, node_id, level, json) '
+    'VALUES (?, ?, ?, ?, ?, ?)',
     [
       for (final e in nodes.entries)
-        [id, e.key, e.value.id, e.value.level, jsonEncode(e.value.toJson())],
+        [
+          key.$1,
+          key.$2,
+          e.key,
+          e.value.id,
+          e.value.level,
+          jsonEncode(e.value.toJson()),
+        ],
     ],
   );
 
-  void _insertTitles(LibraryId id, List<Title> titles) {
+  void _insertTitles(_Key key, List<Title> titles) {
     _insertAll(
-      'INSERT INTO titles (library_id, path, id, levels, tags, '
+      'INSERT INTO titles (library_id, source, path, id, levels, tags, '
       'version_statuses, trash_size, trashed_versions, backup_count) '
-      'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
       [
         for (final t in titles)
           [
-            id,
+            key.$1,
+            key.$2,
             t.path,
             t.id,
             jsonEncode(t.levels),
@@ -288,7 +330,7 @@ final class LocalIndex {
           ],
       ],
     );
-    _insertVersions(id, [
+    _insertVersions(key, [
       for (final t in titles)
         for (final v in t.versions) (t.path, v),
     ]);
@@ -297,21 +339,22 @@ final class LocalIndex {
   /// Stores [candidates] with the projects of each one that are not a
   /// version of its indexed title, among [titles] (SPEC §5.8 step 3).
   void _insertCandidates(
-    LibraryId id,
+    _Key key,
     List<ScanCandidate> candidates,
     List<Title> titles,
   ) {
     _insertAll(
-      'INSERT INTO candidates (library_id, root, title) VALUES (?, ?, ?)',
+      'INSERT INTO candidates (library_id, source, root, title) '
+      'VALUES (?, ?, ?, ?)',
       [
-        for (final c in candidates) [id, c.root, c.title],
+        for (final c in candidates) [key.$1, key.$2, c.root, c.title],
       ],
     );
     final versions = {
       for (final t in titles)
         for (final v in t.versions) joinPath(t.path, v.fileName),
     };
-    _insertVersions(id, candidate: true, [
+    _insertVersions(key, candidate: true, [
       for (final c in candidates)
         for (final v in c.versions)
           if (!versions.contains(joinPath(c.root, v.fileName))) (c.root, v),
@@ -321,20 +364,21 @@ final class LocalIndex {
   /// Stores [versions], each with the folder it is relative to; projects of
   /// a [candidate] only, not versions of a title.
   void _insertVersions(
-    LibraryId id,
+    _Key key,
     List<(String, Version)> versions, {
     bool candidate = false,
   }) {
     _insertAll(
-      'INSERT INTO versions (library_id, title_path, file_name, folder, '
-      'size, sizes, sample_rate, modified, version_id, owner, label, tempo, '
-      'length, track_count, item_count, plugins, media, record_path, '
+      'INSERT INTO versions (library_id, source, title_path, file_name, '
+      'folder, size, sizes, sample_rate, modified, version_id, owner, label, '
+      'tempo, length, track_count, item_count, plugins, media, record_path, '
       'render_file, candidate) '
-      'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
       [
         for (final (path, v) in versions)
           [
-            id,
+            key.$1,
+            key.$2,
             path,
             v.fileName,
             v.folder,
@@ -362,7 +406,7 @@ final class LocalIndex {
   /// Stores [issues]: one row per issue of each of the [candidates], its
   /// root as group key, then the others without key.
   void _insertIssues(
-    LibraryId id,
+    _Key key,
     Report issues,
     List<String> corrupted,
     List<String> orphanNodes, {
@@ -374,7 +418,8 @@ final class LocalIndex {
           for (final i in items) (kind, i),
     };
     List<Object?> row(ReportKind kind, ReportItem i, String? candidate) => [
-      id,
+      key.$1,
+      key.$2,
       kind.name,
       i.path,
       i.detail,
@@ -384,8 +429,8 @@ final class LocalIndex {
     ];
     _insertAll(
       'INSERT INTO issues '
-      '(library_id, kind, path, detail, level, target, candidate) '
-      'VALUES (?, ?, ?, ?, ?, ?, ?)',
+      '(library_id, source, kind, path, detail, level, target, candidate) '
+      'VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
       [
         for (final c in candidates)
           for (final (kind, items) in c.issues.sections)
@@ -401,35 +446,36 @@ final class LocalIndex {
     );
   }
 
-  /// Replaces the stamps of the files of [id] whose path starts with
+  /// Replaces the stamps of the files of [key] whose path starts with
   /// [prefix] by [stamps].
   void _updateFiles(
-    LibraryId id,
+    _Key key,
     Map<String, FileStamp> stamps, {
     String prefix = '',
   }) {
-    final existing = _stamps(id, prefix: prefix);
+    final existing = _stamps(key, prefix: prefix);
     final upsert = _db.prepare(
-      'INSERT INTO files (library_id, path, size, modified) '
-      'VALUES (?, ?, ?, ?) '
-      'ON CONFLICT (library_id, path) DO UPDATE SET size = excluded.size, '
-      'modified = excluded.modified, hash = NULL',
+      'INSERT INTO files (library_id, source, path, size, modified) '
+      'VALUES (?, ?, ?, ?, ?) '
+      'ON CONFLICT (library_id, source, path) DO UPDATE SET '
+      'size = excluded.size, modified = excluded.modified, hash = NULL',
     );
     final delete = _db.prepare(
-      'DELETE FROM files WHERE library_id = ? AND path = ?',
+      'DELETE FROM files WHERE library_id = ? AND source = ? AND path = ?',
     );
     try {
       for (final e in stamps.entries) {
         if (existing.remove(e.key) == e.value) continue;
         upsert.execute([
-          id,
+          key.$1,
+          key.$2,
           e.key,
           e.value.size,
           e.value.modified.microsecondsSinceEpoch,
         ]);
       }
       for (final path in existing.keys) {
-        delete.execute([id, path]);
+        delete.execute([key.$1, key.$2, path]);
       }
     } finally {
       upsert.close();
@@ -438,11 +484,15 @@ final class LocalIndex {
   }
 
   /// Position of the migration journals taken into account by the last scan
-  /// stored for [id], or null if none.
-  JournalPosition? journalPosition(LibraryId id) {
+  /// stored for the root [source] of [id], or null if none.
+  JournalPosition? journalPosition(
+    LibraryId id, {
+    RootKind source = RootKind.workspace,
+  }) {
     final rows = _db.select(
-      'SELECT journal_folder, journal_line FROM libraries WHERE id = ?',
-      [id],
+      'SELECT journal_folder, journal_line FROM sources '
+      'WHERE library_id = ? AND source = ?',
+      [id, source.name],
     );
     return switch (rows.firstOrNull) {
       {'journal_folder': final String folder, 'journal_line': final int line} =>
@@ -461,28 +511,36 @@ final class LocalIndex {
       Library.fromJson((jsonDecode(r['json'] as String) as Map).cast()),
   ];
 
-  /// Titles of all libraries (or of [library]), sorted by library then path,
-  /// with their versions: the startup view (SPEC §8).
+  /// Titles of all libraries (or of [library]), of both roots, sorted by
+  /// library, path then root, with their versions: the startup view (SPEC
+  /// §8).
   List<Title> titles({LibraryId? library}) =>
       _snapshot(() => _titles(library: library));
 
-  /// [titles], only the one at [path] when set (with [library]).
-  List<Title> _titles({LibraryId? library, String? path}) {
-    const where = 'WHERE (?1 IS NULL OR library_id = ?1)';
-    final args = [library, path];
-    final versions = <(String, String), List<Version>>{};
+  /// [titles], only those of [source] when set, only the one at [path]
+  /// when set (with [library] and [source]).
+  List<Title> _titles({LibraryId? library, RootKind? source, String? path}) {
+    const where =
+        'WHERE (?1 IS NULL OR library_id = ?1) '
+        'AND (?2 IS NULL OR source = ?2)';
+    final args = [library, source?.name, path];
+    final versions = <(String, String, String), List<Version>>{};
     for (final r in _db.select(
-      'SELECT * FROM versions $where AND (?2 IS NULL OR title_path = ?2) '
+      'SELECT * FROM versions $where AND (?3 IS NULL OR title_path = ?3) '
       'AND candidate = 0 ORDER BY file_name',
       args,
     )) {
-      final key = (r['library_id'] as String, r['title_path'] as String);
+      final key = (
+        r['library_id'] as String,
+        r['source'] as String,
+        r['title_path'] as String,
+      );
       versions.putIfAbsent(key, () => []).add(_version(r));
     }
     return [
       for (final r in _db.select(
-        'SELECT * FROM titles $where AND (?2 IS NULL OR path = ?2) '
-        'ORDER BY library_id, path',
+        'SELECT * FROM titles $where AND (?3 IS NULL OR path = ?3) '
+        'ORDER BY library_id, path, source',
         args,
       ))
         Title(
@@ -491,33 +549,43 @@ final class LocalIndex {
           path: r['path'] as String,
           levels: (jsonDecode(r['levels'] as String) as Map).cast(),
           tags: (jsonDecode(r['tags'] as String) as List).cast(),
-          versions: versions[(r['library_id'], r['path'])] ?? const [],
+          versions:
+              versions[(r['library_id'], r['source'], r['path'])] ?? const [],
           versionStatuses: _stringMap(r['version_statuses'] as String),
           trashSize: r['trash_size'] as int,
           trashedVersions: r['trashed_versions'] as int,
           backupCount: r['backup_count'] as int,
+          source: RootKind.values.byName(r['source'] as String),
         ),
     ];
   }
 
-  /// Last scan stored for [id], with its journal position (read together),
-  /// to rescan incrementally after a restart; null if the library was never
-  /// indexed.
-  ScanResult? scanResult(LibraryId id) => _snapshot(() => _scanResult(id));
+  /// Last scan stored for the root [source] of [id], with its journal
+  /// position (read together), to rescan incrementally after a restart;
+  /// null if that root of the library was never indexed.
+  ScanResult? scanResult(
+    LibraryId id, {
+    RootKind source = RootKind.workspace,
+  }) => _snapshot(() => _scanResult(id, source));
 
-  ScanResult? _scanResult(LibraryId id) {
+  ScanResult? _scanResult(LibraryId id, RootKind source) {
     final library = _library(id);
     if (library == null) return null;
-    final stored = issues(library: id);
+    final position = _db.select(
+      'SELECT 1 FROM sources WHERE library_id = ? AND source = ?',
+      [id, source.name],
+    );
+    if (position.isEmpty) return null;
+    final key = (id, source.name);
+    final stored = _issues(library: id, source: source);
     List<String> paths(ReportKind kind) => [
       for (final i in stored)
         if (i.kind == kind) i.item.path,
     ];
-    final restored = titles(library: id);
     return ScanResult(
-      candidates: _candidates(id, layout: library.layout),
-      titles: restored,
-      nodes: _nodes(id),
+      candidates: _candidates(key, layout: library.layout),
+      titles: _titles(library: id, source: source),
+      nodes: _nodes(key),
       issues: Report({
         for (final kind in {
           for (final i in stored) i.kind,
@@ -529,33 +597,41 @@ final class LocalIndex {
       }),
       corrupted: paths(ReportKind.corrupted),
       orphanNodes: paths(ReportKind.orphanNode),
-      stamps: _stamps(id),
+      stamps: _stamps(key),
       freeTree: library.isFreeTree,
-      journalPosition: journalPosition(id),
+      journalPosition: journalPosition(id, source: source),
     );
   }
 
   /// The stored rows that [scanTitle] reuses for the title [titlePath] of
-  /// [id]: the title, its node, and the stamps below its folder, without
-  /// loading the rest of the library (SPEC §8). Null if no
-  /// such title is indexed.
-  ScanResult? storedTitle(LibraryId id, String titlePath) =>
-      _snapshot(() => _storedTitle(id, titlePath));
+  /// the root [source] of [id]: the title, its node, and the stamps below
+  /// its folder, without loading the rest of the library (SPEC §8). Null if
+  /// no such title is indexed.
+  ScanResult? storedTitle(
+    LibraryId id,
+    String titlePath, {
+    RootKind source = RootKind.workspace,
+  }) => _snapshot(() => _storedTitle(id, titlePath, source));
 
-  ScanResult? _storedTitle(LibraryId id, String titlePath) {
-    final title = _titles(library: id, path: titlePath).firstOrNull;
+  ScanResult? _storedTitle(LibraryId id, String titlePath, RootKind source) {
+    final title = _titles(
+      library: id,
+      source: source,
+      path: titlePath,
+    ).firstOrNull;
     if (title == null) return null;
+    final key = (id, source.name);
     final prefix = titlePath.isEmpty ? '' : '$titlePath/';
     return ScanResult(
       titles: [title],
-      nodes: _nodes(id, path: titlePath),
-      stamps: _stamps(id, prefix: prefix),
+      nodes: _nodes(key, path: titlePath),
+      stamps: _stamps(key, prefix: prefix),
       candidates: _candidates(
-        id,
+        key,
         root: titlePath,
         layout: _library(id)?.layout,
       ),
-      journalPosition: journalPosition(id),
+      journalPosition: journalPosition(id, source: source),
     );
   }
 
@@ -568,21 +644,18 @@ final class LocalIndex {
     );
   }
 
-  /// Stored candidates of [id] (only the one at [root] when set), with
+  /// Stored candidates of [key] (only the one at [root] when set), with
   /// their projects and issues; expected levels carry the labels of
   /// [layout].
-  List<ScanCandidate> _candidates(
-    LibraryId id, {
-    String? root,
-    Layout? layout,
-  }) {
+  List<ScanCandidate> _candidates(_Key key, {String? root, Layout? layout}) {
     final versions = <String, List<Version>>{};
     for (final r in _db.select(
       'SELECT v.* FROM versions v JOIN candidates c '
-      'ON c.library_id = v.library_id AND c.root = v.title_path '
-      'WHERE v.library_id = ?1 AND (?2 IS NULL OR c.root = ?2) '
-      'ORDER BY v.file_name',
-      [id, root],
+      'ON c.library_id = v.library_id AND c.source = v.source '
+      'AND c.root = v.title_path '
+      'WHERE v.library_id = ?1 AND v.source = ?2 '
+      'AND (?3 IS NULL OR c.root = ?3) ORDER BY v.file_name',
+      [key.$1, key.$2, root],
     )) {
       versions
           .putIfAbsent(r['title_path'] as String, () => [])
@@ -590,9 +663,10 @@ final class LocalIndex {
     }
     final issues = <String, Map<ReportKind, List<ReportItem>>>{};
     for (final r in _db.select(
-      'SELECT * FROM issues WHERE library_id = ?1 AND candidate IS NOT NULL '
-      'AND (?2 IS NULL OR candidate = ?2) ORDER BY path',
-      [id, root],
+      'SELECT * FROM issues WHERE library_id = ?1 AND source = ?2 '
+      'AND candidate IS NOT NULL AND (?3 IS NULL OR candidate = ?3) '
+      'ORDER BY path',
+      [key.$1, key.$2, root],
     )) {
       issues
           .putIfAbsent(r['candidate'] as String, () => {})
@@ -601,9 +675,9 @@ final class LocalIndex {
     }
     return [
       for (final r in _db.select(
-        'SELECT * FROM candidates WHERE library_id = ?1 '
-        'AND (?2 IS NULL OR root = ?2) ORDER BY root',
-        [id, root],
+        'SELECT * FROM candidates WHERE library_id = ?1 AND source = ?2 '
+        'AND (?3 IS NULL OR root = ?3) ORDER BY root',
+        [key.$1, key.$2, root],
       ))
         ScanCandidate(
           root: r['root'] as String,
@@ -617,24 +691,24 @@ final class LocalIndex {
     ];
   }
 
-  /// Stored node files of [id] (only the one at [path] when set).
-  Map<String, NodeFile> _nodes(LibraryId id, {String? path}) => {
+  /// Stored node files of [key] (only the one at [path] when set).
+  Map<String, NodeFile> _nodes(_Key key, {String? path}) => {
     for (final r in _db.select(
-      'SELECT path, json FROM nodes '
-      'WHERE library_id = ?1 AND (?2 IS NULL OR path = ?2)',
-      [id, path],
+      'SELECT path, json FROM nodes WHERE library_id = ?1 AND source = ?2 '
+      'AND (?3 IS NULL OR path = ?3)',
+      [key.$1, key.$2, path],
     ))
       r['path'] as String: NodeFile.fromJson(
         (jsonDecode(r['json'] as String) as Map).cast(),
       ),
   };
 
-  /// Stored stamps of the files of [id] whose path starts with [prefix].
-  Map<String, FileStamp> _stamps(LibraryId id, {String prefix = ''}) => {
+  /// Stored stamps of the files of [key] whose path starts with [prefix].
+  Map<String, FileStamp> _stamps(_Key key, {String prefix = ''}) => {
     for (final r in _db.select(
       'SELECT path, size, modified FROM files WHERE library_id = ?1 '
-      'AND substr(path, 1, length(?2)) = ?2',
-      [id, prefix],
+      'AND source = ?2 AND substr(path, 1, length(?3)) = ?3',
+      [key.$1, key.$2, prefix],
     ))
       r['path'] as String: (
         size: r['size'] as int,
@@ -643,12 +717,18 @@ final class LocalIndex {
   };
 
   /// Issues ("To sort", SPEC §5.2) of [library], or of all libraries, of
-  /// [kind] if set; sorted by library, kind (display order) then path.
+  /// [kind] if set, of both roots; sorted by library, kind (display order)
+  /// then path.
   /// Expected levels carry the labels of their library's layout.
   List<LibraryIssue> issues({LibraryId? library, ReportKind? kind}) =>
       _snapshot(() => _issues(library: library, kind: kind));
 
-  List<LibraryIssue> _issues({LibraryId? library, ReportKind? kind}) {
+  /// [issues], only those of [source] when set.
+  List<LibraryIssue> _issues({
+    LibraryId? library,
+    RootKind? source,
+    ReportKind? kind,
+  }) {
     final layouts = {
       for (final r in _db.select('SELECT id, json FROM libraries'))
         r['id'] as String: Library.fromJson(
@@ -657,10 +737,10 @@ final class LocalIndex {
     };
     // An issue of several candidates (an unknown folder above them) once.
     final rows = _db.select(
-      'SELECT DISTINCT library_id, kind, path, detail, level, target '
+      'SELECT DISTINCT library_id, source, kind, path, detail, level, target '
       'FROM issues WHERE (?1 IS NULL OR library_id = ?1) '
-      'AND (?2 IS NULL OR kind = ?2)',
-      [library, kind?.name],
+      'AND (?2 IS NULL OR source = ?2) AND (?3 IS NULL OR kind = ?3)',
+      [library, source?.name, kind?.name],
     );
     return [
       for (final r in rows)
@@ -681,52 +761,81 @@ final class LocalIndex {
     );
   }
 
-  /// Stored hash of [path], or null if not computed yet.
-  String? hashOf(LibraryId id, String path) {
+  /// Stored hash of [path] in the root [source] of [id], or null if not
+  /// computed yet.
+  String? hashOf(
+    LibraryId id,
+    String path, {
+    RootKind source = RootKind.workspace,
+  }) {
     final rows = _db.select(
-      'SELECT hash FROM files WHERE library_id = ? AND path = ?',
-      [id, path],
+      'SELECT hash FROM files WHERE library_id = ? AND source = ? AND path = ?',
+      [id, source.name, path],
     );
     return rows.isEmpty ? null : rows.first['hash'] as String?;
   }
 
-  /// Stores the [hash] of [path] computed for [stamp]. Ignored if the file
-  /// is no longer indexed with that stamp (changed since). Returns whether
-  /// the hash was stored.
-  bool setHash(LibraryId id, String path, FileStamp stamp, String hash) {
+  /// Stores the [hash] of [path] of the root [source] of [id] computed for
+  /// [stamp]. Ignored if the file is no longer indexed with that stamp
+  /// (changed since). Returns whether the hash was stored.
+  bool setHash(
+    LibraryId id,
+    String path,
+    FileStamp stamp,
+    String hash, {
+    RootKind source = RootKind.workspace,
+  }) {
     _db.execute(
-      'UPDATE files SET hash = ? '
-      'WHERE library_id = ? AND path = ? AND size = ? AND modified = ?',
-      [hash, id, path, stamp.size, stamp.modified.microsecondsSinceEpoch],
+      'UPDATE files SET hash = ? WHERE library_id = ? AND source = ? '
+      'AND path = ? AND size = ? AND modified = ?',
+      [
+        hash,
+        id,
+        source.name,
+        path,
+        stamp.size,
+        stamp.modified.microsecondsSinceEpoch,
+      ],
     );
     return _db.updatedRows > 0;
   }
 
-  /// Hashes every unhashed file of [id] with [hasher] (which should run in
-  /// an isolate), storing each hash as soon as it is computed. Returns the
-  /// number of hashes stored.
-  Future<int> hashPending(LibraryId id, FileHasher hasher) async {
+  /// Hashes every unhashed file of the root [source] of [id] with [hasher]
+  /// (which should run in an isolate), storing each hash as soon as it is
+  /// computed. Returns the number of hashes stored.
+  Future<int> hashPending(
+    LibraryId id,
+    FileHasher hasher, {
+    RootKind source = RootKind.workspace,
+  }) async {
     var count = 0;
-    for (final f in files(id, unhashedOnly: true)) {
+    for (final f in files(id, unhashedOnly: true, source: source)) {
       final hash = await hasher(f.path);
-      if (setHash(id, f.path, f.stamp, hash)) count++;
+      if (setHash(id, f.path, f.stamp, hash, source: source)) count++;
     }
     return count;
   }
 
-  /// Files of [id] (only those without a hash, new or changed, if
-  /// [unhashedOnly]; only those below the folder [below] if set), sorted by
-  /// path so that the files of a title are processed together.
+  /// Files of the root [source] of [id] (only those without a hash, new or
+  /// changed, if [unhashedOnly]; only those below the folder [below] if
+  /// set), sorted by path so that the files of a title are processed
+  /// together.
   List<IndexedFile> files(
     LibraryId id, {
     bool unhashedOnly = false,
     String? below,
+    RootKind source = RootKind.workspace,
   }) => [
     for (final r in _db.select(
       'SELECT path, size, modified, hash FROM files WHERE library_id = ?1 '
+      'AND source = ?3 '
       'AND (?2 IS NULL OR substr(path, 1, length(?2)) = ?2) '
       '${unhashedOnly ? 'AND hash IS NULL ' : ''}ORDER BY path',
-      [id, below == null ? null : (below.isEmpty ? '' : '$below/')],
+      [
+        id,
+        below == null ? null : (below.isEmpty ? '' : '$below/'),
+        source.name,
+      ],
     ))
       (
         path: r['path'] as String,

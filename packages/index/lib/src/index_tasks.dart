@@ -15,26 +15,29 @@ import 'local_index.dart';
 Future<void> createIndex(String indexPath) =>
     Isolate.run(() => LocalIndex.open(indexPath).close());
 
-/// Scans [root] following [library] ([scan]), incrementally from the scan
-/// stored at [indexPath] unless [full], and stores the result. Returns the
-/// issues found, corrupted and orphan node files included, with paths
-/// relative to [root]. Nothing is stored if the scan fails.
+/// Scans [root], the root [source] of [library], following it ([scan]),
+/// incrementally from the scan of that root stored at [indexPath] unless
+/// [full], and stores the result for that root. A repository is scanned
+/// without any write, a workspace writes its missing node files (SPEC
+/// §3.2). Returns the issues found, corrupted and orphan node files
+/// included, with paths relative to [root]. Nothing is stored if the scan
+/// fails.
 Future<Report> scanIntoIndex(
   String indexPath,
   String root,
   Library library, {
   bool full = false,
-  bool writeNodes = true,
+  RootKind source = RootKind.workspace,
 }) => _withIndex(indexPath, (index) async {
-  final previous = full ? null : index.scanResult(library.id);
+  final previous = full ? null : index.scanResult(library.id, source: source);
   final result = await scan(
     MountedFolderStorage(root),
     library,
     previous: previous,
     journalPosition: previous?.journalPosition,
-    writeNodes: writeNodes,
+    writeNodes: source == RootKind.workspace,
   );
-  index.update(library, result);
+  index.update(library, result, source: source);
   return result.issues +
       Report({
         ReportKind.corrupted: [for (final p in result.corrupted) ReportItem(p)],
@@ -44,10 +47,11 @@ Future<Report> scanIntoIndex(
       });
 });
 
-/// Scans again the title folder [titlePath] of [library] at [root] only
-/// ([scanTitle]), from its rows stored at [indexPath], and stores the
-/// result. False, with nothing stored, when the title is not indexed or the
-/// folder is no longer a title: the whole library must be scanned instead.
+/// Scans again the title folder [titlePath] of [library] at [root], its
+/// root [source], only ([scanTitle]), from its rows stored at [indexPath],
+/// and stores the result. False, with nothing stored, when the title is
+/// not indexed or the folder is no longer a title: the whole library must
+/// be scanned instead.
 /// The files of [reread] are read again, changed or not.
 Future<bool> scanTitleIntoIndex(
   String indexPath,
@@ -55,8 +59,9 @@ Future<bool> scanTitleIntoIndex(
   Library library,
   String titlePath, {
   Set<String> reread = const {},
+  RootKind source = RootKind.workspace,
 }) => _withIndex(indexPath, (index) async {
-  final stored = index.storedTitle(library.id, titlePath);
+  final stored = index.storedTitle(library.id, titlePath, source: source);
   if (stored == null) return false;
   final result = await scanTitle(
     MountedFolderStorage(root),
@@ -66,7 +71,7 @@ Future<bool> scanTitleIntoIndex(
     reread: reread,
   );
   if (result.title == null) return false;
-  index.updateTitle(library, titlePath, result);
+  index.updateTitle(library, titlePath, result, source: source);
   return true;
 });
 

@@ -111,6 +111,8 @@ class _TitleActionsState extends ConsumerState<TitleActions> {
     final t = widget.title;
     final freeTree =
         ref.watch(indexedLibrariesProvider)[t.libraryId]?.isFreeTree ?? true;
+    // A title of the repository is read only (#181).
+    final versionsMenu = !freeTree && !t.isReadOnly;
     final backupSource = quickVersion(
       t,
       ref.watch(settingsProvider.select((s) => s.identity.memberId)),
@@ -131,13 +133,15 @@ class _TitleActionsState extends ConsumerState<TitleActions> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 if (t.versions.isNotEmpty) ...[
-                  _gap,
-                  IconAction(
-                    icon: const ReaperIcon(),
-                    tooltip: l10n.openInReaper,
-                    onAurora: widget.onAurora,
-                    onPressed: () => openLatestInReaper(context, ref, t),
-                  ),
+                  if (!t.isReadOnly) ...[
+                    _gap,
+                    IconAction(
+                      icon: const ReaperIcon(),
+                      tooltip: l10n.openInReaper,
+                      onAurora: widget.onAurora,
+                      onPressed: () => openLatestInReaper(context, ref, t),
+                    ),
+                  ],
                   _gap,
                   // Not wired yet: renders are played from phase 3 (SPEC §5).
                   IconAction(
@@ -161,7 +165,7 @@ class _TitleActionsState extends ConsumerState<TitleActions> {
                   },
                   onClose: () => setState(() => _menuOpen = false),
                   menuChildren: [
-                    if (!freeTree) ...[
+                    if (versionsMenu) ...[
                       MenuItemButton(
                         focusNode: _first,
                         leadingIcon: const Icon(Icons.add_rounded),
@@ -185,14 +189,14 @@ class _TitleActionsState extends ConsumerState<TitleActions> {
                         ),
                     ],
                     MenuItemButton(
-                      focusNode: freeTree ? _first : null,
+                      focusNode: versionsMenu ? null : _first,
                       leadingIcon: const Icon(Icons.folder_open_outlined),
                       onPressed: () => ref.read(openFolderProvider)(
                         p.joinAll([
                           ref
                               .read(settingsProvider)
                               .library(t.libraryId)!
-                              .libraryRoot,
+                              .rootOf(t.source),
                           ...t.path.split('/'),
                         ]),
                       ),
