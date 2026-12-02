@@ -1703,20 +1703,41 @@ class _Gap extends StatelessWidget {
   }
 }
 
-/// The tasks zone under the glass pane of a running foreground task.
+/// The tasks zone under the glass pane of a running foreground task. The popup
+/// comes first, as in the app (the navigator is painted before the lock), so
+/// that the lock cannot blur it.
 class _LockedZone extends StatelessWidget {
   const _LockedZone();
 
   @override
-  Widget build(BuildContext context) => const ClipRect(
-    child: Stack(
+  Widget build(BuildContext context) => ProviderScope(
+    overrides: [
+      foregroundLockedProvider.overrideWithValue(true),
+      foregroundPopupShownProvider.overrideWithBuild((ref, notifier) => true),
+    ],
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
       children: [
-        TasksZone(),
-        Positioned.fill(child: GlassPane(AlwaysStoppedAnimation(1))),
+        ProgressPopup(
+          BackgroundTask(
+            id: 1,
+            label: _lockedTaskLabel,
+            progress: 0.5,
+            step: _lockedTaskStep,
+          ),
+          onCancel: _ignore,
+        ),
+        ForegroundLock(child: TasksZone()),
       ],
     ),
   );
 }
+
+String _lockedTaskLabel(AppLocalizations l10n) => l10n.taskFix(2);
+
+String _lockedTaskStep(AppLocalizations l10n) => l10n.taskStepCheck;
+
+void _ignore() {}
 
 /// The interactive card of the "To sort" section, with its own state: a
 /// change rebuilds the card only, not the whole showcase.

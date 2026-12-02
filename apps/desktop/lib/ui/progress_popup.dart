@@ -71,16 +71,20 @@ class ForegroundLock extends ConsumerWidget {
           absorbing: locked,
           child: ExcludeFocus(excluding: locked, child: child),
         ),
+        // The clip bounds the blur of the pane to this area: a backdrop filter
+        // blurs everything painted before it, the popup included.
         Positioned.fill(
-          child: TweenAnimationBuilder<double>(
-            tween: Tween(end: locked && shown ? 1.0 : 0.0),
-            duration: Motion.medium,
-            curve: Motion.curve,
-            builder: (context, amount, _) => amount == 0
-                ? const SizedBox.shrink()
-                : IgnorePointer(
-                    child: GlassPane(AlwaysStoppedAnimation(amount)),
-                  ),
+          child: ClipRect(
+            child: TweenAnimationBuilder<double>(
+              tween: Tween(end: locked && shown ? 1.0 : 0.0),
+              duration: Motion.medium,
+              curve: Motion.curve,
+              builder: (context, amount, _) => amount == 0
+                  ? const SizedBox.shrink()
+                  : IgnorePointer(
+                      child: GlassPane(AlwaysStoppedAnimation(amount)),
+                    ),
+            ),
           ),
         ),
       ],
