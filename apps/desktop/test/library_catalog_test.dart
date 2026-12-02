@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:reaharvest/state/library_catalog.dart';
@@ -14,6 +15,13 @@ import 'package:reaharvest_library/reaharvest_library.dart';
 import 'package:reaharvest_repository/reaharvest_repository.dart';
 
 import 'library_env.dart';
+
+/// Settings whose save fails.
+class _FailingSettings extends SettingsNotifier {
+  @override
+  Future<void> persist(AppSettings settings) async =>
+      throw const FileSystemException('disk full');
+}
 
 void main() {
   setUpLibraryEnv();
@@ -47,6 +55,209 @@ void main() {
     // Frozen as soon as a title exists (SPEC §3.1).
     expect(await catalog.hasProjects(band), isTrue);
     expect(container.read(indexRevisionProvider), greaterThan(revision));
+  });
+
+  group('organizes a collaboration folder', () {
+    late String repository;
+    late String workspace;
+    late MemberId me;
+
+    setUp(() {
+      repository = folder('Drive');
+      workspace = folder('Work');
+      me = container.read(settingsProvider).identity.memberId;
+      final song = Directory(p.join(repository, 'Artist', 'Album', 'Song'))
+        ..createSync(recursive: true);
+      File('../../test/fixtures/tracks.rpp')
+          .copySync(p.join(song.path, 'v1.rpp'));
+    });
+
+    /// Waits for the scan task started by the organization.
+    Future<void> waitForTasks() async {
+      final end = DateTime.now().add(const Duration(seconds: 30));
+      while (DateTime.now().isBefore(end)) {
+        final tasks = container.read(tasksProvider);
+        if (tasks.isNotEmpty && tasks.every((t) => t.isFinished)) return;
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
+      fail('The scan did not end');
+    }
+
+    Future<LibraryEntry> organize({List<Member>? members}) => catalog.organize(
+      displayName: ' Band ',
+      repository: repository,
+      workspace: workspace,
+      layout: Layout.classic(),
+      knownValues: const [
+        KnownValue('Artist', [KnownValue('Album')]),
+      ],
+      members: members ?? [Member(me, 'Alice')],
+      creator: me,
+    );
+
+    test('writes the client folder and the library, then scans', () async {
+      final entry = await organize();
+
+      final settings = container.read(settingsProvider);
+      expect(settings.libraries.single.id, entry.id);
+      expect(entry.displayName, 'Band');
+      expect(entry.repositoryRoot, repository);
+      expect(entry.workspaceRoot, workspace);
+      final clientId = settings.clientId!;
+      expect(isUlid(clientId), isTrue);
+
+      final library = (await readLibrary(MountedFolderStorage(repository)))!;
+      expect(library.id, entry.id);
+      expect(library.mode, LibraryMode.collab);
+      expect(library.collab!.createdBy, me);
+      expect(library.collab!.ready, isFalse);
+      expect(library.collab!.store, CollabStoreKind.journal);
+      expect(isUlid(library.collab!.groupId), isTrue);
+      expect(library.members, [Member(me, 'Alice')]);
+      expect(library.knownValues.paths, [
+        ['Artist'],
+        ['Artist', 'Album'],
+      ]);
+      final client = File(
+        p.join(repository, '.collab', me, clientId, 'client.json'),
+      );
+      expect(client.existsSync(), isTrue);
+      expect(client.readAsStringSync(), contains('computerName'));
+      // Nothing is written in the workspace.
+      expect(Directory(workspace).listSync(), isEmpty);
+
+      // The full scan runs as a task: the titles of the repository.
+      await waitForTasks();
+      final scan = index.scanResult(entry.id, source: RootKind.repository)!;
+      expect(scan.candidates.single.root, 'Artist/Album/Song');
+    });
+
+    test('keeps the client id of the installation', () async {
+      await container
+          .read(settingsProvider.notifier)
+          .change((s) => s.copyWith(clientId: '01HZZZZZZZZZZZZZZZZZZZZZZZ'));
+      await organize();
+      expect(
+        container.read(settingsProvider).clientId,
+        '01HZZZZZZZZZZZZZZZZZZZZZZZ',
+      );
+      expect(
+        File(
+          p.join(
+            repository,
+            '.collab',
+            me,
+            '01HZZZZZZZZZZZZZZZZZZZZZZZ',
+            'client.json',
+          ),
+        ).existsSync(),
+        isTrue,
+      );
+      await waitForTasks();
+    });
+
+    test('refuses the folders, writing nothing', () async {
+      expect(
+        await catalog.checkOrganizeFolders(repository, repository),
+        OrganizeProblem.sameFolder,
+      );
+      expect(
+        await catalog.checkOrganizeFolders(
+          repository,
+          p.join(repository, 'Artist'),
+        ),
+        OrganizeProblem.nested,
+      );
+      expect(await catalog.checkOrganizeFolders(workspace, repository), isNull);
+      expect(await catalog.checkOrganizeFolders(repository, null), isNull);
+
+      File(p.join(repository, libraryFileName)).writeAsStringSync('{');
+      expect(
+        await catalog.checkOrganizeFolders(repository, workspace),
+        OrganizeProblem.invalidFile,
+      );
+      File(p.join(repository, libraryFileName)).deleteSync();
+
+      await writeLibrary(
+        MountedFolderStorage(repository),
+        Library(
+          id: LibraryId.generate(),
+          mode: LibraryMode.local,
+          layout: Layout.classic(),
+        ),
+      );
+      await expectLater(
+        organize(),
+        throwsA(
+          isA<OrganizeException>().having(
+            (e) => e.problem,
+            'problem',
+            OrganizeProblem.alreadyLibrary,
+          ),
+        ),
+      );
+      expect(Directory(p.join(repository, '.collab')).existsSync(), isFalse);
+      expect(container.read(settingsProvider).libraries, isEmpty);
+    });
+
+    test('refuses a folder of another library', () async {
+      await catalog.addLocal(
+        folder: workspace,
+        displayName: 'Mine',
+        layout: Layout.classic(),
+      );
+      expect(
+        await catalog.checkOrganizeFolders(repository, workspace),
+        OrganizeProblem.overlap,
+      );
+    });
+
+    test(
+      'a failure while adding the library is an organization failure',
+      () async {
+        final failing = ProviderContainer(
+          overrides: [
+            initialSettingsProvider.overrideWithValue(
+              AppSettings(identity: LocalIdentity(me, 'Alice')),
+            ),
+            settingsProvider.overrideWith(_FailingSettings.new),
+          ],
+        );
+        addTearDown(failing.dispose);
+        try {
+          await failing
+              .read(libraryCatalogProvider)
+              .organize(
+                displayName: 'Band',
+                repository: repository,
+                workspace: workspace,
+                layout: Layout.classic(),
+                knownValues: const [],
+                members: [Member(me, 'Alice')],
+                creator: me,
+              );
+          fail('The organization should fail');
+        } on OrganizeFailure catch (e) {
+          // Both files were written: the message lists them.
+          expect(e.written, hasLength(2));
+          expect(e.written.last, p.join(repository, libraryFileName));
+        }
+      },
+    );
+
+    test('a failed write adds no library and lists what was written', () async {
+      // The client folder cannot be created: a file takes its place.
+      File(p.join(repository, '.collab')).writeAsStringSync('x');
+      try {
+        await organize();
+        fail('The organization should fail');
+      } on OrganizeFailure catch (e) {
+        expect(e.written, isEmpty);
+      }
+      expect(container.read(settingsProvider).libraries, isEmpty);
+      expect(container.read(settingsProvider).clientId, isNull);
+      expect(File(p.join(repository, libraryFileName)).existsSync(), isFalse);
+    });
   });
 
   test('a free tree feeds the filters and labels', () async {

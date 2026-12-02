@@ -281,6 +281,7 @@ final class AppSettings {
     this.showInTray = false,
     this.showTags = true,
     this.onProjectOpen = ProjectOpenAction.nothing,
+    this.clientId,
   }) : libraries = List.unmodifiable(libraries);
 
   /// [language] value meaning "follow the system language".
@@ -323,6 +324,10 @@ final class AppSettings {
   /// Window behavior when a project opens in REAPER.
   final ProjectOpenAction onProjectOpen;
 
+  /// Identifier (ULID) of this installation, naming its folder in
+  /// `.collab/` (SPEC §5.1); null until a collab library needs it.
+  final String? clientId;
+
   /// Copy with the given values. Paths are kept when omitted and reset to
   /// the default when passed as null.
   AppSettings copyWith({
@@ -339,6 +344,7 @@ final class AppSettings {
     bool? showInTray,
     bool? showTags,
     ProjectOpenAction? onProjectOpen,
+    String? clientId,
   }) => AppSettings(
     identity: identity ?? this.identity,
     libraries: libraries ?? this.libraries,
@@ -353,6 +359,7 @@ final class AppSettings {
     showInTray: showInTray ?? this.showInTray,
     showTags: showTags ?? this.showTags,
     onProjectOpen: onProjectOpen ?? this.onProjectOpen,
+    clientId: clientId ?? this.clientId,
   );
 
   static const _keep = Object();
@@ -364,6 +371,21 @@ final class AppSettings {
   LibraryEntry? library(LibraryId id) =>
       libraries.where((l) => l.id == id).firstOrNull;
 
+  /// The library having a folder that is, contains or is inside one of
+  /// [folders] (SPEC §3.0), or null.
+  LibraryEntry? overlapping(Iterable<String> folders) {
+    for (final other in libraries) {
+      for (final a in folders) {
+        for (final b in other.roots) {
+          if (p.equals(a, b) || p.isWithin(a, b) || p.isWithin(b, a)) {
+            return other;
+          }
+        }
+      }
+    }
+    return null;
+  }
+
   /// Adds [entry]. Throws [ArgumentError] if the id is already configured or
   /// if one of its folders is, contains or is inside a folder of another
   /// library (SPEC §3.0).
@@ -371,16 +393,9 @@ final class AppSettings {
     if (libraries.any((l) => l.id == entry.id)) {
       throw ArgumentError('Library ${entry.id} is already configured');
     }
-    for (final other in libraries) {
-      for (final a in entry.roots) {
-        for (final b in other.roots) {
-          if (p.equals(a, b) || p.isWithin(a, b) || p.isWithin(b, a)) {
-            throw ArgumentError(
-              'Folder $a overlaps library "${other.displayName}" ($b)',
-            );
-          }
-        }
-      }
+    final clash = overlapping(entry.roots);
+    if (clash != null) {
+      throw ArgumentError('Folder overlaps library "${clash.displayName}"');
     }
     return copyWith(libraries: [...libraries, entry]);
   }
@@ -416,6 +431,7 @@ final class AppSettings {
     'showInTray': showInTray,
     'showTags': showTags,
     'onProjectOpen': onProjectOpen.name,
+    'clientId': ?clientId,
   };
 
   static AppSettings fromJson(Map<String, Object?> json) {
@@ -451,6 +467,7 @@ final class AppSettings {
       onProjectOpen:
           ProjectOpenAction.values.asNameMap()[json['onProjectOpen']] ??
           ProjectOpenAction.nothing,
+      clientId: json['clientId'] as String?,
     );
   }
 }

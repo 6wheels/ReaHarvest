@@ -8,9 +8,8 @@ import '../l10n/app_localizations.dart';
 import '../state/library_catalog.dart';
 import '../state/pickers.dart';
 import '../theme/app_theme.dart';
-import 'kit/kit.dart';
 import 'known_values_editor.dart';
-import 'layout_labels.dart';
+import 'layout_choices.dart';
 import 'path_row.dart';
 
 /// Adds a local library: folder, name, mode and organization (SPEC §5.1).
@@ -28,9 +27,6 @@ class LibraryForm extends ConsumerStatefulWidget {
   @override
   ConsumerState<LibraryForm> createState() => _LibraryFormState();
 }
-
-/// Index of the free tree in the layout choices, after the templates.
-final _freeTreeChoice = LayoutTemplate.values.length;
 
 class _LibraryFormState extends ConsumerState<LibraryForm> {
   final _name = TextEditingController();
@@ -115,22 +111,22 @@ class _LibraryFormState extends ConsumerState<LibraryForm> {
 
   /// Choice matching [layout]: a template, the free tree, or the custom one.
   static int _choiceOf(Layout? layout) {
-    if (layout == null) return _freeTreeChoice;
+    if (layout == null) return freeTreeChoice;
     for (final t in LayoutTemplate.values) {
       if (sameLayout(t.create(), layout)) return t.index;
     }
-    return _freeTreeChoice + 1;
+    return freeTreeChoice + 1;
   }
 
   /// Existing custom layout, offered as an extra choice.
   Layout? get _custom => switch (_existing?.layout) {
-    final l? when _choiceOf(l) > _freeTreeChoice => l,
+    final l? when _choiceOf(l) > freeTreeChoice => l,
     _ => null,
   };
 
-  Layout? get _layout => _choice < _freeTreeChoice
+  Layout? get _layout => _choice < freeTreeChoice
       ? LayoutTemplate.values[_choice].create()
-      : _choice == _freeTreeChoice
+      : _choice == freeTreeChoice
       ? null
       : _custom;
 
@@ -272,33 +268,12 @@ class _LibraryFormState extends ConsumerState<LibraryForm> {
                     style: text.bodySmall?.copyWith(color: c.muted),
                   ),
                 ),
-              for (final t in LayoutTemplate.values)
-                if (!_locked || _choice == t.index)
-                  _LayoutChoice(
-                    name: switch (t) {
-                      LayoutTemplate.classic => l10n.layoutClassic,
-                      LayoutTemplate.projectOriented =>
-                        l10n.layoutProjectOriented,
-                      LayoutTemplate.film => l10n.layoutFilm,
-                    },
-                    detail: _levels(l10n, t.create()),
-                    selected: _choice == t.index,
-                    onTap: () => _choose(t.index),
-                  ),
-              if (!_locked || _choice == _freeTreeChoice)
-                _LayoutChoice(
-                  name: l10n.layoutFreeTree,
-                  detail: l10n.layoutFreeTreeHint,
-                  selected: _choice == _freeTreeChoice,
-                  onTap: () => _choose(_freeTreeChoice),
-                ),
-              if (_custom case final custom?)
-                _LayoutChoice(
-                  name: l10n.layoutCurrent,
-                  detail: _levels(l10n, custom),
-                  selected: _choice > _freeTreeChoice,
-                  onTap: () => _choose(_freeTreeChoice + 1),
-                ),
+              LayoutChoices(
+                choice: _choice,
+                onChoose: _choose,
+                locked: _locked,
+                custom: _custom,
+              ),
             ],
           ),
         ),
@@ -351,66 +326,6 @@ class _LibraryFormState extends ConsumerState<LibraryForm> {
           ),
         ),
       ],
-    );
-  }
-}
-
-String _levels(AppLocalizations l10n, Layout layout) =>
-    layout.levels.map((level) => layoutLevelLabel(l10n, level)).join(' / ');
-
-class _LayoutChoice extends StatelessWidget {
-  const _LayoutChoice({
-    required this.name,
-    required this.detail,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String name;
-  final String detail;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    final text = Theme.of(context).textTheme;
-
-    return Padding(
-      padding: const EdgeInsets.only(bottom: Space.s),
-      child: PressableSurface(
-        selected: selected,
-        color: c.raised,
-        side: BorderSide(color: c.border),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: Space.m,
-            vertical: Space.md,
-          ),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(name, style: text.bodyLarge),
-                    Text(
-                      detail,
-                      style: text.bodySmall?.copyWith(color: c.muted),
-                    ),
-                  ],
-                ),
-              ),
-              AnimatedOpacity(
-                opacity: selected ? 1 : 0,
-                duration: Motion.fast,
-                child: const ChoiceLight(checked: true),
-              ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }

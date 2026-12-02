@@ -63,3 +63,22 @@ Future<List<String>> addKnownPaths(
   }
   return added;
 }
+
+/// Writes `.collab/<memberId>/<clientId>/client.json` in [repository] (SPEC
+/// §5.1, §6.3): the computer name and the date of the installation
+/// [clientId] acting as [memberId]. Returns its path in the repository.
+Future<String> writeClientFile(
+  RepositoryStorage repository, {
+  required MemberId memberId,
+  required String clientId,
+  required String computerName,
+  required DateTime date,
+}) async {
+  final path = '.collab/$memberId/$clientId/client.json';
+  final text = const JsonEncoder.withIndent('  ').convert({
+    'computerName': computerName,
+    'date': date.toUtc().toIso8601String(),
+  });
+  await repository.write(path, Stream.value(utf8.encode('$text\n')));
+  return path;
+}

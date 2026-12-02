@@ -27,6 +27,7 @@ import 'package:reaharvest/ui/overview.dart';
 import 'package:reaharvest/ui/settings/about_page.dart';
 import 'package:reaharvest/ui/status_trail.dart';
 import 'package:reaharvest/ui/title_actions.dart';
+import 'package:reaharvest/ui/to_sort/to_sort_page.dart';
 import 'package:reaharvest/ui/title_card.dart';
 import 'package:reaharvest/ui/title_views.dart' show TitleRow;
 import 'package:reaharvest/ui/title_detail/title_detail_page.dart';
@@ -147,6 +148,37 @@ class FakeLibraryCatalog extends LibraryCatalog {
     await ref
         .read(settingsProvider.notifier)
         .change((s) => s.addLibrary(entry));
+  }
+
+  final organized = <String>[];
+
+  @override
+  Future<OrganizeProblem?> checkOrganizeFolders(
+    String repository,
+    String? workspace,
+  ) async => null;
+
+  @override
+  Future<LibraryEntry> organize({
+    required String displayName,
+    required String repository,
+    required String workspace,
+    required Layout layout,
+    required List<KnownValue> knownValues,
+    required List<Member> members,
+    required MemberId creator,
+  }) async {
+    organized.add(displayName);
+    final entry = LibraryEntry(
+      id: LibraryId.generate(),
+      displayName: displayName,
+      workspaceRoot: workspace,
+      repositoryRoot: repository,
+    );
+    await ref
+        .read(settingsProvider.notifier)
+        .change((s) => s.addLibrary(entry));
+    return entry;
   }
 
   @override
@@ -539,6 +571,78 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(FirstRunWizard), findsNothing);
     expect(find.text('Your library is empty'), findsOneWidget);
+  });
+
+  testWidgets('first run wizard offers to organize a collaboration folder', (
+    tester,
+  ) async {
+    await pumpApp(tester, configured: const []);
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Organize a collaboration folder'));
+    await tester.tap(find.text('Organize a collaboration folder'));
+    await tester.pumpAndSettle();
+    expect(find.text('Name of the library'), findsOneWidget);
+    expect(find.text('STEP 1 OF 5'), findsOneWidget);
+
+    await tester.tap(find.text('Back'));
+    await tester.pumpAndSettle();
+    expect(find.text('Your first library'), findsOneWidget);
+  });
+
+  testWidgets('first run wizard goes on to REAPER, then opens To sort', (
+    tester,
+  ) async {
+    await pumpApp(tester, configured: const []);
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Organize a collaboration folder'));
+    await tester.tap(find.text('Organize a collaboration folder'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Band');
+    await tester.pump();
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Choose…').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Choose…').last);
+    await tester.pumpAndSettle();
+    for (var i = 0; i < 3; i++) {
+      await tester.tap(find.text('Continue'));
+      await tester.pumpAndSettle();
+    }
+    await tester.tap(find.text('Organize'));
+    await tester.pumpAndSettle();
+    expect(catalog.organized, ['Band']);
+
+    // The REAPER step follows, "To sort" opens at the end.
+    expect(find.text('STEP 3 OF 3'), findsOneWidget);
+    await tester.tap(find.text('Finish'));
+    await tester.pumpAndSettle();
+    expect(find.byType(FirstRunWizard), findsNothing);
+    expect(find.byType(ToSortPage), findsOneWidget);
+  });
+
+  testWidgets('settings offer to organize a collaboration folder', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    await tester.tap(find.byTooltip('Settings'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Libraries'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Add a library'));
+    await tester.tap(find.text('Add a library'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Organize a collaboration folder'));
+    await tester.pumpAndSettle();
+    // The dialogs are closed: the wizard is a page over the library.
+    expect(find.text('Name of the library'), findsOneWidget);
+    expect(find.text('Add a library'), findsNothing);
+    await tester.tap(find.text('Back'));
+    await tester.pumpAndSettle();
+    expect(find.text('Name of the library'), findsNothing);
+    expect(find.byTooltip('Settings'), findsOneWidget);
   });
 
   testWidgets('first run wizard can be postponed', (tester) async {

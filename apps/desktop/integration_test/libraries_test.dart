@@ -138,7 +138,13 @@ void main() {
     expect(find.text(h.path('Shared')), findsNothing);
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
-    expect(find.widgetWithText(TitleCard, 'Ballad'), findsNothing);
+    // The titles leave once the index of the library is cleared, in an
+    // isolate that the frames do not wait for.
+    await waitFor(
+      tester,
+      () => find.widgetWithText(TitleCard, 'Ballad').evaluate().isEmpty,
+      reason: 'titles of the removed library gone',
+    );
     expect(find.widgetWithText(TitleCard, 'Song'), findsOne);
     expect(File(ballad).existsSync(), isTrue);
     final saved = (await tester.runAsync(h.savedSettings))!;

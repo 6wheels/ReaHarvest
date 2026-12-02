@@ -10,6 +10,7 @@ import '../kit/kit.dart';
 import '../known_values_editor.dart';
 import '../library_form.dart';
 import '../members_editor.dart';
+import '../organize_wizard.dart';
 import 'settings_section.dart';
 
 /// Width of the dialog.
@@ -140,6 +141,15 @@ class _Libraries extends ConsumerWidget {
             ),
           ),
           actions: [
+            TextButton(
+              // Leaves the dialogs: the wizard is a page over the library.
+              onPressed: () {
+                final navigator = Navigator.of(context)
+                  ..popUntil((route) => route.isFirst);
+                openOrganizeWizard(navigator);
+              },
+              child: Text(l10n.organizeFolder),
+            ),
             TextButton(
               onPressed: () => Navigator.of(context).pop(),
               child: Text(l10n.cancel),
