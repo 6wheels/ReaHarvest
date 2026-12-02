@@ -89,14 +89,21 @@ final pluginCacheProvider = FutureProvider<PluginCache?>((ref) async {
   }
 });
 
+/// Whether [plugin] is known to be missing on this machine.
+bool pluginMissing(PluginCache cache, PluginRef plugin) =>
+    cache.status(
+      RppPlugin(
+        kind: plugin.kind,
+        name: plugin.name,
+        identifier: plugin.identifier,
+      ),
+    ) ==
+    PluginStatus.missing;
+
 /// Plugins of [version] known to be missing on this machine.
 List<PluginRef> missingPlugins(PluginCache cache, Version version) => [
   for (final p in version.plugins)
-    if (cache.status(
-          RppPlugin(kind: p.kind, name: p.name, identifier: p.identifier),
-        ) ==
-        PluginStatus.missing)
-      p,
+    if (pluginMissing(cache, p)) p,
 ];
 
 /// Titles having a version that uses a missing plugin (empty until the

@@ -16,6 +16,7 @@ import '../state/tasks.dart';
 import '../theme/app_theme.dart';
 import 'filter_bar.dart';
 import 'settings_dialog.dart';
+import 'statistics/statistics_page.dart';
 import 'overview.dart';
 import 'title_detail/title_detail_page.dart';
 import 'title_card.dart';
@@ -152,7 +153,10 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
                             ),
                             child: LibrarySearchField(focusNode: _searchFocus),
                           ),
-                          trailing: const _SettingsButton(),
+                          trailing: const Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [_StatisticsButton(), _SettingsButton()],
+                          ),
                         ),
                         if (hasTitles || hasIssues) const FilterBar(),
                         Expanded(
@@ -334,6 +338,18 @@ class _LibrarySearchFieldState extends ConsumerState<LibrarySearchField> {
       ),
     );
   }
+}
+
+class _StatisticsButton extends StatelessWidget {
+  const _StatisticsButton();
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+    tooltip: AppLocalizations.of(context).statistics,
+    iconSize: IconSize.m,
+    onPressed: () => openStatistics(context),
+    icon: const Icon(Icons.bar_chart_rounded),
+  );
 }
 
 class _SettingsButton extends StatelessWidget {
