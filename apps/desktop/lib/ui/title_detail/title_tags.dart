@@ -83,6 +83,8 @@ class _TitleTagsState extends ConsumerState<TitleTags> {
     final l10n = AppLocalizations.of(context);
     final tags = widget.title.tags;
     final library = widget.title.libraryId;
+    // A title of the repository is read only (#181).
+    final readOnly = widget.title.isReadOnly;
     final known = knownTags([
       for (final t in ref.watch(titlesProvider))
         if (t.libraryId == library) t,
@@ -105,58 +107,63 @@ class _TitleTagsState extends ConsumerState<TitleTags> {
                       child: Pill(
                         tag,
                         uppercase: false,
-                        deleteTooltip: l10n.tagRemove(tag),
-                        onDeleted: () => _remove(tag),
+                        deleteTooltip: readOnly ? null : l10n.tagRemove(tag),
+                        onDeleted: readOnly ? null : () => _remove(tag),
                       ),
                     ),
                   ),
                 // Right after the tags: a discreet "+", then its field.
-                Center(
-                  child: _adding
-                      ? TextFieldTapRegion(
-                          onTapOutside: (_) => _hideField(),
-                          child: Focus(
-                            // Leaving the field (Tab, a click in another
-                            // field) discards the entry.
-                            canRequestFocus: false,
-                            skipTraversal: true,
-                            onFocusChange: (focused) {
-                              if (!focused) _hideField();
-                            },
-                            child: SizedBox(
-                              width: _fieldWidth,
-                              child: LevelField(
-                                label: l10n.tagAddHint,
-                                controller: _controller,
-                                options: () => [
-                                  for (final t in known)
-                                    if (!tags.any(
-                                      (x) => x.toLowerCase() == t.toLowerCase(),
-                                    ))
-                                      t,
-                                ],
-                                error: null,
-                                compact: true,
-                                autofocus: true,
-                                onChanged: () {},
-                                onSubmit: _add,
-                                onCancel: _hideField,
+                if (!readOnly)
+                  Center(
+                    child: _adding
+                        ? TextFieldTapRegion(
+                            onTapOutside: (_) => _hideField(),
+                            child: Focus(
+                              // Leaving the field (Tab, a click in another
+                              // field) discards the entry.
+                              canRequestFocus: false,
+                              skipTraversal: true,
+                              onFocusChange: (focused) {
+                                if (!focused) _hideField();
+                              },
+                              child: SizedBox(
+                                width: _fieldWidth,
+                                child: LevelField(
+                                  label: l10n.tagAddHint,
+                                  controller: _controller,
+                                  options: () => [
+                                    for (final t in known)
+                                      if (!tags.any(
+                                        (x) =>
+                                            x.toLowerCase() == t.toLowerCase(),
+                                      ))
+                                        t,
+                                  ],
+                                  error: null,
+                                  compact: true,
+                                  autofocus: true,
+                                  onChanged: () {},
+                                  onSubmit: _add,
+                                  onCancel: _hideField,
+                                ),
+                              ),
+                            ),
+                          )
+                        : Tooltip(
+                            message: l10n.tagAddHint,
+                            child: PressableSurface(
+                              onTap: () => setState(() => _adding = true),
+                              radius: Radii.xs,
+                              child: const SizedBox.square(
+                                dimension: _addSide,
+                                child: Icon(
+                                  Icons.add_rounded,
+                                  size: IconSize.s,
+                                ),
                               ),
                             ),
                           ),
-                        )
-                      : Tooltip(
-                          message: l10n.tagAddHint,
-                          child: PressableSurface(
-                            onTap: () => setState(() => _adding = true),
-                            radius: Radii.xs,
-                            child: const SizedBox.square(
-                              dimension: _addSide,
-                              child: Icon(Icons.add_rounded, size: IconSize.s),
-                            ),
-                          ),
-                        ),
-                ),
+                  ),
               ],
             ),
           ),

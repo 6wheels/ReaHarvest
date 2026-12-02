@@ -54,6 +54,7 @@ final class FixFacts {
     this.unsortedFolder,
     this.unsortedNames = const {},
     this.titles = const {},
+    this.missingParents = const {},
   });
 
   /// Lowercase paths of the titles holding an `Unsorted` folder on the way
@@ -72,6 +73,7 @@ final class FixFacts {
     unsortedFolder: unsortedFolder,
     unsortedNames: unsortedNames,
     titles: titles,
+    missingParents: missingParents,
   );
 
   /// Every entry of the folder of the fix (its candidate root, or the
@@ -95,6 +97,10 @@ final class FixFacts {
 
   /// Lowercase names of the entries of the target title folder.
   final Set<String> targetNames;
+
+  /// The folders above the target title without node file, top first, each
+  /// with the layout key of its level ([MigrationFix.parentLevels]).
+  final Map<String, String> missingParents;
 
   /// Version ids of the projects of the target title, when it is another
   /// folder than the one of the fix.
@@ -161,6 +167,18 @@ final class CreateTitle extends MediaOperation {
 
   @override
   String toString() => 'create title $dir';
+}
+
+/// Creates the node file of the folder [dir] above a title, at the layout
+/// [level] (#181).
+final class CreateNode extends MediaOperation {
+  const CreateNode(this.dir, this.level);
+
+  final String dir;
+  final String level;
+
+  @override
+  String toString() => 'create node $dir';
 }
 
 /// Sets the label, owner (if any) and status (if any) of the version [id]
@@ -564,6 +582,10 @@ final class _Planner {
     if (!names.contains(nodeFileName)) {
       operations.add(CreateTitle(target, fix.level));
       created.add(joinPath(target, nodeFileName).toLowerCase());
+    }
+    for (final MapEntry(key: dir, value: level)
+        in facts.missingParents.entries) {
+      operations.add(CreateNode(dir, level));
     }
     _reportNamed(referenced);
     for (final (v, files) in versions) {

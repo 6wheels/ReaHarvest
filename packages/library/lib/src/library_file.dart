@@ -35,12 +35,15 @@ Future<void> writeLibrary(RepositoryStorage storage, Library library) {
 /// Adds the intermediate folders of the existing [paths] (folders or
 /// titles, moved or created there) to the known values of the library in
 /// [storage], when it declares some (SPEC §3.1): a value created by a move
-/// is no longer reported as unknown. Returns the values added, joined with
+/// is no longer reported as unknown. The paths are looked for in [tree]
+/// (by default [storage]): the workspace of a library whose `.library.json`
+/// lies in its repository (#181). Returns the values added, joined with
 /// `/`.
 Future<List<String>> addKnownPaths(
   RepositoryStorage storage,
-  List<String> paths,
-) async {
+  List<String> paths, {
+  RepositoryStorage? tree,
+}) async {
   final library = await readLibrary(storage);
   final layout = library?.layout;
   if (library == null || layout == null || library.knownValues.isEmpty) {
@@ -50,7 +53,7 @@ Future<List<String>> addKnownPaths(
   final added = <String>[];
   for (final path in paths) {
     final values = path.split('/').take(layout.levels.length - 1).toList();
-    if (!known.knows(values) && await storage.stat(path) != null) {
+    if (!known.knows(values) && await (tree ?? storage).stat(path) != null) {
       known = known.withPath(values);
       added.add(values.join('/'));
     }

@@ -179,6 +179,74 @@ void main() {
     expect(reporter.logs.last, startsWith('W inventory checked\n'));
   });
 
+  test('creates the missing node files of a repository, undone with the '
+      'fix (#181)', () async {
+    storage = MemoryStorage()..put('Artist/Album/Song/song.rpp', project);
+    final library = Library(
+      id: LibraryId.generate(),
+      mode: LibraryMode.local,
+      layout: Layout.classic(),
+    );
+    Set<String> nodes() => {
+      for (final f in storage.files.keys)
+        if (p.posix.basename(f) == nodeFileName &&
+            !f.startsWith('$migrationFolderName/'))
+          f,
+    };
+    final scanned = await scan(storage, library, writeNodes: false);
+    expect(scanned.titles, isEmpty);
+    expect(nodes(), isEmpty);
+    final fix = proposeFix(scanned.candidates.single, library);
+    expect(fix.parentLevels, ['artist', 'album']);
+    expect('${const CreateNode('Artist', 'artist')}', 'create node Artist');
+
+    final result = await run([fix], Reporter());
+
+    expect(result.report.hasErrors, isFalse);
+    expect(nodes(), {
+      'Artist/$nodeFileName',
+      'Artist/Album/$nodeFileName',
+      'Artist/Album/Song/$nodeFileName',
+    });
+    expect((await readNodeFile(storage, 'Artist'))!.level, 'artist');
+    expect((await readNodeFile(storage, 'Artist/Album'))!.level, 'album');
+    final rescanned = await scan(storage, library, writeNodes: false);
+    expect(rescanned.titles.single.path, 'Artist/Album/Song');
+
+    final migration = (await Migration.latest(storage))!;
+    await undoFix(storage, migration, migration.journal.lastFix!);
+    expect(nodes(), isEmpty);
+  });
+
+  test('organizes in place a clean title of a repository (#181)', () async {
+    storage = MemoryStorage()
+      ..put('Artist/Album/Song/v1/v1.rpp', project)
+      ..put('Artist/Album/Song/v1/Media/a.wav', 'a');
+    final library = Library(
+      id: LibraryId.generate(),
+      mode: LibraryMode.local,
+      layout: Layout.classic(),
+    );
+    final scanned = await scan(storage, library, writeNodes: false);
+    expect(scanned.titles, isEmpty);
+    final candidate = scanned.candidates.single;
+    expect(candidate.title, isNull);
+    expect(candidate.issues.isEmpty, isTrue);
+    final fix = proposeFix(candidate, library);
+    expect(fix, isA<OrganizeTitle>());
+    expect(fix.target, fix.path);
+
+    final result = await run([fix], Reporter());
+
+    expect(result.report.hasErrors, isFalse);
+    for (final dir in ['Artist', 'Artist/Album', 'Artist/Album/Song']) {
+      expect(storage.files.keys, contains('$dir/$nodeFileName'));
+    }
+    expect(storage.files.keys, contains('Artist/Album/Song/v1/Media/a.wav'));
+    final rescanned = await scan(storage, library, writeNodes: false);
+    expect(rescanned.titles.single.path, 'Artist/Album/Song');
+  });
+
   group('cancelled', () {
     test('during the inventory: nothing moved, resumed next time', () async {
       final reporter = Reporter(cancelAt: 'inventory');

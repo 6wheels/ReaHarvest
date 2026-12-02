@@ -51,7 +51,8 @@ Map<String, List<String>> mediaUsage(ScanResult result) {
 /// reference, each read once, one at a time, its text not kept (gathering
 /// stops at the first unreadable or missing one, recorded); the entries of
 /// the files they reference and of the proxy files of the subprojects; the
-/// target folder and the names it holds. For an [AttachFile]: the entry
+/// target folder and the names it holds; the folders above it without
+/// node file ([MigrationFix.parentLevels]). For an [AttachFile]: the entry
 /// of its file, the target folder, the names it holds and those of its
 /// `Unsorted/` folder.
 Future<FixFacts> gatherFix(RepositoryStorage storage, MigrationFix fix) async {
@@ -143,6 +144,15 @@ Future<FixFacts> _gatherProjects(
       }
     }
   }
+  final missingParents = <String, String>{};
+  final segments = fix.target.split('/');
+  for (final (i, level) in fix.parentLevels.indexed) {
+    if (i + 1 >= segments.length) break;
+    final dir = segments.take(i + 1).join('/');
+    if (await storage.stat(joinPath(dir, nodeFileName)) == null) {
+      missingParents[dir] = level;
+    }
+  }
   FixFacts facts() => FixFacts(
     entries: entries,
     projects: projects,
@@ -151,6 +161,7 @@ Future<FixFacts> _gatherProjects(
     target: target,
     targetNames: targetNames,
     targetIds: targetIds,
+    missingParents: missingParents,
   );
 
   Future<bool> gather(String path) async {
@@ -300,6 +311,8 @@ Future<Report> applyPlan(RepositoryStorage storage, MediaPlan plan) async {
         await storage.createDirectory(path);
       case CreateTitle(:final dir, :final level):
         await scaffoldTitle(storage, dir, level);
+      case CreateNode(:final dir, :final level):
+        await writeNodeFile(storage, dir, NodeFile(NodeId.generate(), level));
       case SetVersionEntries(:final titleDir, :final id, :final status):
         await updateNodeFile(storage, titleDir, (node) {
           final updated = node.withVersion(

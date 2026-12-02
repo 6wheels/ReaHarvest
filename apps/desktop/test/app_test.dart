@@ -251,7 +251,11 @@ class FakeMigrationActions extends MigrationActions {
   final fixed = <(LibraryId, List<MigrationFix>)>[];
 
   @override
-  PlanPreview preview(LibraryId library, List<MigrationFix> fixes) => (
+  PlanPreview preview(
+    LibraryId library,
+    List<MigrationFix> fixes, {
+    RootKind source = RootKind.workspace,
+  }) => (
     plans: Future.value({
       for (final f in fixes)
         f.path: (operations: const <MediaOperation>[], blocked: const Report()),
@@ -260,7 +264,11 @@ class FakeMigrationActions extends MigrationActions {
   );
 
   @override
-  Future<Report?> fix(LibraryId library, List<MigrationFix> fixes) async {
+  Future<Report?> fix(
+    LibraryId library,
+    List<MigrationFix> fixes, {
+    RootKind source = RootKind.workspace,
+  }) async {
     fixed.add((library, fixes));
     return const Report();
   }
@@ -1450,6 +1458,93 @@ void main() {
     expect(find.byType(TitleDetailPage), findsNothing);
   });
 
+  testWidgets('a title of the repository is read only (#181)', (tester) async {
+    await pumpApp(
+      tester,
+      titles: [
+        for (final t in demoTitles())
+          t.levels['title'] == 'Glass Garden'
+              ? Title(
+                  id: t.id,
+                  libraryId: t.libraryId,
+                  path: t.path,
+                  levels: t.levels,
+                  tags: const ['live'],
+                  versions: t.versions,
+                  versionStatuses: t.versionStatuses,
+                  source: RootKind.repository,
+                )
+              : t,
+      ],
+    );
+    // Its version not adopted is not to adopt: no chip, no badge.
+    expect(find.textContaining('TO ADOPT'), findsNothing);
+    final card = find.widgetWithText(TitleCard, 'Glass Garden');
+    await tester.tap(find.text('Glass Garden'));
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(of: card, matching: find.byTooltip('Open in REAPER')),
+      findsNothing,
+    );
+    expect(
+      find.descendant(
+        of: find.byType(Overview),
+        matching: find.byTooltip('Open in REAPER'),
+      ),
+      findsNothing,
+    );
+    await tester.tap(
+      find.descendant(of: card, matching: find.byTooltip('More actions')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('New version'), findsNothing);
+    expect(find.text('Create a backup point'), findsNothing);
+    expect(find.text('Show in file explorer'), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+
+    await tester.tap(
+      find.descendant(
+        of: find.byType(Overview),
+        matching: find.byTooltip('Open detail'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final detail = find.byType(TitleDetailPage);
+    expect(detail, findsOneWidget);
+    // Readable: the facts of the version, its tags; no version to adopt.
+    expect(find.text('BPM'), findsOneWidget);
+    expect(
+      find.descendant(of: detail, matching: find.text('1 version not adopted')),
+      findsNothing,
+    );
+    expect(find.text('live'), findsOneWidget);
+    for (final label in [
+      'New version',
+      'Adopt',
+      'Open in REAPER',
+      'Create a backup point',
+    ]) {
+      expect(find.text(label), findsNothing, reason: label);
+    }
+    for (final tooltip in [
+      'More actions',
+      'Add a tag',
+      'Remove the tag live',
+    ]) {
+      expect(
+        find.descendant(of: detail, matching: find.byTooltip(tooltip)),
+        findsNothing,
+        reason: tooltip,
+      );
+    }
+    await tester.tap(find.text('TRASH'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('score.pdf'), findsOneWidget);
+    expect(find.text('Empty the trash'), findsNothing);
+    expect(find.byTooltip('Delete permanently'), findsNothing);
+  });
+
   testWidgets('a card opens its latest version in REAPER', (tester) async {
     await pumpApp(tester, titles: demoTitles());
     await tester.tap(find.text('Midnight Ferry'));
@@ -2062,6 +2157,7 @@ void main() {
       toSort: [
         (
           entry: band,
+          source: RootKind.workspace,
           library: library,
           scan: ScanResult(
             candidates: [

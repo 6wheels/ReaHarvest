@@ -27,32 +27,51 @@ class MigrationActions {
   /// applied looks interrupted), nor with another writer.
   LibraryTurns get _turns => ref.read(libraryTurnsProvider);
 
-  /// Plans of the migration [fixes] of [library], by path of fix (dry run,
-  /// SPEC §5.8 step 4, [planFixesOn]): computed in an isolate, from the
-  /// media usage of the indexed library; nothing is written.
-  PlanPreview preview(LibraryId library, List<MigrationFix> fixes) {
+  /// Plans of the migration [fixes] of the root [source] of [library], by
+  /// path of fix (dry run, SPEC §5.8 step 4, [planFixesOn]): computed in an
+  /// isolate, from the media usage of that indexed root; nothing is
+  /// written.
+  PlanPreview preview(
+    LibraryId library,
+    List<MigrationFix> fixes, {
+    RootKind source = RootKind.workspace,
+  }) {
     final entry = ref.libraryEntry(library);
     return planFixesOn(
-      entry.libraryRoot,
+      entry.rootOf(source),
       fixes,
-      usage: mediaUsage(
-        ref.read(localIndexProvider).scanResult(library) ?? const ScanResult(),
-      ),
+      usage: _usage(library, source),
     );
   }
 
-  /// Applies the migration [fixes] to [library] (SPEC §5.8 step 4), as a
-  /// task whose report is shown at the end. Then rescans.
-  Future<Report?> fix(LibraryId library, List<MigrationFix> fixes) => _fix(
+  /// Projects using each media of the root [source] of [library], from the
+  /// index.
+  Map<String, List<String>> _usage(LibraryId library, RootKind source) =>
+      mediaUsage(
+        ref.read(localIndexProvider).scanResult(library, source: source) ??
+            const ScanResult(),
+      );
+
+  /// Applies the migration [fixes] to the root [source] of [library] (SPEC
+  /// §5.8 step 4, #181: the fixes of a workspace run in it), as a task
+  /// whose report is shown at the end. Then rescans.
+  Future<Report?> fix(
+    LibraryId library,
+    List<MigrationFix> fixes, {
+    RootKind source = RootKind.workspace,
+  }) => _fix(
     ref.libraryEntry(library),
+    source,
     fixes,
     (l10n) => l10n.taskFix(fixes.length),
   );
 
   /// Runs [fixes] on [entry] as a batch in one isolate, so that no file is
-  /// lost (SPEC §5.8 step 5, [runMigrationBatchOn]), its steps shown under
-  /// the task. Then, also after a cancellation, the values of the folders
-  /// moved or declared join the known values and the library is rescanned.
+  /// lost (SPEC §5.8 step 5, [runMigrationBatchOn]) in its root [source],
+  /// its steps shown under the task. Then, also after a cancellation, the
+  /// values of the folders moved or declared join the known values (in the
+  /// `.library.json` of the library root, SPEC §3.0) and the library is
+  /// rescanned.
   /// A cancelled batch ends the task with the report of what was done.
   /// While a fix of the library is left to undo, runs nothing and offers
   /// to undo it instead ([_offerUndo]). Runs in the turn of the library
@@ -60,6 +79,7 @@ class MigrationActions {
   /// queued, and ends cancelled if a fix is left to undo.
   Future<Report?> _fix(
     LibraryEntry entry,
+    RootKind source,
     List<MigrationFix> fixes,
     String Function(AppLocalizations l10n) label,
   ) {
@@ -70,7 +90,7 @@ class MigrationActions {
         if (await _offerUndo(entry)) return null;
         return tasks.run(
           label,
-          (task) => _batch(entry, fixes, task),
+          (task) => _batch(entry, source, fixes, task),
           openReport: true,
           foreground: true,
         );
@@ -80,7 +100,7 @@ class MigrationActions {
       label,
       (task) async {
         if (await _offerUndo(entry)) throw const TaskCancelled();
-        return _batch(entry, fixes, task);
+        return _batch(entry, source, fixes, task);
       },
       openReport: true,
       foreground: true,
@@ -91,16 +111,15 @@ class MigrationActions {
   /// The batch of [_fix], under its [task].
   Future<Report> _batch(
     LibraryEntry entry,
+    RootKind source,
     List<MigrationFix> fixes,
     TaskControl task,
   ) async {
-    final root = entry.libraryRoot;
+    final root = entry.rootOf(source);
     // From the index: stale for the titles changed by the previous fixes
     // of the batch, which can only copy more, never break a reference
     // (SPEC §5.8).
-    final usage = mediaUsage(
-      ref.read(localIndexProvider).scanResult(entry.id) ?? const ScanResult(),
-    );
+    final usage = _usage(entry.id, source);
     BatchResult? result;
     try {
       result = await runMigrationBatchOn(
@@ -115,8 +134,9 @@ class MigrationActions {
       task.step((l10n) => l10n.taskStepScan);
       if (result != null) {
         final added = await addKnownPaths(
-          MountedFolderStorage(root),
+          MountedFolderStorage(entry.libraryRoot),
           result.knownPaths,
+          tree: MountedFolderStorage(root),
         );
         if (added.isNotEmpty) {
           _log.info(
@@ -133,26 +153,31 @@ class MigrationActions {
     return report;
   }
 
-  /// Offers to undo the fix left to undo in [entry], if any (SPEC §5.8 step
-  /// 5, #94): the dialog of [interruptedFixesProvider]. Returns whether
-  /// there is one. Runs in the turn of the library.
+  /// Offers to undo the fix left to undo in [entry], in any of its roots,
+  /// if any (SPEC §5.8 step 5, #94): the dialog of
+  /// [interruptedFixesProvider]. Returns whether there is one. Runs in the
+  /// turn of the library.
   Future<bool> offerUndo(LibraryEntry entry) =>
       _turns.run(entry.id, () => _offerUndo(entry));
 
   /// [offerUndo], inside the turn of the library.
   Future<bool> _offerUndo(LibraryEntry entry) async {
-    final fix = await unfinishedFixOn(entry.libraryRoot);
-    if (fix == null) return false;
-    _log.warning(
-      'Fix of ${fix.path} in ${entry.displayName} left to undo '
-      '(${fix.folder}, fix ${fix.fix})',
-    );
-    ref.read(interruptedFixesProvider.notifier).offer((
-      library: entry.id,
-      name: entry.displayName,
-      path: fix.path,
-    ));
-    return true;
+    for (final source in entry.rootKinds) {
+      final fix = await unfinishedFixOn(entry.rootOf(source));
+      if (fix == null) continue;
+      _log.warning(
+        'Fix of ${fix.path} in ${entry.displayName} (${source.name}) left '
+        'to undo (${fix.folder}, fix ${fix.fix})',
+      );
+      ref.read(interruptedFixesProvider.notifier).offer((
+        library: entry.id,
+        source: source,
+        name: entry.displayName,
+        path: fix.path,
+      ));
+      return true;
+    }
+    return false;
   }
 
   /// Scans every library, then offers to undo the fixes left to undo
@@ -168,12 +193,15 @@ class MigrationActions {
     }
   }
 
-  /// Undoes the fix left to undo in [library] (SPEC §5.8 step 5,
-  /// [undoUnfinishedFixOn]), as a task whose report opens at the end. Then
-  /// rescans. Runs in the turn of the library.
-  Future<Report?> undoInterruptedFix(LibraryId library) {
+  /// Undoes the fix left to undo in the root [source] of [library] (SPEC
+  /// §5.8 step 5, [undoUnfinishedFixOn]), as a task whose report opens at
+  /// the end. Then rescans. Runs in the turn of the library.
+  Future<Report?> undoInterruptedFix(
+    LibraryId library, {
+    RootKind source = RootKind.workspace,
+  }) {
     final entry = ref.libraryEntry(library);
-    final root = entry.libraryRoot;
+    final root = entry.rootOf(source);
     return ref
         .read(tasksProvider.notifier)
         .run(
@@ -231,9 +259,17 @@ final migrationActionsProvider = Provider<MigrationActions>(
   MigrationActions.new,
 );
 
-/// A fix left to undo in a library, offered to be undone: the library, its
-/// display name and the library path of the fix.
-typedef InterruptedFix = ({LibraryId library, String name, String path});
+/// A root of a library: where a batch of fixes runs (#181).
+typedef FixRoot = (LibraryId, RootKind);
+
+/// A fix left to undo in a library, offered to be undone: the library, the
+/// root it was made in, its display name and the library path of the fix.
+typedef InterruptedFix = ({
+  LibraryId library,
+  RootKind source,
+  String name,
+  String path,
+});
 
 /// Fixes offered to be undone, one per library, oldest first; the
 /// interface shows them one after the other (SPEC §5.8 step 5, #94).

@@ -6,7 +6,7 @@ import 'package:reaharvest_index/reaharvest_index.dart';
 import 'package:reaharvest_library/reaharvest_library.dart';
 import 'package:reaharvest_reaper/reaharvest_reaper.dart';
 import 'package:reaharvest_repository/reaharvest_repository.dart'
-    show ScanResult;
+    show ScanCandidate, ScanResult;
 import 'package:reaharvest_rpp/reaharvest_rpp.dart';
 
 import 'providers.dart';
@@ -247,37 +247,58 @@ final issuesProvider = Provider<List<LibraryIssue>>((ref) {
   return ref.watch(localIndexProvider).issues();
 });
 
-/// A library as the "To sort" page shows it (SPEC §5.2, §5.8 steps 3 and
-/// 4): its entry, its configuration and its last scan (title candidates,
-/// files outside any title, unreadable files).
+/// A root of a library as the "To sort" page shows it (SPEC §5.2, §5.8
+/// steps 3 and 4): its entry, the root, its configuration and the last
+/// scan of that root (title candidates, files outside any title,
+/// unreadable files).
 typedef ToSortLibrary = ({
   LibraryEntry entry,
+  RootKind source,
   Library library,
   ScanResult scan,
 });
 
-/// The indexed libraries, in the order of the settings, with their last
-/// scan ("To sort").
+/// Whether the "To sort" page shows [candidate] of the root [source]: a
+/// candidate with a problem, or, in a repository, a title folder without
+/// node file (not a title there until it is organized, SPEC §3.2, #181).
+bool shownToSort(RootKind source, ScanCandidate candidate) =>
+    !candidate.issues.isEmpty ||
+    (source == RootKind.repository && candidate.title == null);
+
+/// Number of items of the "To sort" page: the issues, and the title
+/// folders of a repository without node file ([shownToSort]).
+final toSortCountProvider = Provider<int>(
+  (ref) =>
+      ref.watch(issuesProvider).length +
+      [
+        for (final l in ref.watch(toSortProvider))
+          for (final c in l.scan.candidates)
+            if (c.issues.isEmpty && shownToSort(l.source, c)) c,
+      ].length,
+);
+
+/// The roots of the indexed libraries, in the order of the settings, the
+/// workspace of a library first, with their last scan ("To sort").
 final toSortProvider = Provider<List<ToSortLibrary>>((ref) {
   ref.watch(indexRevisionProvider);
   final index = ref.watch(localIndexProvider);
   final libraries = ref.watch(indexedLibrariesProvider);
   return [
     for (final entry in ref.watch(settingsProvider.select((s) => s.libraries)))
-      if ((libraries[entry.id], index.scanResult(entry.id)) case (
-        final library?,
-        final scan?,
-      ))
-        (entry: entry, library: library, scan: scan),
+      for (final source in entry.rootKinds)
+        if ((libraries[entry.id], index.scanResult(entry.id, source: source))
+            case (final library?, final scan?))
+          (entry: entry, source: source, library: library, scan: scan),
   ];
 });
 
-/// Versions without metadata in layout libraries ("To adopt", SPEC §4.2).
+/// Versions without metadata in layout libraries ("To adopt", SPEC §4.2);
+/// none of a title of a repository, read only (#181).
 final toAdoptProvider = Provider<List<(Title, Version)>>((ref) {
   final libraries = ref.watch(indexedLibrariesProvider);
   return [
     for (final t in ref.watch(titlesProvider))
-      if (libraries[t.libraryId]?.isFreeTree == false)
+      if (libraries[t.libraryId]?.isFreeTree == false && !t.isReadOnly)
         for (final v in t.versions)
           if (!v.isAdopted) (t, v),
   ];

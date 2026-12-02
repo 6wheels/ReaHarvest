@@ -66,6 +66,7 @@ sealed class MigrationFix {
     this.versions, {
     required this.level,
     this.force = false,
+    this.parentLevels = const [],
   });
 
   /// Library path of the candidate root, or of the project moved.
@@ -80,6 +81,11 @@ sealed class MigrationFix {
   /// Layout key of the title level, for the node file of a title the fix
   /// creates.
   final String level;
+
+  /// Layout keys of the levels above the title, the top one first: the
+  /// node file of each folder above the target that has none is created
+  /// with its key (the scan of a repository writes none, SPEC §3.2, #181).
+  final List<String> parentLevels;
 
   /// Whether its versions with a missing or external media (e.g. one of
   /// another computer, that REAPER will ask for when the project opens)
@@ -113,6 +119,7 @@ final class OrganizeTitle extends MigrationFix {
     super.versions, {
     required super.level,
     super.force,
+    super.parentLevels,
     this.titleFolder = true,
   });
 
@@ -132,6 +139,7 @@ final class OrganizeTitle extends MigrationFix {
     versions,
     level: level,
     force: force,
+    parentLevels: parentLevels,
     titleFolder: titleFolder,
   );
 }
@@ -145,6 +153,7 @@ final class AttachVersions extends MigrationFix {
     super.versions, {
     required super.level,
     super.force,
+    super.parentLevels,
   });
 
   @override
@@ -154,7 +163,14 @@ final class AttachVersions extends MigrationFix {
   AttachVersions withChoices({
     required List<FixVersion> versions,
     required bool force,
-  }) => AttachVersions(path, target, versions, level: level, force: force);
+  }) => AttachVersions(
+    path,
+    target,
+    versions,
+    level: level,
+    force: force,
+    parentLevels: parentLevels,
+  );
 }
 
 /// Moves one project to another title [target] (created if missing), where
@@ -165,6 +181,7 @@ final class MoveProject extends MigrationFix {
     String target, {
     required super.level,
     super.force,
+    super.parentLevels,
   }) : super(version.source, target, [version]);
 
   @override
@@ -175,7 +192,13 @@ final class MoveProject extends MigrationFix {
   MoveProject withChoices({
     required List<FixVersion> versions,
     required bool force,
-  }) => MoveProject(versions.single, target, level: level, force: force);
+  }) => MoveProject(
+    versions.single,
+    target,
+    level: level,
+    force: force,
+    parentLevels: parentLevels,
+  );
 }
 
 /// Moves the file [path], found outside any title (an orphan node file, a

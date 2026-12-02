@@ -142,17 +142,20 @@ class LibraryCatalog {
   }
 
   /// Known values of the library [entry], and those still used by a folder
-  /// (paths joined with `/`), which cannot be removed (SPEC §3.1).
+  /// in any of its roots (paths joined with `/`), which cannot be removed
+  /// (SPEC §3.1).
   Future<({List<KnownValue> values, Set<String> used})> knownValuesOf(
     LibraryEntry entry,
   ) async {
-    final root = entry.libraryRoot;
-    final library = await readLibrary(MountedFolderStorage(root));
+    final library = await readLibrary(MountedFolderStorage(entry.libraryRoot));
     final values = library?.knownValues ?? const <KnownValue>[];
     final used = <String>{};
     for (final path in values.paths) {
-      if (await Directory(p.joinAll([root, ...path])).exists()) {
-        used.add(path.join('/'));
+      for (final root in entry.roots) {
+        if (await Directory(p.joinAll([root, ...path])).exists()) {
+          used.add(path.join('/'));
+          break;
+        }
       }
     }
     return (values: values, used: used);

@@ -23,7 +23,7 @@ class ReaperActions {
   Future<bool> openBackup(Title title, Backup backup) async {
     final executable = await ref.read(reaperExecutableProvider.future);
     if (executable == null) return false;
-    final root = ref.libraryEntry(title.libraryId).libraryRoot;
+    final root = ref.libraryEntry(title.libraryId).rootOf(title.source);
     final path = backup.path;
     await ref
         .read(libraryTurnsProvider)

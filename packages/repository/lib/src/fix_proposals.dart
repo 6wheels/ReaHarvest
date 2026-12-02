@@ -23,6 +23,12 @@ String? proposeStatus(Map<String, String> statusLabels, String folder) {
   return null;
 }
 
+/// Keys of the levels of [layout] above the title, the top one first
+/// ([MigrationFix.parentLevels]).
+List<String> parentLevelKeys(Layout layout) => [
+  for (final l in layout.levels.take(layout.levels.length - 1)) l.key,
+];
+
 /// Fix proposed for the title [candidate] of a layout [library] (SPEC §5.8
 /// step 4, #148): its versions attached to the title it is matched to (one
 /// of its versions known by that title), or
@@ -48,6 +54,7 @@ MigrationFix proposeFix(
   final layout = library.layout!;
   final root = candidate.root;
   final level = layout.leaf.key;
+  final parents = parentLevelKeys(layout);
   final issues = candidate.issues.items;
   final matched = candidate.title != root
       ? candidate.title
@@ -58,7 +65,13 @@ MigrationFix proposeFix(
       _version(candidate, v, library, known, statusLabels),
   ];
   if (matched != null) {
-    return AttachVersions(root, matched, versions, level: level);
+    return AttachVersions(
+      root,
+      matched,
+      versions,
+      level: level,
+      parentLevels: parents,
+    );
   }
   if (issues.containsKey(ReportKind.projectTooShallow)) {
     final segments = root.isEmpty ? <String>[] : root.split('/');
@@ -76,6 +89,7 @@ MigrationFix proposeFix(
       target,
       versions,
       level: level,
+      parentLevels: parents,
       titleFolder: false,
     );
   }
@@ -86,7 +100,13 @@ MigrationFix proposeFix(
       target = '${item.target}${target.substring(item.path.length)}';
     }
   }
-  return OrganizeTitle(root, target, versions, level: level);
+  return OrganizeTitle(
+    root,
+    target,
+    versions,
+    level: level,
+    parentLevels: parents,
+  );
 }
 
 /// Moves of the folder of [candidate] and of its misplaced ancestors that

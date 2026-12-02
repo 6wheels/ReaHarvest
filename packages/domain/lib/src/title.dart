@@ -1,5 +1,10 @@
 import 'ids.dart';
 
+/// Root of a library a title or a scan comes from (SPEC §3.0, §3.2): the
+/// workspace (the only root of a `local` library), or the repository of a
+/// `cloud` or `collab` library, read only in the main view (#181).
+enum RootKind { workspace, repository }
+
 /// A title: leaf node folder holding its assets, its trash and one folder
 /// per version (SPEC §3.2).
 final class Title {
@@ -14,6 +19,7 @@ final class Title {
     this.trashSize = 0,
     this.trashedVersions = 0,
     this.backupCount = 0,
+    this.source = RootKind.workspace,
   });
 
   /// Default status list, from idea to done (SPEC §5.9). The list is
@@ -53,6 +59,13 @@ final class Title {
 
   /// Number of backup points (`.history/`) of its versions, from the scan.
   final int backupCount;
+
+  /// Root of its library the title was scanned in.
+  final RootKind source;
+
+  /// Whether the title is read only: a title of the repository (SPEC §3.0,
+  /// #181).
+  bool get isReadOnly => source == RootKind.repository;
 
   /// Status of [version]; null when not set.
   String? statusOf(Version version) => versionStatuses[version.key];

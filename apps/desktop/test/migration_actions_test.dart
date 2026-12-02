@@ -86,6 +86,175 @@ void main() {
     },
   );
 
+  test(
+    'a collab library: both roots scanned, each fixed in place (#181)',
+    () async {
+      final repository = folder('Repository');
+      final workspace = folder('Workspace');
+      final library = Library(
+        id: LibraryId.generate(),
+        mode: LibraryMode.collab,
+        layout: Layout.classic(),
+        collab: CollabSettings(groupId: GroupId.generate()),
+        knownValues: const [
+          KnownValue('Other', [KnownValue('Album')]),
+        ],
+      );
+      await writeLibrary(MountedFolderStorage(repository), library);
+      for (final (r, artist) in [(repository, 'Artist'), (workspace, 'Band')]) {
+        final song = p.join(r, artist, 'Album', 'Song');
+        Directory(song).createSync(recursive: true);
+        File(p.join(song, 'song.rpp')).writeAsStringSync(
+          '<REAPER_PROJECT 0.1 "7.0" 0\n  RECORD_PATH "Media" ""\n>\n',
+        );
+      }
+      List<String> nodes(String r) => [
+        for (final e in Directory(r).listSync(recursive: true))
+          if (p.basename(e.path) == nodeFileName &&
+              !p
+                  .split(p.relative(e.path, from: r))
+                  .contains(migrationFolderName))
+            p.relative(e.path, from: r),
+      ]..sort();
+      await container
+          .read(settingsProvider.notifier)
+          .change(
+            (s) => s.addLibrary(
+              LibraryEntry(
+                id: library.id,
+                displayName: 'Collab',
+                workspaceRoot: workspace,
+                repositoryRoot: repository,
+              ),
+            ),
+          );
+
+      await scans.scanAll();
+
+      // The repository is scanned without any write; in the workspace, a
+      // folder of an unknown value is a title candidate too.
+      expect(nodes(repository), isEmpty);
+      expect(index.titles(), isEmpty);
+      final toSort = container.read(toSortProvider);
+      expect(
+        [for (final l in toSort) l.source],
+        [RootKind.workspace, RootKind.repository],
+      );
+      MigrationFix fixOf(ToSortLibrary root) => proposeFix(
+        root.scan.candidates.single,
+        root.library,
+        nodes: root.scan.nodes,
+      );
+
+      // A fix of the workspace runs there; its known values, found there,
+      // go to the repository.
+      await migration.fix(library.id, [
+        fixOf(toSort.first),
+      ], source: RootKind.workspace);
+      expect(
+        File(p.join(workspace, 'Band', 'Album', 'Song', 'song', 'song.rpp'))
+            .existsSync(),
+        isTrue,
+      );
+      expect(
+        Directory(p.join(workspace, migrationFolderName)).existsSync(),
+        isTrue,
+      );
+      expect(
+        File(p.join(repository, 'Artist', 'Album', 'Song', 'song.rpp'))
+            .existsSync(),
+        isTrue,
+      );
+      expect(File(p.join(workspace, libraryFileName)).existsSync(), isFalse);
+      expect(nodes(workspace), [
+        p.join('Band', nodeFileName),
+        p.join('Band', 'Album', nodeFileName),
+        p.join('Band', 'Album', 'Song', nodeFileName),
+      ]);
+      expect(
+        (await readLibrary(MountedFolderStorage(repository)))!.knownValues,
+        const [
+          KnownValue('Other', [KnownValue('Album')]),
+          KnownValue('Band', [KnownValue('Album')]),
+        ],
+      );
+
+      // A fix of the repository creates the node files it needs.
+      final preview = await migration.preview(library.id, [
+        fixOf(toSort.last),
+      ], source: RootKind.repository).plans;
+      expect([
+        for (final op in preview.values.single.operations) '$op',
+      ], containsAll(['create node Artist', 'create node Artist/Album']));
+      await migration.fix(library.id, [
+        fixOf(toSort.last),
+      ], source: RootKind.repository);
+      expect(nodes(repository), [
+        p.join('Artist', nodeFileName),
+        p.join('Artist', 'Album', nodeFileName),
+        p.join('Artist', 'Album', 'Song', nodeFileName),
+      ]);
+      expect(
+        [for (final t in index.titles()) t.source],
+        [RootKind.repository, RootKind.workspace],
+      );
+    },
+  );
+
+  test('a clean title of a repository is to sort, then organized in place '
+      '(#181)', () async {
+    final repository = folder('Repository');
+    final library = Library(
+      id: LibraryId.generate(),
+      mode: LibraryMode.collab,
+      layout: Layout.classic(),
+      collab: CollabSettings(groupId: GroupId.generate()),
+    );
+    await writeLibrary(MountedFolderStorage(repository), library);
+    final version = p.join(repository, 'Artist', 'Album', 'Song', 'v1');
+    Directory(p.join(version, 'Media')).createSync(recursive: true);
+    File(p.join(version, 'v1.rpp')).writeAsStringSync(
+      '<REAPER_PROJECT 0.1 "7.0" 0\n  RECORD_PATH "Media" ""\n'
+      '  RENDER_FILE Renders\n>\n',
+    );
+    File(p.join(version, 'Media', 'a.wav')).writeAsStringSync('a');
+    await container
+        .read(settingsProvider.notifier)
+        .change(
+          (s) => s.addLibrary(
+            LibraryEntry(
+              id: library.id,
+              displayName: 'Collab',
+              workspaceRoot: folder('Workspace'),
+              repositoryRoot: repository,
+            ),
+          ),
+        );
+
+    await scans.scanAll();
+
+    // No issue, no title: still listed in "To sort".
+    expect(index.issues(), isEmpty);
+    expect(index.titles(), isEmpty);
+    expect(container.read(toSortCountProvider), 1);
+    final root = container
+        .read(toSortProvider)
+        .singleWhere((l) => l.source == RootKind.repository);
+    final candidate = root.scan.candidates.single;
+    expect(shownToSort(root.source, candidate), isTrue);
+    expect(shownToSort(RootKind.workspace, candidate), isFalse);
+
+    await migration.fix(library.id, [
+      proposeFix(candidate, root.library),
+    ], source: RootKind.repository);
+
+    expect(
+      [for (final t in index.titles()) (t.path, t.source)],
+      [('Artist/Album/Song', RootKind.repository)],
+    );
+    expect(container.read(toSortCountProvider), 0);
+  });
+
   test('organizes a title, keeping the date of its projects', () async {
     final song = await bandWithSong();
     final other = p.join(p.dirname(song), 'Other');
@@ -347,7 +516,7 @@ void main() {
         'tasks Fix 3 items: Updating the library',
         'library.migration Known values of $name added: '
             'Artist/New, Artist/Live',
-        startsWith('library.scans Scanned $name: '),
+        startsWith('library.scans Scanned $name (workspace): '),
         startsWith('tasks Fix 3 items: done'),
       ]),
     );
@@ -422,7 +591,7 @@ void main() {
       containsAllInOrder([
         'tasks Scan of the libraries: started',
         allOf(startsWith('tasks Fix'), endsWith(': queued')),
-        startsWith('library.scans Scanned ${entry.displayName}: '),
+        startsWith('library.scans Scanned ${entry.displayName} (workspace): '),
         allOf(startsWith('tasks Fix'), endsWith(': started')),
         allOf(startsWith('tasks Fix'), contains(': done')),
       ]),

@@ -182,6 +182,25 @@ void main() {
   });
 
   group('settings', () {
+    test('a library entry tells the folder of each of its roots', () {
+      const local = LibraryEntry(
+        id: LibraryId('l'),
+        displayName: 'Local',
+        workspaceRoot: '/w',
+      );
+      const collab = LibraryEntry(
+        id: LibraryId('c'),
+        displayName: 'Collab',
+        workspaceRoot: '/w',
+        repositoryRoot: '/r',
+      );
+      expect(local.rootKinds, [RootKind.workspace]);
+      expect(collab.rootKinds, [RootKind.workspace, RootKind.repository]);
+      expect(collab.rootOf(RootKind.repository), '/r');
+      expect(collab.rootOf(RootKind.workspace), '/w');
+      expect(local.rootOf(RootKind.repository), '/w');
+    });
+
     late Directory dir;
     late String path;
 

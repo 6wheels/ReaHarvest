@@ -48,7 +48,7 @@ class VersionActions {
     MemberId? owner,
   }) async {
     final entry = ref.libraryEntry(title.libraryId);
-    final root = entry.libraryRoot;
+    final root = entry.rootOf(title.source);
     final dir = title.path;
     final name = version.fileName;
     final metadata = VersionMetadata(
@@ -79,7 +79,7 @@ class VersionActions {
 
   Future<void> _separateDuplicate(Title title, Version version) async {
     final entry = ref.libraryEntry(title.libraryId);
-    final root = entry.libraryRoot;
+    final root = entry.rootOf(title.source);
     final dir = title.path;
     final name = version.fileName;
     final owner = ref.read(localOwnerProvider(title.libraryId));
@@ -111,7 +111,7 @@ class VersionActions {
       _turn(title, (l10n) => l10n.taskBackup, () => _backup(title, version));
 
   Future<void> _backup(Title title, Version version) async {
-    final root = ref.libraryEntry(title.libraryId).libraryRoot;
+    final root = ref.libraryEntry(title.libraryId).rootOf(title.source);
     await Isolate.run(
       () => backupVersion(
         MountedFolderStorage(root),
@@ -133,7 +133,7 @@ class VersionActions {
 
   Future<void> _restore(Title title, Version version, Backup backup) async {
     final entry = ref.libraryEntry(title.libraryId);
-    final root = entry.libraryRoot;
+    final root = entry.rootOf(title.source);
     final path = backup.path;
     await Isolate.run(
       () => restoreBackup(
@@ -174,7 +174,7 @@ class VersionActions {
     String? template,
   }) async {
     final entry = ref.libraryEntry(title.libraryId);
-    final root = entry.libraryRoot;
+    final root = entry.rootOf(title.source);
     final dir = title.path;
     final metadata = VersionMetadata(
       id: VersionId.generate(),
@@ -242,7 +242,7 @@ class VersionActions {
     required String label,
   }) async {
     final entry = ref.libraryEntry(title.libraryId);
-    final root = entry.libraryRoot;
+    final root = entry.rootOf(title.source);
     final dir = title.path;
     final old = version.fileName;
     final rename = name != version.folder;
@@ -282,7 +282,7 @@ class VersionActions {
     String? status,
   ) async {
     final entry = ref.libraryEntry(title.libraryId);
-    final root = entry.libraryRoot;
+    final root = entry.rootOf(title.source);
     final dir = title.path;
     final key = version.key;
     await Isolate.run(
@@ -310,7 +310,7 @@ class VersionActions {
 
   Future<void> _editTags(Title title, String tag, {required bool add}) async {
     final entry = ref.libraryEntry(title.libraryId);
-    final root = entry.libraryRoot;
+    final root = entry.rootOf(title.source);
     final dir = title.path;
     final node = await Isolate.run(() {
       final storage = MountedFolderStorage(root);
@@ -332,7 +332,7 @@ class VersionActions {
 
   Future<void> _trashVersion(Title title, Version version) async {
     final entry = ref.libraryEntry(title.libraryId);
-    final root = entry.libraryRoot;
+    final root = entry.rootOf(title.source);
     final dir = title.path;
     await Isolate.run(
       () => deleteVersion(MountedFolderStorage(root), dir, version),
@@ -352,7 +352,7 @@ class VersionActions {
 
   Future<void> _keepOnly(Title title, Version version) async {
     final entry = ref.libraryEntry(title.libraryId);
-    final root = entry.libraryRoot;
+    final root = entry.rootOf(title.source);
     final dir = title.path;
     try {
       final trashed = await Isolate.run(
@@ -376,7 +376,7 @@ class VersionActions {
       _turn(title, (l10n) => l10n.taskPurge, () => _purge(title, paths));
 
   Future<void> _purge(Title title, List<String> paths) async {
-    final root = ref.libraryEntry(title.libraryId).libraryRoot;
+    final root = ref.libraryEntry(title.libraryId).rootOf(title.source);
     final dir = title.path;
     await Isolate.run(() => purgeTrash(MountedFolderStorage(root), dir, paths));
     _log.info('Trash of $dir in $root purged: ${paths.join(', ')}');
@@ -438,7 +438,9 @@ final historyProvider = FutureProvider.autoDispose
         return const [];
       }
       final root = ref.watch(
-        settingsProvider.select((s) => s.library(title.libraryId)?.libraryRoot),
+        settingsProvider.select(
+          (s) => s.library(title.libraryId)?.rootOf(title.source),
+        ),
       );
       if (root == null) return const [];
       final dir = joinPath(title.path, folder);
@@ -458,7 +460,9 @@ final trashProvider = FutureProvider.autoDispose
           .firstOrNull;
       if (title == null) return const [];
       final root = ref.watch(
-        settingsProvider.select((s) => s.library(title.libraryId)?.libraryRoot),
+        settingsProvider.select(
+          (s) => s.library(title.libraryId)?.rootOf(title.source),
+        ),
       );
       if (root == null) return const [];
       final dir = title.path;

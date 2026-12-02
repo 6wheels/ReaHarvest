@@ -91,6 +91,7 @@ final titlesProvider = Provider<List<Title>>((ref) {
           trashSize: t.trashSize,
           trashedVersions: t.trashedVersions,
           backupCount: t.backupCount,
+          source: t.source,
         )
       else
         t,
@@ -102,7 +103,9 @@ final titleFiguresProvider = Provider.family<TitleFigures, Title>((ref, title) {
   ref.watch(indexRevisionProvider);
   return figuresOf(
     title,
-    ref.watch(localIndexProvider).files(title.libraryId, below: title.path),
+    ref
+        .watch(localIndexProvider)
+        .files(title.libraryId, below: title.path, source: title.source),
   );
 });
 

@@ -23,6 +23,12 @@ const _archive = LibraryEntry(
   displayName: 'Archive',
   workspaceRoot: '/music/Archive',
 );
+const _collab = LibraryEntry(
+  id: LibraryId('collab'),
+  displayName: 'Collab',
+  workspaceRoot: '/music/Workspace',
+  repositoryRoot: '/drive/Collab',
+);
 const _alice = Member(MemberId('alice'), 'Alice');
 const _title = LayoutLevel('title');
 
@@ -122,14 +128,21 @@ class _Migration extends MigrationActions {
 
   final fixed = <(LibraryId, List<MigrationFix>)>[];
   final previewed = <List<MigrationFix>>[];
+  final previewedSources = <RootKind>[];
+  final fixedSources = <RootKind>[];
   Map<String, MediaPlan> plans = const {};
   Object? previewError;
   Object? fixError;
   var cancelled = 0;
 
   @override
-  PlanPreview preview(LibraryId library, List<MigrationFix> fixes) {
+  PlanPreview preview(
+    LibraryId library,
+    List<MigrationFix> fixes, {
+    RootKind source = RootKind.workspace,
+  }) {
     previewed.add(fixes);
+    previewedSources.add(source);
     return (
       plans: switch (previewError) {
         final error? => Future.error(error),
@@ -145,9 +158,14 @@ class _Migration extends MigrationActions {
   }
 
   @override
-  Future<Report?> fix(LibraryId library, List<MigrationFix> fixes) async {
+  Future<Report?> fix(
+    LibraryId library,
+    List<MigrationFix> fixes, {
+    RootKind source = RootKind.workspace,
+  }) async {
     if (fixError case final error?) throw error;
     fixed.add((library, fixes));
+    fixedSources.add(source);
     return const Report();
   }
 }
@@ -200,8 +218,10 @@ void main() {
     List<String> corrupted = const [],
     List<String> orphanNodes = const [],
     List<Member> members = const [],
+    RootKind source = RootKind.workspace,
   }) => (
     entry: _band,
+    source: source,
     library: _library(_band, members: members),
     scan: ScanResult(
       candidates: candidates,
@@ -386,6 +406,7 @@ organizeTitle Jazz/Song -> Jazz/_Unassigned/Song, forced
       band(candidates: [_copy, _composed]),
       (
         entry: _archive,
+        source: RootKind.workspace,
         library: _library(_archive),
         scan: ScanResult(candidates: [_copy]),
       ),
@@ -399,6 +420,75 @@ organizeTitle Jazz/Song -> Jazz/_Unassigned/Song, forced
     await fixAll(tester, 'Fix 1 item');
     expect(migration.fixed.single.$1, _band.id);
     expect(migration.fixed.single.$2.single.path, 'Artist/Album/Copy');
+  });
+
+  testWidgets('names both roots of a library, fixes each in its root', (
+    tester,
+  ) async {
+    await pump(tester, [
+      for (final (source, candidate) in [
+        (RootKind.workspace, _composed),
+        (RootKind.repository, _copy),
+      ])
+        (
+          entry: _collab,
+          source: source,
+          library: _library(_collab),
+          scan: ScanResult(candidates: [candidate]),
+        ),
+    ]);
+    expect(find.text('Collab — Workspace · Jazz'), findsOne);
+    expect(find.text('Collab — Repository · Artist/Album'), findsOne);
+
+    await fixAll(tester, 'Fix 2 items');
+
+    expect(migration.previewedSources, [
+      RootKind.workspace,
+      RootKind.repository,
+    ]);
+    expect(migration.fixedSources, [RootKind.workspace, RootKind.repository]);
+    expect(
+      [for (final (_, f) in migration.fixed) f.single.path],
+      ['Jazz/Song', 'Artist/Album/Copy'],
+    );
+  });
+
+  testWidgets('lists a title folder of a repository without node file, '
+      'previews the node files created (#181)', (tester) async {
+    final unorganized = ScanCandidate(
+      root: 'Artist/Album/Song',
+      versions: [_version('v1/v1.rpp')],
+    );
+    await pump(tester, [
+      for (final source in [RootKind.workspace, RootKind.repository])
+        (
+          entry: _collab,
+          source: source,
+          library: _library(_collab),
+          scan: ScanResult(candidates: [unorganized]),
+        ),
+    ]);
+    // In the repository only: a workspace writes its node files.
+    expect(find.byType(CandidateCard), findsOne);
+    expect(find.text('Collab — Repository · Artist/Album'), findsOne);
+    migration.plans = {
+      'Artist/Album/Song': (
+        operations: const [
+          CreateTitle('Artist/Album/Song', 'title'),
+          CreateNode('Artist', 'artist'),
+          CreateNode('Artist/Album', 'album'),
+        ],
+        blocked: const Report(),
+      ),
+    };
+    await tester.tap(find.text('Fix…'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Artist/Album/Song').last);
+    await tester.pumpAndSettle();
+    for (final dir in ['Artist/Album/Song', 'Artist', 'Artist/Album']) {
+      expect(find.text('Node file created: $dir/.node.json'), findsOne);
+    }
+    expect(find.text('Nothing to change'), findsNothing);
   });
 
   testWidgets('previews the plan of each fix before running it', (

@@ -53,8 +53,9 @@ class _InterruptedFixPromptState extends ConsumerState<InterruptedFixPrompt> {
       await runProjectChange(
         navigator,
         ref,
-        () =>
-            ref.read(migrationActionsProvider).undoInterruptedFix(fix.library),
+        () => ref
+            .read(migrationActionsProvider)
+            .undoInterruptedFix(fix.library, source: fix.source),
       );
     }
   }

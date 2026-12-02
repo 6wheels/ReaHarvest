@@ -23,11 +23,15 @@ const _entry = LibraryEntry(
   workspaceRoot: '/music/Band',
 );
 
-domain.Title _title({bool versions = true}) => domain.Title(
+domain.Title _title({
+  bool versions = true,
+  RootKind source = RootKind.workspace,
+}) => domain.Title(
   id: const NodeId('t'),
   libraryId: _lib,
   path: 'Artist/Song',
   levels: const {'title': 'Song'},
+  source: source,
   versions: [
     if (versions)
       Version(
@@ -71,6 +75,7 @@ void main() {
     domain.Title title, {
     bool freeTree = false,
     bool fails = false,
+    LibraryEntry entry = _entry,
   }) async {
     opened = [];
     final library = Library(
@@ -84,7 +89,7 @@ void main() {
           initialSettingsProvider.overrideWithValue(
             AppSettings(
               identity: const LocalIdentity(MemberId('me'), 'Sam'),
-              libraries: const [_entry],
+              libraries: [entry],
             ),
           ),
           settingsProvider.overrideWith(MemorySettings.new),
@@ -166,5 +171,28 @@ void main() {
     expect(find.text('New version'), findsNothing);
     expect(find.text('Create a backup point'), findsNothing);
     expect(find.text('Show in file explorer'), findsOneWidget);
+  });
+
+  testWidgets('a title of the repository offers no action that writes', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      _title(source: RootKind.repository),
+      entry: const LibraryEntry(
+        id: _lib,
+        displayName: 'Band',
+        workspaceRoot: '/music/Band',
+        repositoryRoot: '/drive/Band',
+      ),
+    );
+    expect(find.byTooltip('Open in REAPER'), findsNothing);
+    expect(find.text('New version'), findsNothing);
+    expect(find.text('Create a backup point'), findsNothing);
+    await tester.tap(find.text('Show in file explorer'));
+    await tester.pumpAndSettle();
+    expect(opened, [
+      p.joinAll(['/drive/Band', 'Artist', 'Song']),
+    ]);
   });
 }

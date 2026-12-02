@@ -281,6 +281,18 @@ void main() {
           : VersionMetadata(id: VersionId(id), owner: const MemberId('M')),
     );
 
+    test('a title of the repository is read only', () {
+      Title of(RootKind source) => Title(
+        id: NodeId.generate(),
+        libraryId: LibraryId.generate(),
+        path: 'Artist/Album/Song',
+        levels: const {},
+        source: source,
+      );
+      expect(of(RootKind.workspace).isReadOnly, isFalse);
+      expect(of(RootKind.repository).isReadOnly, isTrue);
+    });
+
     test('keys version statuses by version id, else by file name', () {
       final adopted = version('a.rpp', id: 'V1');
       final free = version('sub/b.rpp');
