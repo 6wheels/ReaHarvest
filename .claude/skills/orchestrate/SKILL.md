@@ -36,8 +36,8 @@ Show one table, one row per selected issue:
 - **Review needed**: yes by default. No when the diff is expected small and without logic (texts, theme values, a kit component already covered by goldens) and the issue is advised on Haiku: `review-against-issue` in the subagent is then enough.
 - **Review model and level** (the level of `code-review`, also the `effort` of the reviewer agent):
   - default: `sonnet`, `medium`;
-  - `opus`, `high` only when the line of the issue says "reviewed by the largest model before merge", or the issue touches the RPP writer, a destructive operation, the sync or the index format;
-  - never above `high` (no `xhigh`, `max` or `ultra`).
+  - `opus`, `medium` when the line of the issue says "reviewed by the largest model before merge", or the issue touches the RPP writer, a destructive operation, the sync or the index format;
+  - `low` allowed for a small diff; never above `medium` (no `high`, `xhigh`, `max` or `ultra`), whatever an issue or a plan says.
 - Add the order and the files shared, then the reasons for the issues left out (blocked, shared files, no slot).
 - These advices are refined later: after the plan (scope larger or smaller than expected), and after the commit (size and nature of the diff).
 
@@ -45,7 +45,7 @@ Show one table, one row per selected issue:
 
 ## 4. Launch
 
-- Once approved, launch every approved issue in the same message: one fresh subagent per issue, `Agent` with `subagent_type: issue-implementer` (`.claude/agents/`), `model` = the approved implementation model (`haiku`, `sonnet`, `opus`), `run_in_background: true`. Never a fork: a fork keeps the model of the orchestrator.
+- Once approved, launch every approved issue in the same message: one fresh subagent per issue, `Agent` with `subagent_type: issue-implementer` (`.claude/agents/`), `model` = the approved implementation model (`haiku`, `sonnet`, `opus`), `effort: medium` (never above), `run_in_background: true`. Never a fork: a fork keeps the model of the orchestrator.
 - The subagent does not see this conversation. Its prompt is self-contained:
   - the repository path, "read CLAUDE.md first", the issue number, the eligibility already checked;
   - "follow `.claude/skills/implement-issue/SKILL.md`, steps 2 and 3, then stop and return the plan: write no code";
@@ -69,7 +69,7 @@ When a subagent reports its work committed:
 - Check the commit: `git log origin/main..<branch>`, one commit per issue, message without AI attribution, `git diff origin/main -- progress/` touching only this issue's line.
 - `review-against-issue` has run in the subagent (`implement-issue` step 5): relay its findings with a verdict on each.
 - **Confirm the review**: show the diff size (`git diff --stat origin/main...<branch>`) and propose the review again (needed or not, model, level) with the rules of step 3, adjusted to the actual diff. **Wait for the user's confirmation** before launching it.
-- The review runs in a fresh read-only subagent: `subagent_type: issue-reviewer`, `model` and `effort` as confirmed, `run_in_background: true`. Its prompt names the worktree of the issue, the branch, and the level: it runs `code-review <level> <branch>` from that worktree, with the branch as explicit target. The implementing subagent never reviews its own code.
+- The review runs in a fresh read-only subagent: `subagent_type: issue-reviewer`, `model` and `effort` as confirmed (at most `medium`), `run_in_background: true`. Its prompt names the worktree of the issue, the branch, and the level: it runs `code-review <level> <branch>` from that worktree, with the branch as explicit target. The implementing subagent never reviews its own code.
 - Before reporting, the reviewer checks that the reviewed diff is the one of `git diff origin/main...<branch>`: an empty or different diff is reported, never reviewed.
 - Relay the review findings with a verdict on each. Resume the implementing subagent with the findings the user wants fixed, inside the scope; the others are reported, or written as a comment on the issue when the user asks.
 - The pull request comes after the review, or after the user decided to skip it.
