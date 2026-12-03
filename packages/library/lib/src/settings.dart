@@ -92,7 +92,10 @@ final class TitleFilter {
     this.modes = const {},
     this.statuses = const {},
     this.owners = const {},
+    this.tags = const {},
     this.missingPlugins = false,
+    this.missingMedia = false,
+    this.noVersion = false,
     this.toAdopt = false,
   });
 
@@ -107,8 +110,17 @@ final class TitleFilter {
   /// Accepted version owners: a title matches if one of its versions does.
   final Set<MemberId> owners;
 
+  /// Accepted free tags (ignoring case): a title matches if it holds one.
+  final Set<String> tags;
+
   /// Only titles with a version using a plugin missing on this machine.
   final bool missingPlugins;
+
+  /// Only titles with a version whose referenced media is missing.
+  final bool missingMedia;
+
+  /// Only titles whose versions are all in the trash.
+  final bool noVersion;
 
   /// Only titles with a version to adopt (no metadata, SPEC §4.2).
   final bool toAdopt;
@@ -119,7 +131,10 @@ final class TitleFilter {
       modes.isEmpty &&
       statuses.isEmpty &&
       owners.isEmpty &&
+      tags.isEmpty &&
       !missingPlugins &&
+      !missingMedia &&
+      !noVersion &&
       !toAdopt;
 
   /// Copy accepting [values] for the level [key] (empty: no level filter).
@@ -137,7 +152,10 @@ final class TitleFilter {
     Set<LibraryMode>? modes,
     Set<String>? statuses,
     Set<MemberId>? owners,
+    Set<String>? tags,
     bool? missingPlugins,
+    bool? missingMedia,
+    bool? noVersion,
     bool? toAdopt,
   }) => TitleFilter(
     levels: levels ?? this.levels,
@@ -145,7 +163,10 @@ final class TitleFilter {
     modes: modes ?? this.modes,
     statuses: statuses ?? this.statuses,
     owners: owners ?? this.owners,
+    tags: tags ?? this.tags,
     missingPlugins: missingPlugins ?? this.missingPlugins,
+    missingMedia: missingMedia ?? this.missingMedia,
+    noVersion: noVersion ?? this.noVersion,
     toAdopt: toAdopt ?? this.toAdopt,
   );
 
@@ -156,7 +177,10 @@ final class TitleFilter {
     if (modes.isNotEmpty) 'modes': [for (final m in modes) m.name],
     if (statuses.isNotEmpty) 'statuses': statuses.toList(),
     if (owners.isNotEmpty) 'owners': owners.toList(),
+    if (tags.isNotEmpty) 'tags': tags.toList(),
     if (missingPlugins) 'missingPlugins': true,
+    if (missingMedia) 'missingMedia': true,
+    if (noVersion) 'noVersion': true,
     if (toAdopt) 'toAdopt': true,
   };
 
@@ -164,7 +188,8 @@ final class TitleFilter {
     Set<String> strings(Object? list) => {...?(list as List?)?.cast<String>()};
     final modes = LibraryMode.values.asNameMap();
     // Level values were saved under 'tags' before the free tags of titles
-    // took the word (#132); a list there is a filter of free tags.
+    // took the word (#132); a map there is the level filter, a list the
+    // filter of free tags.
     final legacy = json['tags'];
     final levels = json['levels'] ?? (legacy is Map ? legacy : null);
     return TitleFilter(
@@ -176,7 +201,10 @@ final class TitleFilter {
       modes: {for (final m in strings(json['modes'])) ?modes[m]},
       statuses: strings(json['statuses']),
       owners: {for (final id in strings(json['owners'])) MemberId(id)},
+      tags: legacy is List ? strings(legacy) : const {},
       missingPlugins: json['missingPlugins'] == true,
+      missingMedia: json['missingMedia'] == true,
+      noVersion: json['noVersion'] == true,
       toAdopt: json['toAdopt'] == true,
     );
   }
