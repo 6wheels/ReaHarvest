@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
@@ -58,6 +60,11 @@ void main() {
     ]) {
       h.copyCleanProject('Band/$title/v1.rpp');
     }
+    // A free tag on Song, read from its node file.
+    File(h.path('Band/Artist/Album/Song/.node.json')).writeAsStringSync(
+      '{"nodeId":"01J00000000000000000000000","level":"title",'
+      '"tags":["standard C"]}',
+    );
     await h.writeSettings();
     await h.start(tester);
     await tapText(tester, 'Later');
@@ -118,6 +125,18 @@ void main() {
     );
     await tapText(tester, 'Song');
     expect(find.byType(Overview), findsOne);
+    // The tag is shown once in the overview, read only.
+    final tag = find.descendant(
+      of: find.byType(Overview),
+      matching: find.widgetWithText(Pill, 'standard C'),
+    );
+    await waitFor(
+      tester,
+      () => tag.evaluate().isNotEmpty,
+      reason: 'tag in the overview',
+    );
+    expect(tag, findsOne);
+    expect(tester.widget<Pill>(tag).onDeleted, isNull);
     expect(find.text('RECENT VERSIONS'), findsOne);
 
     // Tree: every level shows the count of what it holds.
