@@ -96,6 +96,21 @@ void main() {
       expect(read.collab!.backendUrl, 'https://example.com');
     });
 
+    test('writes the client file of an installation', () async {
+      final storage = MemoryStorage();
+      final path = await writeClientFile(
+        storage,
+        memberId: const MemberId('M1'),
+        clientId: 'C1',
+        computerName: 'studio',
+        date: DateTime.utc(2026, 11, 20, 10),
+      );
+      expect(path, '.collab/M1/C1/client.json');
+      final json = jsonDecode(utf8.decode(storage.files[path]!));
+      expect(json['computerName'], 'studio');
+      expect(json['date'], '2026-11-20T10:00:00.000Z');
+    });
+
     test('round-trips a custom layout and a free tree', () async {
       final storage = MemoryStorage();
       final custom = Layout(
@@ -436,6 +451,37 @@ void main() {
         () => AppSettings.fromJson({'schemaVersion': 2}),
         throwsFormatException,
       );
+    });
+
+    test(
+      'the client id of the installation round-trips, absent by default',
+      () {
+        final settings = AppSettings(
+          identity: const LocalIdentity(MemberId('M'), 'Alice'),
+        );
+        expect(settings.clientId, isNull);
+        expect(settings.toJson().containsKey('clientId'), isFalse);
+        final set = settings.copyWith(clientId: '01HZZZZZZZZZZZZZZZZZZZZZZZ');
+        expect(set.copyWith(showTags: false).clientId, set.clientId);
+        expect(AppSettings.fromJson(set.toJson()).clientId, set.clientId);
+      },
+    );
+
+    test('overlapping tells the library having a folder in common', () {
+      final settings =
+          AppSettings(identity: const LocalIdentity(MemberId('M'), 'Alice'))
+              .addLibrary(
+                LibraryEntry(
+                  id: const LibraryId('L1'),
+                  displayName: 'Band',
+                  workspaceRoot: p.join('work', 'band'),
+                ),
+              );
+      expect(
+        settings.overlapping([p.join('work', 'band', 'x')])?.id,
+        const LibraryId('L1'),
+      );
+      expect(settings.overlapping([p.join('other')]), isNull);
     });
 
     test('a folder belongs to one library only', () {

@@ -183,6 +183,40 @@ void main() {
       expect(read.collab!.backendUrl, 'https://example.org');
     });
 
+    test('round-trips the creator and the ready flag of a collab library', () {
+      final creator = MemberId.generate();
+      final library = Library(
+        id: LibraryId.generate(),
+        mode: LibraryMode.collab,
+        layout: Layout.classic(),
+        collab: CollabSettings(groupId: GroupId.generate(), createdBy: creator),
+      );
+      final json =
+          jsonDecode(jsonEncode(library.toJson())) as Map<String, Object?>;
+      expect((json['collab'] as Map)['ready'], false);
+      final read = Library.fromJson(json).collab!;
+      expect(read.createdBy, creator);
+      expect(read.ready, isFalse);
+
+      final ready = CollabSettings.fromJson({
+        'groupId': GroupId.generate(),
+        'store': 'journal',
+        'ready': true,
+      });
+      expect(ready.ready, isTrue);
+      expect(ready.createdBy, isNull);
+    });
+
+    test('reads a collab block written before createdBy and ready', () {
+      final read = CollabSettings.fromJson({
+        'groupId': GroupId.generate(),
+        'store': 'journal',
+      });
+      expect(read.createdBy, isNull);
+      expect(read.ready, isFalse);
+      expect(read.toJson().containsKey('createdBy'), isFalse);
+    });
+
     test('omits collab block outside collab mode', () {
       final json = Library(
         id: LibraryId.generate(),

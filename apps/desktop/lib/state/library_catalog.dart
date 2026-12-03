@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
@@ -31,6 +32,45 @@ enum LibraryProblem {
   /// The library already holds titles: its layout cannot change without a
   /// migration (SPEC §3.1).
   layoutLocked,
+}
+
+/// Why the folders of a collaboration folder to organize are refused.
+enum OrganizeProblem {
+  /// The repository and the workspace are the same folder.
+  sameFolder,
+
+  /// One of them is inside the other.
+  nested,
+
+  /// One of them overlaps another library.
+  overlap,
+
+  /// The repository already holds a `.library.json`.
+  alreadyLibrary,
+
+  /// The repository holds an unreadable `.library.json`.
+  invalidFile,
+}
+
+final class OrganizeException implements Exception {
+  const OrganizeException(this.problem);
+
+  final OrganizeProblem problem;
+
+  @override
+  String toString() => 'OrganizeException($problem)';
+}
+
+/// Writing the collaboration folder failed: [written] lists the files
+/// written before, as absolute paths. No library was added.
+final class OrganizeFailure implements Exception {
+  const OrganizeFailure(this.written, this.cause);
+
+  final List<String> written;
+  final Object cause;
+
+  @override
+  String toString() => 'OrganizeFailure($cause, written: $written)';
 }
 
 final class LibraryException implements Exception {
@@ -139,6 +179,101 @@ class LibraryCatalog {
       '$knownText',
     );
     await ref.read(libraryScansProvider).scanTask(entry);
+  }
+
+  /// Why [repository] and [workspace] cannot be organized as a collab
+  /// library (SPEC §5.8 step 1), or null. Reads nothing but `.library.json`.
+  Future<OrganizeProblem?> checkOrganizeFolders(
+    String repository,
+    String? workspace,
+  ) async {
+    if (workspace != null) {
+      if (p.equals(repository, workspace)) return OrganizeProblem.sameFolder;
+      if (p.isWithin(repository, workspace) ||
+          p.isWithin(workspace, repository)) {
+        return OrganizeProblem.nested;
+      }
+    }
+    if (ref.read(settingsProvider).overlapping([repository, ?workspace]) !=
+        null) {
+      return OrganizeProblem.overlap;
+    }
+    try {
+      return await existing(repository) == null
+          ? null
+          : OrganizeProblem.alreadyLibrary;
+    } on LibraryException {
+      return OrganizeProblem.invalidFile;
+    }
+  }
+
+  /// Organizes the folder [repository] in place as a `collab` library
+  /// created by [creator], a member of [members] (SPEC §5.8 step 1). Writes
+  /// the client folder of this installation, then `.library.json` (so that a
+  /// failure before it leaves the folder organizable again), adds the
+  /// library to the settings, and starts its full scan as a task. Nothing is
+  /// written when the folders are refused ([OrganizeException]); a failed
+  /// write throws [OrganizeFailure] and adds no library.
+  Future<LibraryEntry> organize({
+    required String displayName,
+    required String repository,
+    required String workspace,
+    required Layout layout,
+    required List<KnownValue> knownValues,
+    required List<Member> members,
+    required MemberId creator,
+  }) async {
+    final problem = await checkOrganizeFolders(repository, workspace);
+    if (problem != null) throw OrganizeException(problem);
+    final entry = LibraryEntry(
+      id: LibraryId.generate(),
+      displayName: displayName.trim(),
+      workspaceRoot: workspace,
+      repositoryRoot: repository,
+    );
+    final settings = ref.read(settingsProvider);
+    final clientId = settings.clientId ?? newUlid();
+    final library = Library(
+      id: entry.id,
+      mode: LibraryMode.collab,
+      layout: layout,
+      collab: CollabSettings(groupId: GroupId.generate(), createdBy: creator),
+      members: members,
+    ).withKnownValues(knownValues);
+    final storage = MountedFolderStorage(repository);
+    final written = <String>[];
+    try {
+      written.add(
+        p.join(
+          repository,
+          await writeClientFile(
+            storage,
+            memberId: creator,
+            clientId: clientId,
+            computerName: Platform.localHostname,
+            date: DateTime.now(),
+          ),
+        ),
+      );
+      await writeLibrary(storage, library);
+      written.add(p.join(repository, libraryFileName));
+      await ref
+          .read(settingsProvider.notifier)
+          .change(
+            (s) =>
+                s.addLibrary(entry).copyWith(clientId: s.clientId ?? clientId),
+          );
+    } on Object catch (error) {
+      throw OrganizeFailure(written, error);
+    }
+    _log.info(
+      'Organized collaboration folder ${entry.displayName} at $repository '
+      '(workspace $workspace)',
+    );
+    unawaited(
+      ref.read(libraryScansProvider).scanTask(entry, openReport: false),
+    );
+    return entry;
   }
 
   /// Known values of the library [entry], and those still used by a folder

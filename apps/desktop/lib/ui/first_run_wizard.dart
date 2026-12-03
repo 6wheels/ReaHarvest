@@ -5,8 +5,11 @@ import '../l10n/app_localizations.dart';
 import '../state/providers.dart';
 import '../theme/app_theme.dart';
 import 'library_form.dart';
+import 'organize_wizard.dart';
+import 'over_library.dart';
 import 'reaper_settings.dart';
 import 'studio_title_bar.dart';
+import 'to_sort/to_sort_page.dart';
 
 /// Widest a step of the wizard grows.
 const _maxWidth = 620.0;
@@ -43,13 +46,25 @@ class _FirstRunWizardState extends ConsumerState<FirstRunWizard> {
   );
   var _step = 0;
 
+  /// The wizard "Organize a collaboration folder" replaces the library step.
+  var _organizing = false;
+
+  /// A collaboration folder was organized: "To sort" opens at the end.
+  var _organized = false;
+
   @override
   void dispose() {
     _name.dispose();
     super.dispose();
   }
 
-  void _close() => ref.read(wizardActiveProvider.notifier).close();
+  void _close() {
+    final navigator = Navigator.of(context);
+    ref.read(wizardActiveProvider.notifier).close();
+    if (_organized) {
+      navigator.push(overLibraryRoute((_) => const ToSortPage()));
+    }
+  }
 
   Future<void> _saveName() async {
     final name = _name.text.trim();
@@ -90,9 +105,21 @@ class _FirstRunWizardState extends ConsumerState<FirstRunWizard> {
       1 => (
         l10n.libraryStepTitle,
         l10n.libraryStepHint,
-        LibraryForm(
-          submitLabel: l10n.createLibrary,
-          onAdded: () => setState(() => _step = 2),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            LibraryForm(
+              submitLabel: l10n.createLibrary,
+              onAdded: () => setState(() => _step = 2),
+            ),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(
+                onPressed: () => setState(() => _organizing = true),
+                child: Text(l10n.organizeFolder),
+              ),
+            ),
+          ],
         ),
         [
           TextButton(
@@ -132,35 +159,45 @@ class _FirstRunWizardState extends ConsumerState<FirstRunWizard> {
                         child: child,
                       ),
                     ),
-                    child: Column(
-                      key: ValueKey(_step),
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Text(
-                          l10n.stepOf(_step + 1, _steps).toUpperCase(),
-                          style: text.labelSmall?.copyWith(
-                            color: c.muted,
-                            letterSpacing: Tracking.wide,
+                    child: _organizing && _step == 1
+                        ? OrganizeWizard(
+                            key: const ValueKey('organize'),
+                            onCancel: () => setState(() => _organizing = false),
+                            onDone: (_) => setState(() {
+                              _organizing = false;
+                              _organized = true;
+                              _step = 2;
+                            }),
+                          )
+                        : Column(
+                            key: ValueKey(_step),
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Text(
+                                l10n.stepOf(_step + 1, _steps).toUpperCase(),
+                                style: text.labelSmall?.copyWith(
+                                  color: c.muted,
+                                  letterSpacing: Tracking.wide,
+                                ),
+                              ),
+                              const SizedBox(height: Space.s),
+                              Text(title, style: text.headlineSmall),
+                              const SizedBox(height: Space.s),
+                              Text(
+                                hint,
+                                style: text.bodyLarge?.copyWith(color: c.muted),
+                              ),
+                              const SizedBox(height: Space.l),
+                              body,
+                              const SizedBox(height: Space.l),
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.end,
+                                spacing: Space.s,
+                                children: actions,
+                              ),
+                            ],
                           ),
-                        ),
-                        const SizedBox(height: Space.s),
-                        Text(title, style: text.headlineSmall),
-                        const SizedBox(height: Space.s),
-                        Text(
-                          hint,
-                          style: text.bodyLarge?.copyWith(color: c.muted),
-                        ),
-                        const SizedBox(height: Space.l),
-                        body,
-                        const SizedBox(height: Space.l),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.end,
-                          spacing: Space.s,
-                          children: actions,
-                        ),
-                      ],
-                    ),
                   ),
                 ),
               ),

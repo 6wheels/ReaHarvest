@@ -139,13 +139,14 @@ class LibraryScans {
   }
 
   /// Scans [entry] as a task whose report is shown at the end, in the turn
-  /// of its library.
-  Future<void> scanTask(LibraryEntry entry) => ref
+  /// of its library. The report opens at the end unless [openReport] is
+  /// false (the caller shows the result itself).
+  Future<void> scanTask(LibraryEntry entry, {bool openReport = true}) => ref
       .read(tasksProvider.notifier)
       .run(
         (l10n) => l10n.taskScan(entry.displayName),
         (_) => _scanReport(entry),
-        openReport: true,
+        openReport: openReport,
         library: entry.id,
         subject: scanSubject(entry),
       );

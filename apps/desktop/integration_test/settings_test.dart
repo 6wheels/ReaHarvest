@@ -53,8 +53,9 @@ void main() {
     await tester.enterText(find.byType(TextField), 'Alice');
     await tapText(tester, 'Continue');
 
-    // First library, scanned as soon as it is created.
-    expect(find.text('Your first library'), findsOne);
+    // First library, scanned as soon as it is created. The name is saved
+    // first, in a file write that the frames do not wait for.
+    await waitForText(tester, 'Your first library');
     h.picks.add(band);
     await tapText(tester, 'Choose…');
     expect(find.text(band), findsOne);

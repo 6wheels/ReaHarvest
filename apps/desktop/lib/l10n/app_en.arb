@@ -566,5 +566,25 @@
   "outsideFilesHint": "Attach each file to a title: it is moved into the Unsorted folder of that title. Nothing is deleted.",
   "outsideFileTitle": "Title",
   "outsideFileAttach": "Attach",
-  "outsideFileNoTitle": "Not a title of this library"
+  "outsideFileNoTitle": "Not a title of this library",
+  "organizeFolder": "Organize a collaboration folder",
+  "organizeNameTitle": "Name of the library",
+  "organizeNameHint": "How this library is called in ReaHarvest.",
+  "organizeFoldersTitle": "Folders",
+  "organizeFoldersHint": "The repository is the folder shared by the band: it is organized where it is. The workspace is the folder where you work on this computer.",
+  "repositoryFolder": "Repository folder",
+  "workspaceFolder": "Workspace folder",
+  "organizeSameFolder": "The repository and the workspace must be two different folders.",
+  "organizeNested": "Neither folder can be inside the other.",
+  "organizeAlreadyLibrary": "This folder already holds a ReaHarvest library. Set it aside by hand before organizing the folder again.",
+  "organizeMembersHint": "You are the first member and cannot be removed: you join the library at once.",
+  "organizeLayoutHint": "Choose the organization of the library, then check the values found in the repository.",
+  "organizeSummaryTitle": "Summary",
+  "organizeSummaryHint": "Nothing is written before you organize the folder.",
+  "organizeAction": "Organize",
+  "organizeFailed": "The folder could not be organized. Files written before the failure:\n{written}",
+  "@organizeFailed": {
+    "placeholders": { "written": { "type": "String" } }
+  },
+  "organizeFailedNothing": "The folder could not be organized. Nothing was written."
 }

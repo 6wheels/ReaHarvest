@@ -443,5 +443,22 @@
   "outsideFilesHint": "Rattachez chaque fichier à un titre : il est déplacé dans le dossier Unsorted de ce titre. Rien n'est supprimé.",
   "outsideFileTitle": "Titre",
   "outsideFileAttach": "Rattacher",
-  "outsideFileNoTitle": "Ce n'est pas un titre de cette bibliothèque"
+  "outsideFileNoTitle": "Ce n'est pas un titre de cette bibliothèque",
+  "organizeFolder": "Organiser un dossier de collaboration",
+  "organizeNameTitle": "Nom de la bibliothèque",
+  "organizeNameHint": "Le nom de cette bibliothèque dans ReaHarvest.",
+  "organizeFoldersTitle": "Dossiers",
+  "organizeFoldersHint": "Le dépôt est le dossier partagé par le groupe : il est organisé sur place. L'espace de travail est le dossier où vous travaillez sur cet ordinateur.",
+  "repositoryFolder": "Dossier du dépôt",
+  "workspaceFolder": "Dossier de travail",
+  "organizeSameFolder": "Le dépôt et l'espace de travail doivent être deux dossiers différents.",
+  "organizeNested": "Aucun des deux dossiers ne peut être dans l'autre.",
+  "organizeAlreadyLibrary": "Ce dossier contient déjà une bibliothèque ReaHarvest. Mettez-la de côté à la main avant d'organiser à nouveau le dossier.",
+  "organizeMembersHint": "Vous êtes le premier membre et ne pouvez pas être retiré : vous rejoignez la bibliothèque tout de suite.",
+  "organizeLayoutHint": "Choisissez l'organisation de la bibliothèque, puis vérifiez les valeurs trouvées dans le dépôt.",
+  "organizeSummaryTitle": "Résumé",
+  "organizeSummaryHint": "Rien n'est écrit avant d'organiser le dossier.",
+  "organizeAction": "Organiser",
+  "organizeFailed": "Le dossier n'a pas pu être organisé. Fichiers écrits avant l'échec :\n{written}",
+  "organizeFailedNothing": "Le dossier n'a pas pu être organisé. Rien n'a été écrit."
 }

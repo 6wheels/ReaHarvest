@@ -244,10 +244,18 @@ final class CollabSettings {
     required this.groupId,
     this.store = CollabStoreKind.journal,
     this.backendUrl,
+    this.createdBy,
+    this.ready = false,
   });
 
   final GroupId groupId;
   final CollabStoreKind store;
+
+  /// The member who organizes the folder (SPEC §5.8); null when unknown.
+  final MemberId? createdBy;
+
+  /// Whether the organization is finished: the library can be joined.
+  final bool ready;
 
   /// Backend URL (PocketBase store).
   final String? backendUrl;
@@ -256,12 +264,19 @@ final class CollabSettings {
     'groupId': groupId,
     'store': store.name,
     'backendUrl': ?backendUrl,
+    'createdBy': ?createdBy,
+    'ready': ready,
   };
 
   static CollabSettings fromJson(Map<String, Object?> json) => CollabSettings(
     groupId: GroupId(json['groupId'] as String),
     store: CollabStoreKind.values.byName(json['store'] as String),
     backendUrl: json['backendUrl'] as String?,
+    createdBy: switch (json['createdBy']) {
+      final String id => MemberId(id),
+      _ => null,
+    },
+    ready: json['ready'] as bool? ?? false,
   );
 }
 
