@@ -285,6 +285,12 @@ final class _Scanner {
   final candidateIssues = <String, Map<ReportKind, List<ReportItem>>>{};
   final candidateVersions = <String, List<Version>>{};
   final matched = <String, String>{};
+
+  /// Project files that are copies of a sibling project (left out of the
+  /// versions) and files of version folders that are copies of a sibling
+  /// folder (kept as versions, SPEC §3.0).
+  final projectCopies = <String>{};
+  final folderCopies = <String>{};
   final stamps = <String, FileStamp>{};
 
   /// Bytes of every file below each folder, excluded ones too, by category
@@ -327,6 +333,7 @@ final class _Scanner {
       await _scanLayout(ordered, layout);
       _group(layout);
       await _readCandidates();
+      _checkGroups(layout);
       _findDuplicates();
       _findKnownElsewhere(layout);
       _findOutsideFiles();
@@ -760,6 +767,10 @@ final class _Scanner {
         _issue(kind, item, candidate: root);
       }
     }
+  }
+
+  /// Checks the folders of every candidate (once its copies are known).
+  void _checkGroups(Layout layout) {
     for (final MapEntry(key: root, value: projects) in groups.entries) {
       if (!shallow.contains(root)) _checkFolders(root, projects, layout);
     }
@@ -814,7 +825,12 @@ final class _Scanner {
   /// 3). A subfolder is a member folder when named after a declared member,
   /// a status folder when named after a status; any other one is a version
   /// folder.
-  void _checkFolders(String root, List<StorageEntry> projects, Layout layout) {
+  void _checkFolders(String root, List<StorageEntry> all, Layout layout) {
+    final projects = [
+      for (final e in all)
+        if (!projectCopies.contains(e.path) && !folderCopies.contains(e.path))
+          e,
+    ];
     final versionFolders = <String, List<String>>{};
     for (final e in projects) {
       final folder = parentOf(e.path);
@@ -927,7 +943,11 @@ final class _Scanner {
     for (final MapEntry(key: root, value: projects) in groups.entries) {
       final versions = <Version>[];
       final own = <Version>[];
+      final fresh = <String, List<(StorageEntry, Version)>>{};
       for (final e in projects) {
+        if (projectCopies.contains(e.path) || folderCopies.contains(e.path)) {
+          continue;
+        }
         // A title is the candidate of its own folder.
         if (read[e.path] case final v?) {
           versions.add(v);
@@ -936,11 +956,23 @@ final class _Scanner {
         }
         if (corrupted.contains(e.path)) continue;
         try {
-          versions.add(await _readVersion(root, parentOf(e.path), e));
+          final v = await _readVersion(root, parentOf(e.path), e);
+          versions.add(v);
+          fresh.putIfAbsent(parentOf(e.path), () => []).add((e, v));
         } on Object catch (error) {
           if (!_isCorruption(error)) rethrow;
           corrupted.add(e.path);
         }
+      }
+      // The copies of a candidate that is no title (those of a title are
+      // found when its versions are read).
+      if (!titles.any((t) => t.path == root)) {
+        _findCopies(root, fresh);
+        versions.removeWhere(
+          (v) =>
+              projectCopies.contains(joinPath(root, v.fileName)) ||
+              folderCopies.contains(joinPath(root, v.fileName)),
+        );
       }
       versions.sort((a, b) => a.fileName.compareTo(b.fileName));
       candidateVersions[root] = versions;
@@ -957,6 +989,7 @@ final class _Scanner {
     final byId = <VersionId, List<(String, String)>>{};
     for (final t in titles) {
       for (final v in t.versions) {
+        if (folderCopies.contains(joinPath(t.path, v.fileName))) continue;
         if (v.metadata?.id case final id?) {
           byId.putIfAbsent(id, () => []).add((
             t.path,
@@ -1095,18 +1128,90 @@ final class _Scanner {
   /// Versions of the title [dir]: the projects of its subfolders, reserved
   /// ones aside (SPEC §3.2); unreadable ones are reported as corrupted.
   Future<List<Version>> _readVersions(String dir) async {
-    final versions = <Version>[];
+    final byFolder = <String, List<(StorageEntry, Version)>>{};
     for (final folder in _versionFolders(dir)) {
       for (final e in _projects(folder)) {
         try {
-          versions.add(await _readVersion(dir, folder, e));
+          byFolder.putIfAbsent(folder, () => []).add((
+            e,
+            await _readVersion(dir, folder, e),
+          ));
         } on Object catch (error) {
           if (!_isCorruption(error)) rethrow;
           corrupted.add(e.path);
         }
       }
     }
-    return versions;
+    _findCopies(dir, byFolder);
+    return [
+      for (final list in byFolder.values)
+        for (final (e, v) in list)
+          if (!projectCopies.contains(e.path)) v,
+    ];
+  }
+
+  /// Reports the copies among the projects of the version folders [byFolder]
+  /// of the title [dir] (SPEC §3.0): a project named like a sibling project
+  /// and a folder named like a sibling folder, holding the same version
+  /// identifier as their original or none. Detail: the original, then the
+  /// date and size of the original and of the copy.
+  void _findCopies(
+    String dir,
+    Map<String, List<(StorageEntry, Version)>> byFolder,
+  ) {
+    String stamp(StorageEntry e) =>
+        '${e.modified.toIso8601String()} ${e.size} B';
+    bool isCopy(Version copy, Version original) =>
+        copy.metadata == null || copy.metadata!.id == original.metadata?.id;
+    for (final list in byFolder.values) {
+      final byName = {
+        for (final (e, v) in list)
+          p.posix.basenameWithoutExtension(e.path).toLowerCase(): (e, v),
+      };
+      for (final (e, v) in list) {
+        final name = copyOriginalName(p.posix.basenameWithoutExtension(e.path));
+        if (byName[name?.toLowerCase()] case (final o, final ov)
+            when o.path != e.path && isCopy(v, ov)) {
+          projectCopies.add(e.path);
+          _issue(
+            ReportKind.projectCopy,
+            ReportItem(
+              e.path,
+              '${p.posix.basename(o.path)}\n${stamp(o)}\n${stamp(e)}',
+            ),
+            candidate: dir,
+          );
+        }
+      }
+    }
+    final mains = <String, (StorageEntry, Version)>{
+      for (final MapEntry(:key, :value) in byFolder.entries)
+        key:
+            ?(value.where((r) => !projectCopies.contains(r.$1.path)).toList()
+                  ..sort((a, b) => a.$1.path.compareTo(b.$1.path)))
+                .firstOrNull,
+    };
+    for (final MapEntry(key: folder, value: (e, v)) in mains.entries) {
+      final name = copyOriginalName(p.posix.basename(folder))?.toLowerCase();
+      final original = [
+        for (final MapEntry(key: other, :value) in mains.entries)
+          if (other != folder &&
+              parentOf(other) == parentOf(folder) &&
+              p.posix.basename(other).toLowerCase() == name)
+            (other, value),
+      ].firstOrNull;
+      if (original == null || !isCopy(v, original.$2.$2)) continue;
+      folderCopies.addAll([for (final (e, _) in byFolder[folder]!) e.path]);
+      _issue(
+        ReportKind.projectCopy,
+        ReportItem(
+          folder,
+          '${p.posix.basename(original.$1)}\n'
+          '${stamp(original.$2.$1)}\n${stamp(e)}',
+        ),
+        candidate: dir,
+      );
+    }
   }
 
   /// Subfolders of [dir] holding a project, reserved folders aside (a

@@ -362,6 +362,8 @@
   "reportMemberFolder": "Sous-dossiers de membre",
   "reportStatusFolder": "Sous-dossiers de statut",
   "reportDuplicateVersionId": "Copies d'une même version (Enregistrer sous)",
+  "reportProjectCopy": "Projets copiés",
+  "reportProjectCopyHint": "Projets qui ressemblent à la copie d'un autre (conflit du cloud ou copie à la main) : comparez chacun à son original, puis supprimez-le ou renommez-le à la main.",
   "reportExpectedLevel": "Niveau attendu : {level}",
   "reportTarget": "Emplacement proposé : {path}",
   "knownValues": "Valeurs connues",

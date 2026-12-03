@@ -281,17 +281,26 @@ final class LocalIndex {
         'DELETE FROM issues WHERE library_id = ? AND source = ? AND kind = ?',
         [id, src, ReportKind.duplicateVersionId.name],
       );
+      // Versions inside a copied version folder are not duplicates.
       _insertAll(
+        'WITH p AS (SELECT *, title_path || '
+        "CASE title_path WHEN '' THEN '' ELSE '/' END || file_name AS path "
+        'FROM versions WHERE library_id = ?1 AND source = ?2 '
+        'AND version_id IS NOT NULL), '
+        'v AS (SELECT * FROM p WHERE NOT EXISTS (SELECT 1 FROM issues i '
+        'WHERE i.library_id = ?1 AND i.source = ?2 AND i.kind = ?4 '
+        "AND substr(p.path, 1, length(i.path) + 1) = i.path || '/')) "
         'INSERT INTO issues (library_id, source, kind, path, detail, '
-        'candidate) SELECT library_id, source, ?3, '
-        "title_path || CASE title_path WHEN '' THEN '' ELSE '/' END "
-        '|| file_name, version_id, title_path FROM versions '
-        'WHERE library_id = ?1 AND source = ?2 AND version_id IN (SELECT '
-        'version_id FROM versions WHERE library_id = ?1 AND source = ?2 '
-        'AND version_id IS NOT NULL '
+        'candidate) SELECT library_id, source, ?3, path, version_id, '
+        'title_path FROM v WHERE version_id IN (SELECT version_id FROM v '
         'GROUP BY version_id HAVING count(*) > 1)',
         [
-          [id, src, ReportKind.duplicateVersionId.name],
+          [
+            id,
+            src,
+            ReportKind.duplicateVersionId.name,
+            ReportKind.projectCopy.name,
+          ],
         ],
       );
     });

@@ -23,6 +23,7 @@ enum ReportKind {
   memberFolder(ReportLevel.warning),
   statusFolder(ReportLevel.warning),
   duplicateVersionId(ReportLevel.warning),
+  projectCopy(ReportLevel.warning),
   statusFolderUnmatched(ReportLevel.warning),
   orphanNode(ReportLevel.warning),
   fileOutsideTitle(ReportLevel.warning),

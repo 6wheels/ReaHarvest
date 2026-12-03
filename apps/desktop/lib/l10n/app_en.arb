@@ -448,6 +448,8 @@
   "reportMemberFolder": "Member subfolders",
   "reportStatusFolder": "Status subfolders",
   "reportDuplicateVersionId": "Copies of the same version (Save As)",
+  "reportProjectCopy": "Copied projects",
+  "reportProjectCopyHint": "Projects that look like a copy of another one (cloud conflict or copy by hand): compare each with its original, then delete or rename it by hand.",
   "reportExpectedLevel": "Expected level: {level}",
   "@reportExpectedLevel": {"placeholders": {"level": {"type": "String"}}},
   "reportTarget": "Proposed target: {path}",

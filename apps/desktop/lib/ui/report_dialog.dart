@@ -50,6 +50,7 @@ String reportKindLabel(AppLocalizations l10n, ReportKind kind) =>
       ReportKind.memberFolder => l10n.reportMemberFolder,
       ReportKind.statusFolder => l10n.reportStatusFolder,
       ReportKind.duplicateVersionId => l10n.reportDuplicateVersionId,
+      ReportKind.projectCopy => l10n.reportProjectCopy,
       ReportKind.orphanNode => l10n.orphanNodesTitle,
       ReportKind.fileOutsideTitle => l10n.reportFileOutsideTitle,
       ReportKind.mediaOutsideVersion => l10n.reportMediaOutsideVersion,
@@ -130,6 +131,14 @@ class _ReportDialog extends StatelessWidget {
                               padding: const EdgeInsets.only(bottom: Space.xs),
                               child: Text(
                                 l10n.reportReferencedByPluginHint,
+                                style: muted,
+                              ),
+                            ),
+                          if (kind == ReportKind.projectCopy)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: Space.xs),
+                              child: Text(
+                                l10n.reportProjectCopyHint,
                                 style: muted,
                               ),
                             ),

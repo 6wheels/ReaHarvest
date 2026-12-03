@@ -69,6 +69,23 @@ const _excludedExtensions = {
 /// Whether [name] is a REAPER project file (case-insensitive).
 bool isProjectFile(String name) => p.extension(name).toLowerCase() == '.rpp';
 
+final _copyPatterns = [
+  RegExp(r'^(.+) \(\d+\)$'),
+  RegExp(r'^(.+) \([^()]*conflicted copy[^()]*\)$', caseSensitive: false),
+  RegExp(r'^(.+)\.sync-conflict-.+$', caseSensitive: false),
+];
+
+/// Name of the original when [name] (a project without its extension, or a
+/// folder) looks like a copy made by a cloud client or by hand, whatever the
+/// provider (SPEC §3.0): `name (n)`, `name (… conflicted copy …)`,
+/// `name.sync-conflict-…`; null otherwise.
+String? copyOriginalName(String name) {
+  for (final pattern in _copyPatterns) {
+    if (pattern.firstMatch(name) case final m?) return m.group(1);
+  }
+  return null;
+}
+
 /// Audio, MIDI and video extensions REAPER imports as media, lowercase.
 const _mediaExtensions = {
   '.wav', '.w64', '.rf64', '.bwf', '.aif', '.aiff', '.aifc', '.caf', //
