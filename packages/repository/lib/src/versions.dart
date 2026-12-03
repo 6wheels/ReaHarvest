@@ -43,6 +43,28 @@ final class SharedVersionFolderException implements Exception {
   String toString() => 'Several projects in the version folder $folder';
 }
 
+/// Sets the render target of the project at [projectPath] to `Renders`,
+/// the folder of its version (SPEC §4.3, §7.3, #84): a targeted patch of the
+/// `RENDER_FILE` line of `createVersion`, the date of the project kept
+/// (SPEC §4.2), `RENDER_PATTERN` and the existing renders untouched. Nothing
+/// is written when the project already says it.
+Future<void> setRenderTarget(
+  RepositoryStorage storage,
+  String projectPath,
+) async {
+  final modified = (await storage.stat(projectPath))?.modified;
+  final (:text, :encoding) = await readProject(storage, projectPath);
+  final patched = setRootAttribute(text, 'RENDER_FILE', [rendersFolderName]);
+  if (patched == text) return;
+  await writeProject(
+    storage,
+    projectPath,
+    patched,
+    encoding,
+    modified: modified,
+  );
+}
+
 /// Creates the version [name] in the title folder [titleDir], blank or from
 /// the project [template] (SPEC §5.4): the folder `<name>/` holding
 /// `<name>.RPP`, `Media/` and `Renders/`; the id of [metadata] written in

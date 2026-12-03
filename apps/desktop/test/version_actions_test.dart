@@ -170,6 +170,26 @@ void main() {
     );
   });
 
+  test('sets the render target of a version into its Renders (#84)', () async {
+    final song = await bandWithSong();
+    final file = File(p.join(song, 'v1', 'v1.rpp'));
+    final date = DateTime(2020, 5, 6, 7, 8, 9);
+    file.setLastModifiedSync(date);
+    final before = file.readAsStringSync();
+    await scans.scanAll();
+    expect(index.issues(kind: ReportKind.renderFileForm), isNotEmpty);
+
+    await versions.renderIntoRenders(title(), version('v1.rpp'));
+
+    final after = file.readAsStringSync();
+    expect(after, isNot(before));
+    expect(after, contains('RENDER_FILE Renders'));
+    expect(after.length - before.length, 'Renders'.length - 2);
+    // Same size or not, the date is the one of the project (SPEC §4.2).
+    expect(file.lastModifiedSync(), date);
+    expect(index.issues(kind: ReportKind.renderFileForm), isEmpty);
+  });
+
   test('adopts versions and separates manual duplicates', () async {
     final song = await bandWithSong();
     expect(version('v1.rpp').isAdopted, isFalse);

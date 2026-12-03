@@ -319,6 +319,10 @@ MediaPlanCounts countPlan(MediaPlan plan) {
 /// - A file of the folder that no project references but one names outside
 ///   its `FILE` lines (a plugin state) is left where it is and reported
 ///   ([ReportKind.referencedByPlugin]).
+/// - [OrganizeVersionMedia] does the same for the one version, in place:
+///   its media are brought into its `Media/` and its references and record
+///   path rewritten, nothing else of the title changes (no title or node
+///   created, no version entry, no adoption, no `Assets/`).
 /// - [OrganizeTitle] of a title folder then moves each other file
 ///   ([isOtherFile]) that no project references or names, flat, into the
 ///   `Assets/` of the title, under a free `name (n)` variant on a clash.
@@ -459,6 +463,10 @@ final class _Planner {
 
   String get target => fix.target;
 
+  /// Whether the fix only brings the media of one version into its folder
+  /// ([OrganizeVersionMedia]): nothing else of the title is touched.
+  bool get mediaOnly => fix is OrganizeVersionMedia;
+
   /// The folder the fix lists: its candidate root, or the folder of the
   /// project moved.
   String get root => fix is MoveProject ? parentOf(fix.path) : fix.path;
@@ -596,7 +604,7 @@ final class _Planner {
           }
         : facts.targetNames;
     taken = {...names};
-    if (!names.contains(nodeFileName)) {
+    if (!mediaOnly && !names.contains(nodeFileName)) {
       operations.add(CreateTitle(target, fix.level));
       created.add(joinPath(target, nodeFileName).toLowerCase());
     }
@@ -950,19 +958,23 @@ final class _Planner {
         ? null
         : [mediaFolderName, params.elementAtOrNull(1) ?? ''];
     final adopted = project.versionId;
-    final id = adopted != null && ids.add(adopted)
+    final id = mediaOnly
+        ? adopted
+        : adopted != null && ids.add(adopted)
         ? adopted
         : VersionId.generate();
-    ids.add(id);
-    operations.add(
-      SetVersionEntries(
-        target,
-        id,
-        label: v.label,
-        owner: v.owner,
-        status: v.status,
-      ),
-    );
+    if (id != null) ids.add(id);
+    if (!mediaOnly) {
+      operations.add(
+        SetVersionEntries(
+          target,
+          id!,
+          label: v.label,
+          owner: v.owner,
+          status: v.status,
+        ),
+      );
+    }
     final path = locate(source);
     if (references.isNotEmpty || record != null || id != adopted) {
       operations.add(

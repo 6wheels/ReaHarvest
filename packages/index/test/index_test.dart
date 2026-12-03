@@ -246,6 +246,7 @@ void main() {
       expect(index.issues(kind: ReportKind.orphanNode), [
         (
           library: lib.id,
+          source: RootKind.workspace,
           kind: ReportKind.orphanNode,
           item: const ReportItem('Band/render/.node.json'),
         ),
@@ -264,10 +265,24 @@ void main() {
         [for (final i in all) i.item.level?.key],
         [null, 'title', 'gone', null, null, null],
       );
+      // By path, and by title candidate, in one root.
+      final deep = all.firstWhere((i) => i.kind == ReportKind.projectTooDeep);
+      expect(index.issuesAt(lib.id, RootKind.workspace, deep.item.path), [
+        deep,
+      ]);
+      expect(
+        index.issuesAt(lib.id, RootKind.repository, deep.item.path),
+        isEmpty,
+      );
       final other = library();
       index.update(
         other,
         ScanResult(corrupted: ['a.rpp'], orphanNodes: ['b/.node.json']),
+        source: RootKind.repository,
+      );
+      expect(
+        {for (final i in index.issues(library: other.id)) i.source},
+        {RootKind.repository},
       );
       final libraries = [for (final i in index.issues()) i.library];
       expect(libraries, [...libraries]..sort());
@@ -459,6 +474,20 @@ void main() {
         ['Stranger'],
       );
       expect(restored.issues.items[ReportKind.unknownValue], hasLength(1));
+      // By candidate, in the root it was found in.
+      final song = restored.candidates.firstWhere(
+        (c) => c.root == 'Band/Album/Song',
+      );
+      expect(
+        index
+            .issuesOfCandidate(lib.id, RootKind.workspace, song.root)
+            .map((i) => i.kind),
+        song.issues.sections.map((s) => s.$1),
+      );
+      expect(
+        index.issuesOfCandidate(lib.id, RootKind.repository, song.root),
+        isEmpty,
+      );
 
       storage.reads.clear();
       await scan(storage, lib, previous: restored);

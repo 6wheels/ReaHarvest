@@ -31,6 +31,78 @@ void main() {
   setUpLibraryEnv();
   final en = lookupAppLocalizations(const Locale('en'));
 
+  test('organizes the media of one version only (#84)', () async {
+    final band = folder('Band');
+    final song = p.join(band, 'Artist', 'Album', 'Song');
+    final project = File(p.join(song, 'v1', 'v1.rpp'))
+      ..createSync(recursive: true)
+      ..writeAsStringSync(
+        [
+          '<REAPER_PROJECT 0.1 "7.0" 0',
+          '  RECORD_PATH "audio-files" ""',
+          '  <TRACK',
+          '    <ITEM',
+          '      <SOURCE WAVE',
+          '        FILE "../wave/a.wav"',
+          '      >',
+          '    >',
+          '  >',
+          '>',
+          '',
+        ].join(String.fromCharCode(10)),
+      );
+    File(p.join(song, 'wave', 'a.wav'))
+      ..createSync(recursive: true)
+      ..writeAsStringSync('a');
+    File(p.join(song, 'score.pdf')).writeAsStringSync('score');
+    await catalog.addLocal(
+      folder: band,
+      displayName: '',
+      layout: Layout.classic(),
+    );
+    final id = container.read(settingsProvider).libraries.single.id;
+    final path = 'Artist/Album/Song/v1/v1.rpp';
+    final site = (id, RootKind.workspace, path);
+    expect(
+      container.read(versionIssuesProvider(site)).map((i) => i.kind),
+      containsAll([
+        ReportKind.mediaOutsideVersion,
+        ReportKind.recordPathNotMedia,
+      ]),
+    );
+    expect(
+      container.read(versionIssuesProvider(site)).map((i) => i.source),
+      everyElement(RootKind.workspace),
+    );
+
+    final fix = MigrationActions.versionMediaFix(title(), version('v1.rpp'));
+    expect(
+      (fix.path, fix.target),
+      ('Artist/Album/Song/v1', 'Artist/Album/Song'),
+    );
+    await migration.organizeVersionMedia(title(), version('v1.rpp'));
+
+    expect(File(p.join(song, 'v1', 'Media', 'a.wav')).existsSync(), isTrue);
+    expect(File(p.join(song, 'wave', 'a.wav')).existsSync(), isFalse);
+    expect(project.readAsStringSync(), contains('RECORD_PATH Media'));
+    // The rest of the title is left alone.
+    expect(File(p.join(song, 'score.pdf')).existsSync(), isTrue);
+    expect(Directory(p.join(song, 'Assets')).existsSync(), isFalse);
+    // The render target is not this fix's business.
+    expect(container.read(versionIssuesProvider(site)).map((i) => i.kind), [
+      ReportKind.renderFileForm,
+    ]);
+    // The file beside the version is still to sort, with the title.
+    expect(
+      container
+          .read(
+            titleIssuesProvider((id, RootKind.workspace, 'Artist/Album/Song')),
+          )
+          .map((i) => i.kind),
+      [ReportKind.renderFileForm, ReportKind.otherFile],
+    );
+  });
+
   test(
     'attaches an orphan node file to the Unsorted folder of a title',
     () async {
@@ -50,6 +122,7 @@ void main() {
       expect(index.issues(kind: ReportKind.orphanNode), [
         (
           library: id,
+          source: RootKind.workspace,
           kind: ReportKind.orphanNode,
           item: const ReportItem('Artist/render/.node.json'),
         ),

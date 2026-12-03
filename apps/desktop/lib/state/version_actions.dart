@@ -106,6 +106,24 @@ class VersionActions {
     await ref.rescanTitle(entry, title, reread: {joinPath(dir, name)});
   }
 
+  /// Sets the render target of [version] of [title] to its `Renders/`
+  /// ([setRenderTarget], #84). Then rescans.
+  Future<void> renderIntoRenders(Title title, Version version) => _turn(
+    title,
+    (l10n) => l10n.taskRenderTarget,
+    () => _renderIntoRenders(title, version),
+  );
+
+  Future<void> _renderIntoRenders(Title title, Version version) async {
+    final entry = ref.libraryEntry(title.libraryId);
+    final root = entry.rootOf(title.source);
+    final path = joinPath(title.path, version.fileName);
+    await Isolate.run(() => setRenderTarget(MountedFolderStorage(root), path));
+    _log.info('Render target of ${_at(title, version)} set to Renders');
+    // Same size and date: read again (SPEC §4.2).
+    await ref.rescanTitle(entry, title, reread: {path});
+  }
+
   /// Backs up [version] of [title] into its `.history/` (UI: « Créer un
   /// point de sauvegarde », SPEC §5.4); the version is unchanged.
   Future<void> backup(Title title, Version version) =>

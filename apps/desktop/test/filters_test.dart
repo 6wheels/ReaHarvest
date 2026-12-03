@@ -121,6 +121,7 @@ void main() {
         issuesProvider.overrideWithValue([
           (
             library: titles.first.libraryId,
+            source: RootKind.workspace,
             kind: ReportKind.missingMedia,
             item: ReportItem(
               '${titles.first.path}/${titles.first.versions.first.fileName}',
@@ -128,6 +129,7 @@ void main() {
           ),
           (
             library: titles.first.libraryId,
+            source: RootKind.workspace,
             kind: ReportKind.externalMedia,
             item: ReportItem(
               '${titles[1].path}/${titles[1].versions.first.fileName}',

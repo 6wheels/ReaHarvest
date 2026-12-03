@@ -115,10 +115,13 @@ Future<FixFacts> _gatherProjects(
   final unreadable = <String, String>{};
   final files = <String, StorageEntry>{};
   final target = await storage.stat(fix.target);
-  // Another title: its projects are read for their ids.
-  final other = fix.target.toLowerCase() != root.toLowerCase();
+  // Another title: its projects are read for their ids (not for the media
+  // of one version: its title is the same, nothing else is read).
+  final readIds =
+      fix.target.toLowerCase() != root.toLowerCase() &&
+      fix is! OrganizeVersionMedia;
   final targetEntries = target != null && target.isDirectory
-      ? await storage.list(fix.target, recursive: other)
+      ? await storage.list(fix.target, recursive: readIds)
       : const <StorageEntry>[];
   final targetNames = {
     for (final e in targetEntries)
@@ -127,7 +130,7 @@ Future<FixFacts> _gatherProjects(
   };
   final targetIds = <VersionId>{};
   final sources = {for (final v in fix.versions) v.source.toLowerCase()};
-  if (other) {
+  if (readIds) {
     for (final e in targetEntries) {
       final rest = relativeTo(fix.target, e.path).split('/')..removeLast();
       if (e.isDirectory ||
