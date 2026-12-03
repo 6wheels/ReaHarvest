@@ -4,6 +4,7 @@ import 'dart:isolate';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:logging/logging.dart';
 import 'package:reaharvest_domain/reaharvest_domain.dart';
+import 'package:reaharvest_library/reaharvest_library.dart';
 import 'package:reaharvest_reaper/reaharvest_reaper.dart';
 import 'package:reaharvest_repository/reaharvest_repository.dart';
 
@@ -18,7 +19,7 @@ import 'tasks.dart';
 final _log = Logger('library.versions');
 
 /// Actions on the versions of a title: adopt, separate a duplicate, create,
-/// edit, status, trash, keep only one, purge, backup and restore (SPEC
+/// edit, status, trash, keep only some, move, purge, backup and restore (SPEC
 /// §4.2, §5.4, §5.9),
 /// each a foreground task in the turn of its library ([_turn]). "Then rescans":
 /// the folder of the title only ([LibraryScans.rescanTitle], SPEC §8).
@@ -342,31 +343,60 @@ class VersionActions {
     await ref.rescanTitle(entry, title);
   }
 
-  /// Moves every other version folder of [title] than the one of [version]
-  /// to the trash (SPEC §5.4). Then rescans.
-  Future<void> keepOnly(Title title, Version version) => _turn(
-    title,
-    (l10n) => l10n.taskKeepOnly,
-    () => _keepOnly(title, version),
-  );
+  /// Moves every version folder of [title] but the ones of [keep] to the
+  /// trash (SPEC §5.4). Then rescans.
+  Future<void> keepOnly(Title title, List<Version> keep) =>
+      _turn(title, (l10n) => l10n.taskKeepOnly, () => _keepOnly(title, keep));
 
-  Future<void> _keepOnly(Title title, Version version) async {
+  Future<void> _keepOnly(Title title, List<Version> keep) async {
     final entry = ref.libraryEntry(title.libraryId);
     final root = entry.rootOf(title.source);
     final dir = title.path;
     try {
       final trashed = await Isolate.run(
-        () => keepOnlyVersion(MountedFolderStorage(root), dir, version),
+        () => keepOnlyVersion(MountedFolderStorage(root), dir, keep),
       );
+      final kept = [for (final v in keep) _at(title, v)];
       _log.info(
-        'Only version ${_at(title, version)} kept, moved to the trash: '
-        '${trashed.join(', ')}',
+        'Only versions ${kept.join(', ')} kept, '
+        'moved to the trash: ${trashed.join(', ')}',
       );
     } finally {
       // Also after a failure: the folders already moved are shown in the
       // trash, the others stay.
       ref.invalidate(trashProvider(title.id));
       await ref.rescanTitle(entry, title);
+    }
+  }
+
+  /// Moves the folder of [title] to the layout position [target] of its
+  /// library (SPEC §5.2), the missing level folders created, then adds the
+  /// new level values to the known values and scans the library. Throws
+  /// [TitleTargetExistsException] when the position is taken.
+  Future<void> moveTo(Title title, String target) =>
+      _turn(title, (l10n) => l10n.taskMoveTitle, () => _moveTo(title, target));
+
+  Future<void> _moveTo(Title title, String target) async {
+    final entry = ref.libraryEntry(title.libraryId);
+    final root = entry.rootOf(title.source);
+    final from = title.path;
+    try {
+      await Isolate.run(
+        () => moveTitle(MountedFolderStorage(root), from, target),
+      );
+      _log.info('Title $from of ${entry.displayName} moved to $target');
+      final added = await addKnownPaths(
+        MountedFolderStorage(entry.libraryRoot),
+        [target],
+        tree: MountedFolderStorage(root),
+      );
+      if (added.isNotEmpty) {
+        _log.info(
+          'Known values of ${entry.displayName} added: ${added.join(', ')}',
+        );
+      }
+    } finally {
+      await ref.scanLibrary(entry);
     }
   }
 

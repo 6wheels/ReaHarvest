@@ -163,29 +163,36 @@ Future<String> deleteVersion(
   return to;
 }
 
-/// Moves every version folder of the title [titleDir] but the one of [keep]
-/// to its `.trash/` (UI: « Garder uniquement cette version », SPEC §5.4),
-/// suffixed on a name clash. Returns their paths in the trash. Throws
-/// [StateError] when the folder of [keep] is gone (renamed outside the
-/// application since the last scan), and [SharedVersionFolderException]
-/// when it holds other projects: nothing is moved then.
+/// Moves every version folder of the title [titleDir] but the ones of
+/// [keep] to its `.trash/` (UI: « Garder uniquement ces versions… », SPEC
+/// §5.4), suffixed on a name clash. Returns their paths in the trash. The
+/// versions are identified by their folder: a version not adopted has no
+/// id. Throws [ArgumentError] when [keep] is empty, [StateError] when the
+/// folder of a kept version is gone (renamed outside the application since
+/// the last scan), and [SharedVersionFolderException] when it holds other
+/// projects: nothing is moved then.
 Future<List<String>> keepOnlyVersion(
   RepositoryStorage storage,
   String titleDir,
-  Version keep,
+  Iterable<Version> keep,
 ) async {
-  final kept = joinPath(titleDir, _folderOf(keep));
-  if (await storage.stat(kept) case final e? when e.isDirectory) {
-    await _checkSingleProject(storage, kept);
-  } else {
-    throw StateError('Version folder not found: $kept');
+  if (keep.isEmpty) throw ArgumentError.value(keep, 'keep', 'Keep a version');
+  final kept = <String>{};
+  for (final version in keep) {
+    final folder = joinPath(titleDir, _folderOf(version));
+    if (await storage.stat(folder) case final e? when e.isDirectory) {
+      await _checkSingleProject(storage, folder);
+    } else {
+      throw StateError('Version folder not found: $folder');
+    }
+    kept.add(folder.toLowerCase());
   }
   final trashed = <String>[];
   for (final e in await storage.list(titleDir)) {
     // Compared without case: the folder may differ in case only on a
     // case-insensitive file system.
     if (!e.isDirectory ||
-        e.path.toLowerCase() == kept.toLowerCase() ||
+        kept.contains(e.path.toLowerCase()) ||
         isReservedFolder(p.posix.basename(e.path)) ||
         !(await storage.list(e.path)).any((f) => isProjectFile(f.path))) {
       continue;

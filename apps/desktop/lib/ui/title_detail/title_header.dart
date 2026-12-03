@@ -3,12 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:reaharvest_domain/reaharvest_domain.dart';
 
 import '../../l10n/app_localizations.dart';
-import '../../state/navigation.dart';
+import '../../state/providers.dart';
 import '../../theme/app_theme.dart';
 import '../aurora.dart';
 import '../formats.dart';
 import '../labels.dart';
 import '../status_trail.dart';
+import 'move_dialog.dart';
 import 'title_tags.dart';
 
 /// Title name with its first parent level (e.g. the artist) on the same
@@ -34,7 +35,16 @@ class Header extends ConsumerWidget {
         : [...levels.skip(1), ?libraryName(ref, t)].join(' · ');
     final leaf = levels.isEmpty ? '' : levels.first.toUpperCase();
     final v = version;
-    final toAdopt = t == null ? 0 : ref.watch(toAdoptCountsProvider)[t.id] ?? 0;
+    final canMove =
+        t != null &&
+        !t.isReadOnly &&
+        ((ref
+                    .watch(indexedLibrariesProvider)[t.libraryId]
+                    ?.layout
+                    ?.levels
+                    .length ??
+                0) >
+            1);
     return Padding(
       padding: const EdgeInsets.fromLTRB(Space.l, Space.l, Space.xl, Space.l),
       child: Column(
@@ -100,21 +110,6 @@ class Header extends ConsumerWidget {
                           style: context.legend,
                         ),
                       TitleTags(t, key: ValueKey(t.id)),
-                      if (toAdopt > 0)
-                        Row(
-                          children: [
-                            Icon(
-                              Icons.help_outline_rounded,
-                              size: IconSize.m,
-                              color: c.muted,
-                            ),
-                            const SizedBox(width: Space.xs),
-                            Text(
-                              l10n.notAdoptedCount(toAdopt),
-                              style: text.bodySmall?.copyWith(color: c.muted),
-                            ),
-                          ],
-                        ),
                     ],
                   ),
                 ),
@@ -139,6 +134,22 @@ class Header extends ConsumerWidget {
           if (t != null) ...[
             const SizedBox(height: Space.m),
             StatusTrail(t.status, large: true),
+            if (canMove)
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton.icon(
+                  style: TextButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                    textStyle: context.type.small,
+                  ),
+                  icon: const Icon(
+                    Icons.drive_file_move_outlined,
+                    size: IconSize.m,
+                  ),
+                  onPressed: () => moveTitleFromUi(context, ref, t),
+                  label: Text(l10n.moveTitle),
+                ),
+              ),
           ],
         ],
       ),

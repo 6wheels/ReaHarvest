@@ -9,6 +9,7 @@ import 'package:reaharvest/ui/labels.dart';
 import 'package:reaharvest/ui/overview.dart';
 import 'package:reaharvest/ui/title_card.dart';
 import 'package:reaharvest/ui/title_detail/title_detail_page.dart';
+import 'package:reaharvest/ui/title_detail/version_pane.dart';
 import 'package:reaharvest_domain/reaharvest_domain.dart';
 
 import 'harness.dart';
@@ -127,8 +128,8 @@ void main() {
     await waitFor(tester, () => cards(tester).length == 2, reason: 'all');
 
     // A Save As copy of an adopted version shares its identity. The
-    // number of versions to adopt is in the overview and the detail header
-    // (#80).
+    // number of versions to adopt is in the overview only: the detail
+    // leaves it to the To sort page (#156).
     await tester.tap(find.widgetWithText(TitleCard, 'Song'));
     await tester.pumpAndSettle();
     expect(
@@ -139,12 +140,12 @@ void main() {
       findsOne,
     );
     await openOverviewDetail(tester);
-    expect(find.text('2 versions not adopted'), findsOne);
+    expect(find.text('2 versions not adopted'), findsNothing);
     // Not adopted versions are listed with their file name.
     await tester.tap(find.textContaining('v1.rpp', findRichText: true).first);
     await tester.pumpAndSettle();
     await adopt(tester, 'intro');
-    expect(find.text('1 version not adopted'), findsOne);
+    expect(find.text('intro'), findsWidgets);
     await back(tester);
     File(song).copySync(h.path('Band/Artist/Album/Song/v1/v1 copy.rpp'));
     final copy = h.path('Band/Artist/Album/Song/v1/v1 copy.rpp');
@@ -159,6 +160,17 @@ void main() {
     // The overview of the title is still open.
     expect(find.text('2 duplicated versions'), findsOne);
     await openOverviewDetail(tester);
+    // Under the detailed view of the version: scrolled to.
+    await tester.scrollUntilVisible(
+      find.textContaining('Same identity as'),
+      200,
+      scrollable: find
+          .descendant(
+            of: find.byType(VersionPane),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
     expect(find.textContaining('Same identity as'), findsOne);
     await tapText(tester, 'Make it a new version');
     await waitFor(

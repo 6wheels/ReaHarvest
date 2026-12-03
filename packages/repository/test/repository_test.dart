@@ -2101,7 +2101,7 @@ void main() {
       put('$title/Assets/score.pdf', 'x');
       put('$title/notes/readme.txt', 'x');
 
-      final trashed = await keepOnlyVersion(storage, title, version('Song'));
+      final trashed = await keepOnlyVersion(storage, title, [version('Song')]);
 
       expect(
         trashed,
@@ -2114,6 +2114,26 @@ void main() {
       expect(exists('$title/.trash/C/C.rpp'), isTrue);
     });
 
+    test('keeps several versions, the others to the trash', () async {
+      put('$title/Song/Song.RPP', adopted);
+      put('$title/B/B.rpp', unknown);
+      put('$title/C/C.rpp', unknown);
+
+      final trashed = await keepOnlyVersion(storage, title, [
+        version('Song'),
+        version('C', 'C.rpp'),
+      ]);
+
+      expect(trashed, ['$title/.trash/B']);
+      expect(dir('$title/Song'), isTrue);
+      expect(dir('$title/C'), isTrue);
+      expect(dir('$title/B'), isFalse);
+      await expectLater(
+        keepOnlyVersion(storage, title, const []),
+        throwsArgumentError,
+      );
+    });
+
     test('keeps a version only from its folder, alone in it', () async {
       put('$title/Song/Song.RPP', adopted);
       put('$title/Song/Song copy.RPP', adopted);
@@ -2122,17 +2142,17 @@ void main() {
 
       // Its folder holds another project: nothing moves.
       await expectLater(
-        keepOnlyVersion(storage, title, version('Song')),
+        keepOnlyVersion(storage, title, [version('Song')]),
         throwsA(isA<SharedVersionFolderException>()),
       );
       // Gone since the last scan: nothing moves.
       await expectLater(
-        keepOnlyVersion(storage, title, version('Gone')),
+        keepOnlyVersion(storage, title, [version('Gone')]),
         throwsStateError,
       );
       expect(dir('$title/B'), isTrue);
 
-      await keepOnlyVersion(storage, title, version('B', 'B.rpp'));
+      await keepOnlyVersion(storage, title, [version('B', 'B.rpp')]);
       // A reserved folder is never a version.
       expect(exists('$title/Media/sub.rpp'), isTrue);
       expect(dir('$title/.trash/Song'), isTrue);
@@ -2144,7 +2164,7 @@ void main() {
       Directory(p.joinAll([root.path, ...title.split('/'), 'Song']))
           .renameSync(p.joinAll([root.path, ...title.split('/'), 'song']));
 
-      await keepOnlyVersion(storage, title, version('Song'));
+      await keepOnlyVersion(storage, title, [version('Song')]);
 
       expect(exists('$title/song/Song.RPP'), isTrue);
       expect(dir('$title/B'), isFalse);

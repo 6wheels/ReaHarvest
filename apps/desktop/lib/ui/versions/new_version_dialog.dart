@@ -13,6 +13,7 @@ import '../../theme/app_theme.dart';
 import '../formats.dart';
 import '../kit/kit.dart';
 import '../labels.dart';
+import '../project_actions.dart';
 import 'version_ui_actions.dart';
 
 /// Width of the dialog.
@@ -56,6 +57,9 @@ class _NewVersionDialogState extends ConsumerState<_NewVersionDialog> {
       : _Source.blank;
   String? _template;
 
+  /// Whether a copy opens in REAPER right after, saved in the settings.
+  late var _openAfter = ref.read(settingsProvider).openAfterDuplicate;
+
   /// The file name follows the label until edited by hand.
   var _nameEdited = false;
 
@@ -78,6 +82,7 @@ class _NewVersionDialogState extends ConsumerState<_NewVersionDialog> {
     if (versionNameError(l10n, widget.title, _name.text) != null) return;
     final navigator = Navigator.of(context);
     final tasks = ref.read(tasksProvider.notifier);
+    final duplicating = _source == _Source.duplicate;
     setState(() => _busy = true);
     try {
       final name = await ref
@@ -89,10 +94,37 @@ class _NewVersionDialogState extends ConsumerState<_NewVersionDialog> {
             source: _source == _Source.duplicate ? widget.selected : null,
             template: _source == _Source.template ? _template : null,
           );
+      if (duplicating) {
+        // The duplicate is made: a failure to remember the choice does not
+        // cancel it.
+        try {
+          await ref
+              .read(settingsProvider.notifier)
+              .change((s) => s.copyWith(openAfterDuplicate: _openAfter));
+        } on Object catch (e) {
+          fail(tasks, l10n, e);
+        }
+      }
+      if (duplicating && _openAfter && mounted) await _open(name);
       navigator.pop(name);
     } on Object catch (e) {
       fail(tasks, l10n, e);
       if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  /// Opens the version [fileName] just created, found in the rescanned
+  /// title.
+  Future<void> _open(String fileName) async {
+    final title = ref
+        .read(titlesProvider)
+        .where((t) => t.id == widget.title.id)
+        .firstOrNull;
+    final version = title?.versions
+        .where((v) => v.fileName == fileName)
+        .firstOrNull;
+    if (title != null && version != null) {
+      await openVersionInReaper(context, ref, title, version);
     }
   }
 
@@ -187,6 +219,12 @@ class _NewVersionDialogState extends ConsumerState<_NewVersionDialog> {
                   ),
               ],
             ),
+            if (_source == _Source.duplicate)
+              CheckRow(
+                value: _openAfter,
+                label: l10n.openAfterDuplicate,
+                onChanged: _busy ? null : (v) => setState(() => _openAfter = v),
+              ),
             const SizedBox(height: Space.s),
             TextField(
               controller: _label,

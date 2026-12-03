@@ -5,6 +5,7 @@ import 'package:path/path.dart' as p;
 import 'package:reaharvest/state/version_actions.dart';
 import 'package:reaharvest/state/providers.dart';
 import 'package:reaharvest_domain/reaharvest_domain.dart';
+import 'package:reaharvest_library/reaharvest_library.dart';
 import 'package:reaharvest_repository/reaharvest_repository.dart';
 
 import 'library_env.dart';
@@ -79,7 +80,7 @@ void main() {
     await versions.removeTag(title(), 'LIVE');
     expect(title().tags, ['standard C']);
 
-    await versions.keepOnly(title(), version('Song - c.rpp'));
+    await versions.keepOnly(title(), [version('Song - c.rpp')]);
     expect(title().versions.map((v) => v.folder), ['Song - c']);
 
     await versions.trashVersion(title(), version('Song - c.rpp'));
@@ -110,10 +111,51 @@ void main() {
     // Gone since the last scan: refused, nothing moved.
     Directory(p.join(song, 'v1')).deleteSync(recursive: true);
 
-    await expectLater(versions.keepOnly(title(), kept), throwsStateError);
+    await expectLater(versions.keepOnly(title(), [kept]), throwsStateError);
 
     expect(title().versions.map((v) => v.folder), ['v2']);
   });
+
+  test(
+    'moves a title, its new level values joining the known values',
+    () async {
+      final band = folder('Band');
+      final song = p.join(band, 'Artist', 'Album', 'Song');
+      Directory(p.join(song, 'v1')).createSync(recursive: true);
+      File('../../test/fixtures/tracks.rpp')
+          .copySync(p.join(song, 'v1', 'v1.rpp'));
+      Directory(p.join(band, 'Artist', 'Other', 'Taken'))
+          .createSync(recursive: true);
+      await catalog.addLocal(
+        folder: band,
+        displayName: '',
+        layout: Layout.classic(),
+        knownValues: const [
+          KnownValue('Artist', [KnownValue('Album'), KnownValue('Other')]),
+        ],
+      );
+      final moved = title();
+
+      // A position already taken is refused, nothing moves.
+      await expectLater(
+        versions.moveTo(moved, 'Artist/Other/Taken'),
+        throwsA(isA<TitleTargetExistsException>()),
+      );
+      expect(Directory(p.join(song, 'v1')).existsSync(), isTrue);
+
+      await versions.moveTo(moved, 'New Artist/Single/Song');
+
+      expect(Directory(song).existsSync(), isFalse);
+      expect(
+        File(p.join(band, 'New Artist', 'Single', 'Song', 'v1', 'v1.rpp'))
+            .existsSync(),
+        isTrue,
+      );
+      expect(title().path, 'New Artist/Single/Song');
+      final library = await readLibrary(MountedFolderStorage(band));
+      expect(library!.knownValues.knows(['New Artist', 'Single']), isTrue);
+    },
+  );
 
   test('lists the project templates of a library', () async {
     final templates = Directory(

@@ -35,8 +35,11 @@ import 'ui/statistics/statistics_view.dart';
 import 'ui/status_trail.dart';
 import 'ui/studio_title_bar.dart';
 import 'ui/tasks_zone.dart';
+import 'ui/title_detail/move_dialog.dart';
+import 'ui/title_detail/version_controls.dart';
 import 'ui/title_card.dart';
 import 'ui/title_views.dart' show TitleList, TitleTree;
+import 'ui/versions/keep_versions_dialog.dart';
 import 'ui/to_sort/fix_dialog.dart' show Choice;
 import 'ui/to_sort/candidate_card.dart';
 import 'ui/to_sort/outside_file.dart';
@@ -112,6 +115,7 @@ const showcaseSectionIds = [
   'forms',
   'to_sort',
   'statistics',
+  'title_detail',
   'chrome',
 ];
 
@@ -1332,6 +1336,74 @@ class _UiShowcaseAppState extends State<UiShowcaseApp> {
           ),
         ],
       ),
+      _Section(
+        'title_detail',
+        'Title detail',
+        'The heading and actions of the version pane, the move and keep-only '
+            'dialogs.',
+        [
+          _Specimen(
+            'VersionHeading + VersionActionRow — adopted version',
+            width: 760,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: Space.s,
+              children: [
+                VersionHeading(label: 'take 1', onEdit: () {}, onOpen: () {}),
+                VersionActionRow(
+                  status: 'mixing',
+                  onDuplicate: () {},
+                  onStatus: (_) {},
+                  onBackup: () {},
+                  onTrash: () {},
+                  onKeepOnly: () {},
+                ),
+              ],
+            ),
+          ),
+          _Specimen(
+            'VersionHeading + VersionActionRow — version not adopted',
+            width: 760,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: Space.s,
+              children: [
+                VersionHeading(
+                  label: 'Slow Tide v4/Slow Tide v4.rpp',
+                  italic: true,
+                  notAdopted: true,
+                  onOpen: () {},
+                ),
+                VersionActionRow(
+                  status: null,
+                  onStatus: (_) {},
+                  onTrash: () {},
+                ),
+              ],
+            ),
+          ),
+          _Specimen(
+            'MoveTitleDialog — current position, new values',
+            width: 480,
+            child: MoveTitleDialog(
+              library: _libraryModel.withKnownValues(const [
+                KnownValue('Sample Artist', [KnownValue('Album 1')]),
+              ]),
+              titles: _viewTitles,
+              title: _nominal,
+              autofocus: false,
+            ),
+          ),
+          _Specimen(
+            'KeepVersionsDialog — one checked, the others to the trash',
+            width: 480,
+            child: KeepVersionsDialog(
+              _withFolders,
+              _withFolders.versions.first,
+            ),
+          ),
+        ],
+      ),
       _Section('chrome', 'Chrome', 'StudioTitleBar at a bounded width.', [
         _Specimen(
           'StudioTitleBar — location, back, search, actions',
@@ -1445,6 +1517,23 @@ final _nominal = _title(
     'nominal-1': 'recording',
     'nominal-3': 'writing',
   },
+);
+
+/// A title whose versions are folders, as in a layout library.
+final _withFolders = Title(
+  id: const NodeId('folders'),
+  libraryId: _library,
+  path: 'Sample Artist/Album 1/Slow Tide',
+  levels: const {'title': 'Slow Tide'},
+  versions: [
+    for (var v = 3; v >= 1; v--)
+      Version(
+        fileName: 'Slow Tide v$v/Slow Tide v$v.rpp',
+        folder: 'Slow Tide v$v',
+        modified: DateTime(2026, 11, v),
+        size: 1,
+      ),
+  ],
 );
 
 final _done = _title(

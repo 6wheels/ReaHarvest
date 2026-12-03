@@ -100,5 +100,6 @@ Future<void> openVersionInReaper(
 String failureMessage(AppLocalizations l10n, Object error) => switch (error) {
   ProjectEncodingException() => l10n.projectEncodingFailed,
   SharedVersionFolderException() => l10n.sharedVersionFolder,
+  TitleTargetExistsException() => l10n.titleTargetExists,
   _ => l10n.actionFailed('$error'),
 };

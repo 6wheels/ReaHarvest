@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:reaharvest/state/providers.dart';
 import 'package:reaharvest/state/window_behavior.dart';
 import 'package:reaharvest_library/reaharvest_library.dart';
@@ -6,8 +8,14 @@ import 'package:reaharvest_library/reaharvest_library.dart';
 class MemorySettings extends SettingsNotifier {
   final saved = <AppSettings>[];
 
+  /// Whether saving fails.
+  var failing = false;
+
   @override
-  Future<void> persist(AppSettings settings) async => saved.add(settings);
+  Future<void> persist(AppSettings settings) async {
+    if (failing) throw const FileSystemException('disk full');
+    saved.add(settings);
+  }
 }
 
 class FakeShell implements WindowShell {

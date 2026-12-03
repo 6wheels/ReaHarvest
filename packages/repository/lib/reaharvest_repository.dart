@@ -24,5 +24,6 @@ export 'src/plugin_names.dart';
 export 'src/project_file.dart';
 export 'src/scaffold.dart';
 export 'src/scanner.dart';
+export 'src/titles.dart';
 export 'src/undo.dart';
 export 'src/versions.dart';

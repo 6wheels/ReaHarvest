@@ -96,6 +96,14 @@ void main() {
     );
   });
 
+  test('a title position already taken has its own failure message', () {
+    final l10n = lookupAppLocalizations(const Locale('en'));
+    expect(
+      failureMessage(l10n, const TitleTargetExistsException('a/b/c')),
+      l10n.titleTargetExists,
+    );
+  });
+
   group('versionNameError', () {
     final l10n = lookupAppLocalizations(const Locale('en'));
     final title = Title(

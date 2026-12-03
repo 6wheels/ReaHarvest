@@ -137,8 +137,9 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  Future<void> openMenu(WidgetTester tester) async {
-    await tester.tap(find.byTooltip('More actions').last);
+  /// The pencil of the version pane heading, opening its rename dialog.
+  Future<void> openRename(WidgetTester tester) async {
+    await tester.tap(find.byTooltip('Rename…'));
     await tester.pumpAndSettle();
   }
 
@@ -206,7 +207,6 @@ void main() {
     }
 
     // Duplicate the selected version.
-    await openMenu(tester);
     await tapText(tester, 'Duplicate…');
     await tapText(tester, 'Copy of “Song - bridge”');
     await tester.enterText(field('Label'), 'solo');
@@ -223,8 +223,7 @@ void main() {
     expect(copy.id, isNot(metadataOf(bridgeFile)!.id));
 
     // Rename it (folder and project) and change its label.
-    await openMenu(tester);
-    await tapText(tester, 'Rename…');
+    await openRename(tester);
     const nameField = 'Name of the folder and project';
     await tester.enterText(field(nameField), 'Song - bridge');
     await tester.pumpAndSettle();
@@ -249,8 +248,7 @@ void main() {
     final bytes = file(solo).readAsBytesSync();
     final date = DateTime(2025, 5, 6);
     file(solo).setLastModifiedSync(date);
-    await openMenu(tester);
-    await tapText(tester, 'Rename…');
+    await openRename(tester);
     await tester.enterText(field('Label'), 'lead');
     await tester.pumpAndSettle();
     await tapText(tester, 'Rename');
@@ -266,7 +264,6 @@ void main() {
     reaperRunning = false;
 
     // Status, written into the title's .node.json.
-    await openMenu(tester);
     await tapText(tester, 'Change status');
     await tapText(tester, 'Mixing');
     await waitFor(
@@ -290,7 +287,6 @@ void main() {
     );
 
     // Move to the trash: the whole folder.
-    await openMenu(tester);
     await tapText(tester, 'Move to the trash');
     expect(find.text('Move “Song - guitar solo” to the trash?'), findsOne);
     await tapText(tester, 'Move to the trash');
@@ -303,10 +299,10 @@ void main() {
     );
     expect(Directory(p.join(song, 'Song - guitar solo')).existsSync(), isFalse);
 
-    // Keep only the selected version: the other one to the trash.
+    // Keep only the selected version, checked in the dialog: the other one
+    // to the trash.
     final versions = ['v1/v1.rpp', bridgeFile];
-    await openMenu(tester);
-    await tapText(tester, 'Keep only this version…');
+    await tapText(tester, 'Keep only these versions…');
     expect(
       find.text(
         'The other version of this title is moved to its trash, with its '
@@ -338,6 +334,39 @@ void main() {
     );
     expect(Directory(p.join(song, '.trash')).listSync(), isEmpty);
     expect(versions.where((v) => file(v).existsSync()), hasLength(1));
+
+    // Move the title to another position: the missing level folders are
+    // created, the whole title folder follows.
+    await tapText(tester, 'Move…');
+    expect(find.text('Move the title'), findsOne);
+    await tester.enterText(field('Artist'), 'Other');
+    await tester.enterText(field('Album'), 'Single');
+    await tester.pumpAndSettle();
+    expect(find.text('This level will be created'), findsNWidgets(2));
+    await tapText(tester, 'Move');
+    final moved = p.join(root.path, 'Band', 'Other', 'Single', 'Song');
+    await waitFor(
+      tester,
+      () => File(p.join(moved, '.node.json')).existsSync(),
+      reason: 'title moved',
+    );
+    expect(Directory(song).existsSync(), isFalse);
+    expect(
+      File(p.join(moved, 'v1', 'v1.rpp')).existsSync() ||
+          File(p.join(moved, 'Song - bridge', 'Song - bridge.RPP'))
+              .existsSync(),
+      isTrue,
+    );
+    // The title shows at its new position.
+    await waitFor(
+      tester,
+      () => find
+          .textContaining('OTHER', findRichText: true)
+          .evaluate()
+          .isNotEmpty,
+      reason: 'title shown at its new position',
+    );
+    expect(find.text('Title moved'), findsOne);
   });
 
   testWidgets('tags a title, shared through its node file (#132)', (
@@ -380,7 +409,21 @@ void main() {
     );
     expect(stored(), ['standard C']);
 
-    // The same tag with another case is not added twice.
+    // The same tag with another case is not added twice. The header
+    // rebuilds with the new tag and may close the field: it is opened again
+    // when it is gone.
+    final tagField = find.widgetWithText(TextField, 'Add a tag');
+    await waitFor(
+      tester,
+      () =>
+          tagField.evaluate().isNotEmpty ||
+          find.byTooltip('Add a tag').evaluate().isNotEmpty,
+      reason: 'tag field or its button',
+    );
+    if (tagField.evaluate().isEmpty) {
+      await tester.tap(find.byTooltip('Add a tag'));
+      await tester.pumpAndSettle();
+    }
     await tester.enterText(
       find.widgetWithText(TextField, 'Add a tag'),
       'STANDARD c',
