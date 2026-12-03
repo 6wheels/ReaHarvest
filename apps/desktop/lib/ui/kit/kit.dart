@@ -26,6 +26,7 @@ export 'meter.dart';
 export 'open_detail_action.dart';
 export 'pill.dart';
 export 'pressable_surface.dart';
+export 'reaharvest_logo.dart';
 export 'reaper_icon.dart';
 export 'section_label.dart';
 export 'surface.dart';

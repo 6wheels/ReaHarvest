@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../l10n/app_localizations.dart';
 import '../state/providers.dart';
 import '../theme/app_theme.dart';
+import 'kit/kit.dart';
 import 'library_form.dart';
 import 'organize_wizard.dart';
 import 'over_library.dart';
@@ -146,58 +147,71 @@ class _FirstRunWizardState extends ConsumerState<FirstRunWizard> {
                 padding: const EdgeInsets.all(Space.xl),
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: _maxWidth),
-                  child: AnimatedSwitcher(
-                    duration: Motion.medium,
-                    switchInCurve: Motion.curve,
-                    transitionBuilder: (child, animation) => FadeTransition(
-                      opacity: animation,
-                      child: SlideTransition(
-                        position: Tween(
-                          begin: _slideFrom,
-                          end: Offset.zero,
-                        ).animate(animation),
-                        child: child,
-                      ),
-                    ),
-                    child: _organizing && _step == 1
-                        ? OrganizeWizard(
-                            key: const ValueKey('organize'),
-                            onCancel: () => setState(() => _organizing = false),
-                            onDone: (_) => setState(() {
-                              _organizing = false;
-                              _organized = true;
-                              _step = 2;
-                            }),
-                          )
-                        : Column(
-                            key: ValueKey(_step),
-                            mainAxisSize: MainAxisSize.min,
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              Text(
-                                l10n.stepOf(_step + 1, _steps).toUpperCase(),
-                                style: text.labelSmall?.copyWith(
-                                  color: c.muted,
-                                  letterSpacing: Tracking.wide,
-                                ),
-                              ),
-                              const SizedBox(height: Space.s),
-                              Text(title, style: text.headlineSmall),
-                              const SizedBox(height: Space.s),
-                              Text(
-                                hint,
-                                style: text.bodyLarge?.copyWith(color: c.muted),
-                              ),
-                              const SizedBox(height: Space.l),
-                              body,
-                              const SizedBox(height: Space.l),
-                              Row(
-                                mainAxisAlignment: MainAxisAlignment.end,
-                                spacing: Space.s,
-                                children: actions,
-                              ),
-                            ],
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const ReaHarvestLogo(),
+                      const SizedBox(height: Space.l),
+                      AnimatedSwitcher(
+                        duration: Motion.medium,
+                        switchInCurve: Motion.curve,
+                        transitionBuilder: (child, animation) => FadeTransition(
+                          opacity: animation,
+                          child: SlideTransition(
+                            position: Tween(
+                              begin: _slideFrom,
+                              end: Offset.zero,
+                            ).animate(animation),
+                            child: child,
                           ),
+                        ),
+                        child: _organizing && _step == 1
+                            ? OrganizeWizard(
+                                key: const ValueKey('organize'),
+                                onCancel: () =>
+                                    setState(() => _organizing = false),
+                                onDone: (_) => setState(() {
+                                  _organizing = false;
+                                  _organized = true;
+                                  _step = 2;
+                                }),
+                              )
+                            : Column(
+                                key: ValueKey(_step),
+                                mainAxisSize: MainAxisSize.min,
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  Text(
+                                    l10n
+                                        .stepOf(_step + 1, _steps)
+                                        .toUpperCase(),
+                                    style: text.labelSmall?.copyWith(
+                                      color: c.muted,
+                                      letterSpacing: Tracking.wide,
+                                    ),
+                                  ),
+                                  const SizedBox(height: Space.s),
+                                  Text(title, style: text.headlineSmall),
+                                  const SizedBox(height: Space.s),
+                                  Text(
+                                    hint,
+                                    style: text.bodyLarge?.copyWith(
+                                      color: c.muted,
+                                    ),
+                                  ),
+                                  const SizedBox(height: Space.l),
+                                  body,
+                                  const SizedBox(height: Space.l),
+                                  Row(
+                                    mainAxisAlignment: MainAxisAlignment.end,
+                                    spacing: Space.s,
+                                    children: actions,
+                                  ),
+                                ],
+                              ),
+                      ),
+                    ],
                   ),
                 ),
               ),
