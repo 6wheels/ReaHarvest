@@ -35,10 +35,12 @@ class FilterBar extends ConsumerWidget {
         .length;
     void set(TitleFilter f) => notifier.setFilter(f);
 
-    final chips = <Widget>[
+    final hasViews = ref.watch(
+      navigationProvider.select((n) => n.savedViews.isNotEmpty),
+    );
+    final filters = <Widget>[
       for (final (:level, :values) in options.levels)
-        if (values.length > 1 ||
-            (filter.levels[level.key]?.isNotEmpty ?? false))
+        if (_offered(values.length, filter.levels[level.key]))
           _MultiChoiceChip<String>(
             label: layoutLevelLabel(l10n, level),
             options: values,
@@ -46,7 +48,7 @@ class FilterBar extends ConsumerWidget {
             labelOf: (v) => levelValueLabel(l10n, v),
             onChanged: (s) => set(filter.withLevel(level.key, s)),
           ),
-      if (options.libraries.length > 1 || filter.libraries.isNotEmpty)
+      if (_offered(options.libraries.length, filter.libraries))
         _MultiChoiceChip(
           label: l10n.filterLibrary,
           options: [for (final l in options.libraries) l.id],
@@ -58,7 +60,7 @@ class FilterBar extends ConsumerWidget {
               id,
           onChanged: (s) => set(filter.copyWith(libraries: s)),
         ),
-      if (options.modes.length > 1 || filter.modes.isNotEmpty)
+      if (_offered(options.modes.length, filter.modes))
         _MultiChoiceChip(
           label: l10n.filterMode,
           options: options.modes,
@@ -66,7 +68,7 @@ class FilterBar extends ConsumerWidget {
           labelOf: (m) => modeLabel(l10n, m),
           onChanged: (s) => set(filter.copyWith(modes: s)),
         ),
-      if (options.statuses.isNotEmpty || filter.statuses.isNotEmpty)
+      if (_offered(options.statuses.length, filter.statuses))
         _MultiChoiceChip(
           label: l10n.filterStatus,
           options: options.statuses,
@@ -74,13 +76,22 @@ class FilterBar extends ConsumerWidget {
           labelOf: (s) => statusLabel(l10n, s),
           onChanged: (s) => set(filter.copyWith(statuses: s)),
         ),
-      if (options.owners.length > 1 || filter.owners.isNotEmpty)
+      if (_offered(options.owners.length, filter.owners))
         _MultiChoiceChip(
           label: l10n.filterOwner,
           options: options.owners,
           selected: filter.owners,
           labelOf: (o) => owners[o] ?? l10n.unknownOwner,
           onChanged: (s) => set(filter.copyWith(owners: s)),
+        ),
+      if (_offered(options.tags.length, filter.tags))
+        _MultiChoiceChip(
+          label: l10n.filterTags,
+          options: options.tags,
+          selected: filter.tags,
+          labelOf: (t) => t,
+          same: (a, b) => a.toLowerCase() == b.toLowerCase(),
+          onChanged: (s) => set(filter.copyWith(tags: s)),
         ),
       if (options.missingPlugins || filter.missingPlugins)
         Pill(
@@ -90,7 +101,25 @@ class FilterBar extends ConsumerWidget {
           onPressed: () =>
               set(filter.copyWith(missingPlugins: !filter.missingPlugins)),
         ),
-      const _SavedViewsChip(),
+      if (options.missingMedia || filter.missingMedia)
+        Pill(
+          l10n.filterMissingMedia,
+          icon: Icons.music_off_outlined,
+          active: filter.missingMedia,
+          onPressed: () =>
+              set(filter.copyWith(missingMedia: !filter.missingMedia)),
+        ),
+      if (options.noVersion || filter.noVersion)
+        Pill(
+          l10n.filterNoVersion,
+          icon: Icons.layers_clear_outlined,
+          active: filter.noVersion,
+          onPressed: () => set(filter.copyWith(noVersion: !filter.noVersion)),
+        ),
+    ];
+    final chips = <Widget>[
+      ...filters,
+      if (filters.isNotEmpty || hasViews) const _SavedViewsChip(),
       if (!filter.isEmpty)
         Pill(
           l10n.clearFilters,
@@ -149,6 +178,11 @@ class FilterBar extends ConsumerWidget {
     );
   }
 }
+
+/// Whether a value filter is offered: at least two values, or one of its
+/// values is selected.
+bool _offered(int values, Set<Object?>? selected) =>
+    values > 1 || (selected?.isNotEmpty ?? false);
 
 /// Display mode selector: a row of square switches in one frame, as high
 /// as the filter switches; the selected one is lit.
@@ -216,6 +250,7 @@ class _MultiChoiceChip<T> extends StatefulWidget {
     required this.selected,
     required this.labelOf,
     required this.onChanged,
+    this.same = _equal,
   });
 
   final String label;
@@ -223,6 +258,11 @@ class _MultiChoiceChip<T> extends StatefulWidget {
   final Set<T> selected;
   final String Function(T) labelOf;
   final ValueChanged<Set<T>> onChanged;
+
+  /// Whether two values are the same one (e.g. ignoring case).
+  final bool Function(T, T) same;
+
+  static bool _equal(Object? a, Object? b) => a == b;
 
   @override
   State<_MultiChoiceChip<T>> createState() => _MultiChoiceChipState<T>();
@@ -242,10 +282,20 @@ class _MultiChoiceChipState<T> extends State<_MultiChoiceChip<T>> {
 
   @override
   Widget build(BuildContext context) {
-    final _MultiChoiceChip(:label, :options, :selected, :labelOf, :onChanged) =
-        widget;
+    final _MultiChoiceChip(
+      :label,
+      :options,
+      :selected,
+      :labelOf,
+      :onChanged,
+      :same,
+    ) = widget;
+    bool isChecked(T v) => selected.any((s) => same(s, v));
     // Selected values no longer offered stay listed, to be cleared.
-    final values = [...options, ...selected.where((s) => !options.contains(s))];
+    final values = [
+      ...options,
+      ...selected.where((s) => !options.any((o) => same(o, s))),
+    ];
     final text = switch (selected.length) {
       0 => label,
       1 => '$label$labelSeparator${labelOf(selected.single)}',
@@ -268,10 +318,13 @@ class _MultiChoiceChipState<T> extends State<_MultiChoiceChip<T>> {
             child: MenuItemButton(
               focusNode: i == 0 ? _first : null,
               closeOnActivate: false,
-              leadingIcon: ChoiceLight(checked: selected.contains(v)),
+              leadingIcon: ChoiceLight(checked: isChecked(v)),
               onPressed: () => onChanged(
-                selected.contains(v)
-                    ? ({...selected}..remove(v))
+                isChecked(v)
+                    ? {
+                        for (final s in selected)
+                          if (!same(s, v)) s,
+                      }
                     : {...selected, v},
               ),
               child: Text(labelOf(v)),

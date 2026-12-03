@@ -117,6 +117,26 @@ final titlesMissingPluginsProvider = Provider<Set<NodeId>>((ref) {
   };
 });
 
+/// Titles having a version whose project has missing media, as the scan
+/// reported them.
+final titlesMissingMediaProvider = Provider<Set<NodeId>>((ref) {
+  final reported = {
+    for (final i in ref.watch(issuesProvider))
+      if (i.kind == ReportKind.missingMedia) (i.library, i.item.path),
+  };
+  if (reported.isEmpty) return const {};
+  return {
+    for (final t in ref.watch(titlesProvider))
+      if (t.versions.any(
+        (v) => reported.contains((
+          t.libraryId,
+          t.path.isEmpty ? v.fileName : '${t.path}/${v.fileName}',
+        )),
+      ))
+        t.id,
+  };
+});
+
 /// Display names of the version owners: the members declared in the
 /// indexed libraries (SPEC §6.5), and the local member.
 final ownerNamesProvider = Provider<Map<MemberId, String>>((ref) {
@@ -148,7 +168,10 @@ typedef FilterOptions = ({
   List<LibraryMode> modes,
   List<String> statuses,
   List<MemberId> owners,
+  List<String> tags,
   bool missingPlugins,
+  bool missingMedia,
+  bool noVersion,
   bool toAdopt,
 });
 
@@ -191,7 +214,10 @@ final filterOptionsProvider = Provider<FilterOptions>((ref) {
       for (final t in titles)
         for (final v in t.versions) ?v.metadata?.owner,
     }.toList()..sort()),
+    tags: knownTags(titles),
     missingPlugins: ref.watch(titlesMissingPluginsProvider).isNotEmpty,
+    missingMedia: ref.watch(titlesMissingMediaProvider).isNotEmpty,
+    noVersion: titles.any(hasNoVersion),
     toAdopt: ref.watch(toAdoptProvider).isNotEmpty,
   );
 });
@@ -199,12 +225,16 @@ final filterOptionsProvider = Provider<FilterOptions>((ref) {
 int _compareText(String a, String b) =>
     a.toLowerCase().compareTo(b.toLowerCase());
 
+/// Whether every version of [t] is in the trash.
+bool hasNoVersion(Title t) => t.versions.isEmpty && t.trashedVersions > 0;
+
 /// Whether [t] passes [filter].
 bool matchesFilter(
   TitleFilter filter,
   Title t, {
   required Library? library,
   required bool missingPlugins,
+  required bool missingMedia,
   required bool toAdopt,
 }) =>
     filter.levels.entries.every(
@@ -215,7 +245,13 @@ bool matchesFilter(
     (filter.statuses.isEmpty || filter.statuses.contains(t.status)) &&
     (filter.owners.isEmpty ||
         t.versions.any((v) => filter.owners.contains(v.metadata?.owner))) &&
+    (filter.tags.isEmpty ||
+        t.tags.any(
+          (tag) => filter.tags.any((f) => f.toLowerCase() == tag.toLowerCase()),
+        )) &&
     (!filter.missingPlugins || missingPlugins) &&
+    (!filter.missingMedia || missingMedia) &&
+    (!filter.noVersion || hasNoVersion(t)) &&
     (!filter.toAdopt || toAdopt);
 
 final _titleSearchProvider = Provider<TitleSearch>((ref) {
@@ -231,6 +267,7 @@ final visibleTitlesProvider = Provider<List<Title>>((ref) {
   final navigation = ref.watch(navigationProvider);
   final libraries = ref.watch(indexedLibrariesProvider);
   final missing = ref.watch(titlesMissingPluginsProvider);
+  final missingMedia = ref.watch(titlesMissingMediaProvider);
   final toAdopt = {for (final (t, _) in ref.watch(toAdoptProvider)) t.id};
   return [
     for (final t in ref.watch(_titleSearchProvider).search(navigation.query))
@@ -239,6 +276,7 @@ final visibleTitlesProvider = Provider<List<Title>>((ref) {
         t,
         library: libraries[t.libraryId],
         missingPlugins: missing.contains(t.id),
+        missingMedia: missingMedia.contains(t.id),
         toAdopt: toAdopt.contains(t.id),
       ))
         t,

@@ -1323,6 +1323,111 @@ void main() {
     expect(find.text('MISSING PLUGINS'), findsNothing);
   });
 
+  testWidgets('offers only the filters with two values or more', (
+    tester,
+  ) async {
+    final one = demoTitles().first;
+    await pumpApp(tester, titles: [one]);
+    // Nothing to filter on, nothing to save a view of.
+    expect(find.text('VIEWS'), findsNothing);
+    expect(find.textContaining('STATUS'), findsNothing);
+    expect(find.text('MISSING MEDIA'), findsNothing);
+    expect(find.text('NO VERSION'), findsNothing);
+  });
+
+  testWidgets('a saved view keeps the views chip without filters', (
+    tester,
+  ) async {
+    final one = demoTitles().first;
+    await pumpApp(
+      tester,
+      titles: [one],
+      navigation: const NavigationSettings(
+        savedViews: [SavedView(name: 'Mine')],
+      ),
+    );
+    expect(find.text('VIEWS'), findsOneWidget);
+  });
+
+  testWidgets('filters by tags, missing media and no version', (tester) async {
+    final titles = demoTitles();
+    Title tagged(Title t, List<String> tags, {int trashed = 0}) => Title(
+      id: t.id,
+      libraryId: t.libraryId,
+      path: t.path,
+      levels: t.levels,
+      tags: tags,
+      versions: trashed > 0 ? const [] : t.versions,
+      versionStatuses: t.versionStatuses,
+      trashedVersions: trashed,
+    );
+    final shown = [
+      tagged(titles[0], ['Rock']),
+      tagged(titles[1], ['rock', 'Live']),
+      tagged(titles[2], const [], trashed: 2),
+    ];
+    await pumpApp(
+      tester,
+      titles: shown,
+      issues: [
+        (
+          library: shown[0].libraryId,
+          kind: ReportKind.missingMedia,
+          item: ReportItem(
+            '${shown[0].path}/${shown[0].versions.first.fileName}',
+          ),
+        ),
+      ],
+    );
+    TitleFilter filter() => settings.saved.last.navigation.filter;
+
+    await tester.tap(find.text('TAGS'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(MenuItemButton, 'Live'));
+    await tester.pumpAndSettle();
+    await tester.tapAt(const Offset(1200, 790));
+    await tester.pumpAndSettle();
+    expect(filter().tags, {'Live'});
+    expect(find.byType(TitleCard), findsOneWidget);
+    await tester.tap(find.text('CLEAR FILTERS'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('MISSING MEDIA'));
+    await tester.pumpAndSettle();
+    expect(filter().missingMedia, isTrue);
+    expect(find.byType(TitleCard), findsOneWidget);
+    await tester.tap(find.text('MISSING MEDIA'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('NO VERSION'));
+    await tester.pumpAndSettle();
+    expect(filter().noVersion, isTrue);
+    expect(find.byType(TitleCard), findsOneWidget);
+  });
+
+  testWidgets('a saved tag is checked whatever its case', (tester) async {
+    final t = demoTitles().first;
+    await pumpApp(
+      tester,
+      titles: [
+        Title(
+          id: t.id,
+          libraryId: t.libraryId,
+          path: t.path,
+          levels: t.levels,
+          tags: const ['rock'],
+          versions: t.versions,
+        ),
+      ],
+      navigation: const NavigationSettings(filter: TitleFilter(tags: {'Rock'})),
+    );
+    await tester.tap(find.text('TAGS // ROCK'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(MenuItemButton, 'rock'));
+    await tester.pumpAndSettle();
+    expect(settings.saved.last.navigation.filter.tags, isEmpty);
+  });
+
   testWidgets('list view sorts by every column and opens the overview', (
     tester,
   ) async {
