@@ -280,6 +280,7 @@ final class AppSettings {
     this.navigation = const NavigationSettings(),
     this.showInTray = false,
     this.showTags = true,
+    this.openAfterDuplicate = false,
     this.onProjectOpen = ProjectOpenAction.nothing,
     this.clientId,
   }) : libraries = List.unmodifiable(libraries);
@@ -321,6 +322,10 @@ final class AppSettings {
   /// and in the tree (SPEC §5.9).
   final bool showTags;
 
+  /// Whether the version created by a duplicate opens in REAPER right
+  /// after (SPEC §5.4); the last choice of the new version dialog.
+  final bool openAfterDuplicate;
+
   /// Window behavior when a project opens in REAPER.
   final ProjectOpenAction onProjectOpen;
 
@@ -343,6 +348,7 @@ final class AppSettings {
     NavigationSettings? navigation,
     bool? showInTray,
     bool? showTags,
+    bool? openAfterDuplicate,
     ProjectOpenAction? onProjectOpen,
     String? clientId,
   }) => AppSettings(
@@ -358,6 +364,7 @@ final class AppSettings {
     navigation: navigation ?? this.navigation,
     showInTray: showInTray ?? this.showInTray,
     showTags: showTags ?? this.showTags,
+    openAfterDuplicate: openAfterDuplicate ?? this.openAfterDuplicate,
     onProjectOpen: onProjectOpen ?? this.onProjectOpen,
     clientId: clientId ?? this.clientId,
   );
@@ -430,6 +437,7 @@ final class AppSettings {
     'navigation': navigation.toJson(),
     'showInTray': showInTray,
     'showTags': showTags,
+    'openAfterDuplicate': openAfterDuplicate,
     'onProjectOpen': onProjectOpen.name,
     'clientId': ?clientId,
   };
@@ -464,6 +472,7 @@ final class AppSettings {
       ),
       showInTray: json['showInTray'] as bool? ?? false,
       showTags: json['showTags'] as bool? ?? true,
+      openAfterDuplicate: json['openAfterDuplicate'] as bool? ?? false,
       onProjectOpen:
           ProjectOpenAction.values.asNameMap()[json['onProjectOpen']] ??
           ProjectOpenAction.nothing,

@@ -8,6 +8,7 @@ import '../../state/version_actions.dart';
 import '../formats.dart';
 import '../kit/kit.dart';
 import '../project_actions.dart';
+import 'keep_versions_dialog.dart';
 
 /// Asks to confirm [action]; [danger] marks an action that moves or deletes
 /// several things at once.
@@ -116,9 +117,10 @@ Future<void> deleteVersionFromUi(
   }
 }
 
-/// Moves every other version of [title] than [version] to the trash, after
-/// one confirmation and the REAPER warning (SPEC §5.4).
-Future<void> keepOnlyVersionFromUi(
+/// Asks which versions of [title] to keep, [version] checked, then moves
+/// every other one to the trash, after the REAPER warning (SPEC §5.4). The
+/// dialog is the confirmation.
+Future<void> keepOnlyVersionsFromUi(
   BuildContext context,
   WidgetRef ref,
   Title title,
@@ -126,18 +128,12 @@ Future<void> keepOnlyVersionFromUi(
 ) async {
   final l10n = AppLocalizations.of(context);
   final tasks = ref.read(tasksProvider.notifier);
-  final confirmed = await confirm(
-    context,
-    title: l10n.keepOnlyVersionTitle(versionName(version)),
-    content: l10n.keepOnlyVersionHint(versionFolderCount(title) - 1),
-    action: l10n.keepOnlyVersionAction,
-    danger: true,
-  );
-  if (confirmed != true || !context.mounted) return;
+  final keep = await askVersionsToKeep(context, title, version);
+  if (keep == null || !context.mounted) return;
   final done = await runProjectChange(
     context,
     ref,
-    () => ref.read(versionActionsProvider).keepOnly(title, version),
+    () => ref.read(versionActionsProvider).keepOnly(title, keep),
   );
   if (done) {
     tasks.notify(l10n.onlyVersionKept);

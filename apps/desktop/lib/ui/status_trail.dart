@@ -13,8 +13,9 @@ const _barSmall = 4.0;
 /// Progress of a title through the statuses (SPEC §5.9), as a row of
 /// lights: one segment per status, passed ones green, the current one
 /// amber and glowing, the next ones off.
-/// Only the current status shows its label, free to run under the
-/// neighbouring segments; hovering reveals every label under its segment.
+/// Only the current status shows its label, centered on its segment and free
+/// to run under the neighbouring ones; hovering reveals every label centered
+/// under its segment.
 /// The last status ("done") reached shows the whole trail green.
 class StatusTrail extends StatefulWidget {
   const StatusTrail(
@@ -123,9 +124,8 @@ class _StatusTrailState extends State<StatusTrail> {
             builder: (context, constraints) {
               final width = constraints.maxWidth;
               final segment = (width - gap * (steps.length - 1)) / steps.length;
-              // The extent of the current label: it starts where its segment
-              // starts, like the revealed one, and is pushed back at the end
-              // of the trail.
+              // The extent of the current label: centered on its segment, like
+              // the revealed ones, and pushed back at the ends of the trail.
               var left = 0.0;
               var labelWidth = 0.0;
               if (current >= 0) {
@@ -141,10 +141,8 @@ class _StatusTrailState extends State<StatusTrail> {
                 labelWidth = text.width;
                 text.dispose();
                 final max = width - labelWidth;
-                left = (current * (segment + gap)).clamp(
-                  0.0,
-                  max < 0 ? 0.0 : max,
-                );
+                left = (current * (segment + gap) + (segment - labelWidth) / 2)
+                    .clamp(0.0, max < 0 ? 0.0 : max);
               }
 
               // Whether the label of segment [i] stays clear of the current
@@ -172,6 +170,7 @@ class _StatusTrailState extends State<StatusTrail> {
                             Text(
                               labelOf(step),
                               maxLines: 1,
+                              textAlign: TextAlign.center,
                               overflow: TextOverflow.ellipsis,
                               style: styleOf(i),
                             ),

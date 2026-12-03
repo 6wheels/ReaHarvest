@@ -192,6 +192,10 @@ class FakeLibraryCatalog extends LibraryCatalog {
 }
 
 /// Version actions recording calls, without file system access.
+/// File name returned by [FakeVersionActions.addVersion]; the name given when
+/// null.
+String? createdFile;
+
 class FakeVersionActions extends VersionActions {
   FakeVersionActions(super.ref);
 
@@ -206,6 +210,13 @@ class FakeVersionActions extends VersionActions {
   final keptOnly = <String>[];
   final purged = <List<String>>[];
   final restored = <String>[];
+  final moved = <(String, String)>[];
+
+  @override
+  Future<void> moveTo(Title title, String target) async {
+    await pending?.future;
+    moved.add((title.path, target));
+  }
 
   @override
   Future<void> restore(Title title, Version version, Backup backup) async =>
@@ -221,7 +232,7 @@ class FakeVersionActions extends VersionActions {
   }) async {
     await pending?.future;
     created.add((name, label, source?.fileName));
-    return '$name/$name.RPP';
+    return createdFile ?? '$name/$name.RPP';
   }
 
   @override
@@ -253,8 +264,8 @@ class FakeVersionActions extends VersionActions {
       trashed.add(version.fileName);
 
   @override
-  Future<void> keepOnly(Title title, Version version) async =>
-      keptOnly.add(version.fileName);
+  Future<void> keepOnly(Title title, List<Version> keep) async =>
+      keptOnly.addAll(keep.map((v) => v.fileName));
 
   @override
   Future<void> purge(Title title, List<String> paths) async =>
@@ -1806,12 +1817,13 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    // Left to the To sort page: the detail does not count them.
     expect(
       find.descendant(
         of: find.byType(TitleDetailPage),
         matching: find.text('1 version not adopted'),
       ),
-      findsOneWidget,
+      findsNothing,
     );
 
     // The label is required.
@@ -2081,9 +2093,7 @@ void main() {
   testWidgets('refuses the name of another version', (tester) async {
     await pumpApp(tester, titles: demoTitles());
     await openMidnightFerry(tester);
-    await tester.tap(find.byTooltip('More actions').last);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Rename…'));
+    await tester.tap(find.byTooltip('Rename…'));
     await tester.pumpAndSettle();
     await tester.enterText(
       find.widgetWithText(TextField, 'Name of the folder and project'),
@@ -2125,8 +2135,6 @@ void main() {
     final reaperOpen = ValueNotifier(true);
     await pumpApp(tester, titles: demoTitles(), reaperOpen: reaperOpen);
     await openMidnightFerry(tester);
-    await tester.tap(find.byTooltip('More actions').last);
-    await tester.pumpAndSettle();
     await tester.tap(find.text('Change status'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Mixing').last);
@@ -2135,8 +2143,6 @@ void main() {
       ('Midnight Ferry v1/Midnight Ferry v1.rpp', 'mixing'),
     ]);
 
-    await tester.tap(find.byTooltip('More actions').last);
-    await tester.pumpAndSettle();
     await tester.tap(find.text('Move to the trash'));
     await tester.pumpAndSettle();
     expect(find.text('Move “Midnight Ferry v1” to the trash?'), findsOne);
@@ -2235,11 +2241,9 @@ void main() {
   testWidgets('keeps only one version after one confirmation', (tester) async {
     await pumpApp(tester, titles: demoTitles());
     await openMidnightFerry(tester);
-    await tester.tap(find.byTooltip('More actions').last);
+    await tester.tap(find.text('Keep only these versions…'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Keep only this version…'));
-    await tester.pumpAndSettle();
-    expect(find.text('Keep only “Midnight Ferry v1”?'), findsOne);
+    expect(find.text('Keep only these versions?'), findsOne);
     expect(
       find.text(
         'The 4 other versions of this title are moved to its trash, with '
@@ -2266,10 +2270,223 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('More actions').last);
-    await tester.pumpAndSettle();
     expect(find.text('Move to the trash'), findsOne);
-    expect(find.text('Keep only this version…'), findsNothing);
+    expect(find.text('Keep only these versions…'), findsNothing);
+  });
+
+  testWidgets('keeps only the versions checked', (tester) async {
+    await pumpApp(tester, titles: demoTitles());
+    await openMidnightFerry(tester);
+    await tester.tap(find.text('Keep only these versions…'));
+    await tester.pumpAndSettle();
+    Finder action() =>
+        find.widgetWithText(FilledButton, 'Move the others to the trash');
+    // The last version checked stays checked.
+    await tester.tap(find.text('Midnight Ferry v1'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<FilledButton>(action()).onPressed, isNotNull);
+    // Every version checked: nothing to move.
+    for (final n in [2, 3, 4, 5]) {
+      await tester.tap(find.text('Midnight Ferry v$n'));
+      await tester.pumpAndSettle();
+    }
+    expect(tester.widget<FilledButton>(action()).onPressed, isNull);
+    await tester.tap(find.text('Midnight Ferry v3'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text(
+        'The other version of this title is moved to its trash, with its '
+        'folder.',
+      ),
+      findsOne,
+    );
+    await tester.tap(action());
+    await tester.pumpAndSettle();
+    expect(versions.keptOnly, hasLength(4));
+    expect(
+      versions.keptOnly,
+      isNot(contains('Midnight Ferry v3/Midnight Ferry v3.rpp')),
+    );
+
+    await tester.tap(find.text('Keep only these versions…'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(versions.keptOnly, hasLength(4));
+  });
+
+  testWidgets('moves a title to another position of its library', (
+    tester,
+  ) async {
+    final reaperOpen = ValueNotifier(false);
+    await pumpApp(tester, titles: demoTitles(), reaperOpen: reaperOpen);
+    await openMidnightFerry(tester);
+    final path = demoTitles()
+        .firstWhere((t) => titleName(t) == 'Midnight Ferry')
+        .path;
+    await tester.tap(find.text('Move…'));
+    await tester.pumpAndSettle();
+    expect(find.text('Move the title'), findsOne);
+    // Filled with the current position: nothing to move yet.
+    Finder action() => find.widgetWithText(FilledButton, 'Move');
+    expect(tester.widget<FilledButton>(action()).onPressed, isNull);
+    expect(find.text('This level will be created'), findsNothing);
+    // The name of the title is not asked: moving is not renaming.
+    expect(find.widgetWithText(TextField, 'Midnight Ferry'), findsNothing);
+    expect(find.byType(LevelField), findsNWidgets(2));
+
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Sample Artist'),
+      'New Artist',
+    );
+    await tester.pumpAndSettle();
+    // Nothing is known under the new artist: the levels below are new too.
+    expect(find.text('This level will be created'), findsNWidgets(2));
+    await tester.tap(action());
+    await tester.pumpAndSettle();
+    expect(versions.moved, [
+      (path, path.replaceFirst('Sample Artist', 'New Artist')),
+    ]);
+    expect(find.text('Title moved'), findsOne);
+  });
+
+  testWidgets('moves a title with an unassigned level, or cancels', (
+    tester,
+  ) async {
+    final titles = demoTitles();
+    final ferry = titles.firstWhere((t) => titleName(t) == 'Midnight Ferry');
+    await pumpApp(
+      tester,
+      titles: [
+        for (final t in titles)
+          if (t == ferry)
+            Title(
+              id: t.id,
+              libraryId: t.libraryId,
+              path: 'Sample Artist/_UNASSIGNED/Midnight Ferry',
+              levels: t.levels,
+              versions: t.versions,
+              versionStatuses: t.versionStatuses,
+            )
+          else
+            t,
+      ],
+    );
+    await openMidnightFerry(tester);
+    await tester.tap(find.text('Move…'));
+    await tester.pumpAndSettle();
+    // The unassigned folder is an empty level.
+    expect(find.widgetWithText(TextField, '_UNASSIGNED'), findsNothing);
+    // The position unchanged, whatever the case of the folder: no move.
+    expect(
+      tester
+          .widget<FilledButton>(find.widgetWithText(FilledButton, 'Move'))
+          .onPressed,
+      isNull,
+    );
+    await tester.enterText(find.widgetWithText(TextField, 'Album'), 'Single');
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Move'));
+    await tester.pumpAndSettle();
+    expect(versions.moved, [
+      (
+        'Sample Artist/_UNASSIGNED/Midnight Ferry',
+        'Sample Artist/Single/Midnight Ferry',
+      ),
+    ]);
+
+    await tester.tap(find.text('Move…'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(find.text('Move the title'), findsNothing);
+    expect(versions.moved, hasLength(1));
+  });
+
+  testWidgets('does not offer to move a title of a one-level layout', (
+    tester,
+  ) async {
+    await pumpApp(
+      tester,
+      titles: demoTitles(),
+      indexed: {
+        demoLibrary.id: Library(
+          id: demoLibrary.id,
+          mode: LibraryMode.local,
+          layout: Layout(const [LayoutLevel('title')]),
+        ),
+      },
+    );
+    await openMidnightFerry(tester);
+    expect(find.text('Move…'), findsNothing);
+  });
+
+  testWidgets('does not offer to move a title of a free tree', (tester) async {
+    await pumpApp(
+      tester,
+      titles: demoTitles(),
+      indexed: {
+        demoLibrary.id: Library(
+          id: demoLibrary.id,
+          mode: LibraryMode.local,
+          layout: null,
+        ),
+      },
+    );
+    await openMidnightFerry(tester);
+    expect(find.text('Move…'), findsNothing);
+  });
+
+  testWidgets('a duplicate opens in REAPER afterwards when asked', (
+    tester,
+  ) async {
+    await pumpApp(tester, titles: demoTitles());
+    await openMidnightFerry(tester);
+    createdFile = 'Midnight Ferry v2/Midnight Ferry v2.rpp';
+    addTearDown(() => createdFile = null);
+    await tester.tap(find.text('Duplicate…'));
+    await tester.pumpAndSettle();
+    expect(find.text('Duplicate the version'), findsOne);
+    // Off by default; the choice is saved with the duplicate.
+    expect(find.text('Open in REAPER afterwards'), findsOne);
+    await tester.tap(find.text('Open in REAPER afterwards'));
+    await tester.enterText(find.widgetWithText(TextField, 'Label'), 'bridge');
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Duplicate'));
+    await tester.pumpAndSettle();
+    expect(settings.saved.last.openAfterDuplicate, isTrue);
+    expect(reaper.opened, ['Midnight Ferry v2/Midnight Ferry v2.rpp']);
+
+    // Remembered, and not offered for another source.
+    await tester.tap(find.text('New version'));
+    await tester.pumpAndSettle();
+    expect(find.text('Open in REAPER afterwards'), findsNothing);
+    await tester.tap(find.textContaining('Copy of'));
+    await tester.pumpAndSettle();
+    final box = find.widgetWithText(CheckRow, 'Open in REAPER afterwards');
+    expect(tester.widget<CheckRow>(box).value, isTrue);
+  });
+
+  testWidgets('a duplicate made stays made when the choice is not saved', (
+    tester,
+  ) async {
+    await pumpApp(tester, titles: demoTitles());
+    await openMidnightFerry(tester);
+    createdFile = 'Midnight Ferry v2/Midnight Ferry v2.rpp';
+    addTearDown(() => createdFile = null);
+    await tester.tap(find.text('Duplicate…'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Open in REAPER afterwards'));
+    await tester.enterText(find.widgetWithText(TextField, 'Label'), 'bridge');
+    await tester.pumpAndSettle();
+    settings.failing = true;
+    await tester.tap(find.widgetWithText(FilledButton, 'Duplicate'));
+    await tester.pumpAndSettle();
+    // The duplicate is made and opened, the dialog closed, the failure told.
+    expect(versions.created, hasLength(1));
+    expect(reaper.opened, ['Midnight Ferry v2/Midnight Ferry v2.rpp']);
+    expect(find.text('Duplicate the version'), findsNothing);
+    expect(find.textContaining('disk full'), findsOne);
   });
 
   testWidgets('shows the figures of a title', (tester) async {

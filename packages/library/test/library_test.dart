@@ -361,6 +361,7 @@ void main() {
             language: 'fr',
             showInTray: true,
             showTags: false,
+            openAfterDuplicate: true,
             onProjectOpen: ProjectOpenAction.close,
             navigation: const NavigationSettings(
               displayMode: DisplayMode.tree,
@@ -416,10 +417,12 @@ void main() {
         (true, ProjectOpenAction.close),
       );
       expect(read.showTags, isFalse);
+      expect(read.openAfterDuplicate, isTrue);
       final fresh = AppSettings.fromJson({
         ...settings.toJson(),
         'showInTray': null,
         'showTags': null,
+        'openAfterDuplicate': null,
         'onProjectOpen': 'unknown',
       });
       expect(
@@ -427,6 +430,7 @@ void main() {
         (false, ProjectOpenAction.nothing),
       );
       expect(fresh.showTags, isTrue);
+      expect(fresh.openAfterDuplicate, isFalse);
       final nav = read.navigation;
       expect((nav.displayMode, nav.query), (DisplayMode.tree, 'tide'));
       expect(nav.filter.toJson(), settings.navigation.filter.toJson());

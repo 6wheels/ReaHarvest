@@ -103,6 +103,10 @@ class History extends ConsumerWidget {
                   icon: const ReaperIcon(),
                 ),
                 OutlinedButton(
+                  style: OutlinedButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                    textStyle: context.type.small,
+                  ),
                   onPressed: () =>
                       _restore(context, ref, b, format.format(b.created)),
                   child: Text(l10n.restore),

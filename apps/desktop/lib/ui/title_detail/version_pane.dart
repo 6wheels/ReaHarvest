@@ -16,6 +16,7 @@ import '../versions/edit_version_dialog.dart';
 import '../versions/version_ui_actions.dart';
 import 'adopt_form.dart';
 import 'history_view.dart';
+import 'version_controls.dart';
 import 'version_detail_view.dart';
 
 /// Selected version: details, actions, missing plugins, duplicates and
@@ -65,25 +66,20 @@ class VersionPane extends ConsumerWidget {
     return ListView(
       padding: const EdgeInsets.all(Space.xl),
       children: [
-        Row(
-          children: [
-            Flexible(
-              child: Text(
-                alerts.notAdopted
-                    ? version.fileName
-                    : m == null
-                    ? versionName(version)
-                    : m.label,
-                style: text.titleLarge?.copyWith(
-                  fontStyle: alerts.notAdopted ? FontStyle.italic : null,
-                ),
-              ),
-            ),
-            if (alerts.notAdopted) ...[
-              const SizedBox(width: Space.m),
-              Pill(l10n.notAdopted, color: c.muted),
-            ],
-          ],
+        VersionHeading(
+          label: alerts.notAdopted
+              ? version.fileName
+              : m == null
+              ? versionName(version)
+              : m.label,
+          italic: alerts.notAdopted,
+          notAdopted: alerts.notAdopted,
+          onEdit: !freeTree && !readOnly && m != null
+              ? () => _edit(context, ref)
+              : null,
+          onOpen: readOnly
+              ? null
+              : () => openVersionInReaper(context, ref, title, version),
         ),
         const SizedBox(height: Space.xxs),
         Text(
@@ -145,103 +141,26 @@ class VersionPane extends ConsumerWidget {
           const SizedBox(height: Space.l),
           Adopt(title, version),
         ],
-        const SizedBox(height: Space.m),
-        Wrap(
-          spacing: Space.s,
-          runSpacing: Space.s,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            if (!readOnly)
-              FilledButton.icon(
-                icon: const ReaperIcon(),
-                onPressed: () =>
-                    openVersionInReaper(context, ref, title, version),
-                label: Text(l10n.openInReaper),
-              ),
-            // Not wired yet: renders are played from phase 3 (SPEC §5).
-            OutlinedButton.icon(
-              icon: const Icon(Icons.play_arrow_rounded, size: IconSize.l),
-              onPressed: null,
-              label: Text(l10n.playRender),
-            ),
-            if (hasHistory && !readOnly)
-              OutlinedButton.icon(
-                icon: const Icon(Icons.bookmark_add_outlined, size: IconSize.l),
-                onPressed: () =>
-                    backupVersionFromUi(context, ref, title, version),
-                label: Text(l10n.createBackup),
-              ),
-            if (!readOnly)
-              MenuAnchor(
-                menuChildren: [
-                  if (!freeTree) ...[
-                    MenuItemButton(
-                      leadingIcon: const Icon(Icons.copy_rounded),
-                      onPressed: onDuplicate,
-                      child: Text(l10n.duplicateVersion),
-                    ),
-                    MenuItemButton(
-                      leadingIcon: const Icon(Icons.edit_outlined),
-                      onPressed: () => _edit(context, ref),
-                      child: Text(l10n.editVersion),
-                    ),
-                  ],
-                  SubmenuButton(
-                    leadingIcon: const Icon(Icons.flag_outlined),
-                    menuChildren: [
-                      for (final s in {...Title.defaultStatuses, ?status})
-                        MenuItemButton(
-                          trailingIcon: s == status
-                              ? const ChoiceLight(checked: true)
-                              : null,
-                          onPressed: () => setVersionStatusFromUi(
-                            context,
-                            ref,
-                            title,
-                            version,
-                            s,
-                          ),
-                          child: Text(statusLabel(l10n, s)),
-                        ),
-                      MenuItemButton(
-                        onPressed: status == null
-                            ? null
-                            : () => setVersionStatusFromUi(
-                                context,
-                                ref,
-                                title,
-                                version,
-                                null,
-                              ),
-                        child: Text(l10n.noStatus),
-                      ),
-                    ],
-                    child: Text(l10n.changeStatus),
-                  ),
-                  MenuItemButton(
-                    leadingIcon: const Icon(Icons.delete_outline_rounded),
-                    onPressed: () =>
-                        deleteVersionFromUi(context, ref, title, version),
-                    child: Text(l10n.deleteVersion),
-                  ),
-                  if (!freeTree && versionFolderCount(title) > 1)
-                    MenuItemButton(
-                      leadingIcon: const Icon(Icons.filter_1_rounded),
-                      onPressed: () =>
-                          keepOnlyVersionFromUi(context, ref, title, version),
-                      child: Text(l10n.keepOnlyVersion),
-                    ),
-                ],
-                builder: (context, controller, _) => IconButton(
-                  tooltip: l10n.moreActions,
-                  onPressed: () => controller.isOpen
-                      ? controller.close()
-                      : controller.open(),
-                  icon: const Icon(Icons.more_horiz_rounded),
-                ),
-              ),
-          ],
-        ),
+        if (!readOnly) ...[
+          const SizedBox(height: Space.m),
+          VersionActionRow(
+            status: status,
+            onDuplicate: freeTree ? null : onDuplicate,
+            onStatus: (s) =>
+                setVersionStatusFromUi(context, ref, title, version, s),
+            onBackup: hasHistory
+                ? () => backupVersionFromUi(context, ref, title, version)
+                : null,
+            onTrash: () => deleteVersionFromUi(context, ref, title, version),
+            onKeepOnly: !freeTree && versionFolderCount(title) > 1
+                ? () => keepOnlyVersionsFromUi(context, ref, title, version)
+                : null,
+          ),
+        ],
+        if (entry != null) ...[
+          const SizedBox(height: Space.l),
+          VersionDetailView(versionPath(entry, title, version)),
+        ],
         if (alerts.missing.isNotEmpty) ...[
           const SizedBox(height: Space.l),
           SectionLabel(l10n.filterMissingPlugins),
@@ -290,10 +209,6 @@ class VersionPane extends ConsumerWidget {
                 label: Text(l10n.separateDuplicate),
               ),
             ),
-        ],
-        if (entry != null) ...[
-          const SizedBox(height: Space.l),
-          VersionDetailView(versionPath(entry, title, version)),
         ],
         if (hasHistory) ...[
           const SizedBox(height: Space.l),

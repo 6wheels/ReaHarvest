@@ -6,6 +6,8 @@ import 'package:integration_test/integration_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:reaharvest/ui/overview.dart';
 import 'package:reaharvest/ui/title_card.dart';
+import 'package:reaharvest/ui/title_detail/history_view.dart';
+import 'package:reaharvest/ui/title_detail/version_pane.dart';
 import 'package:reaharvest_domain/reaharvest_domain.dart';
 import 'package:reaharvest_rpp/reaharvest_rpp.dart';
 
@@ -55,6 +57,17 @@ void main() {
     final adopt = find.widgetWithText(FilledButton, 'Adopt');
     await tester.tap(adopt);
     await waitFor(tester, () => adopt.evaluate().isEmpty, reason: 'adopted');
+    // The history is at the bottom of the pane, under the detailed view.
+    await tester.scrollUntilVisible(
+      find.byType(History),
+      200,
+      scrollable: find
+          .descendant(
+            of: find.byType(VersionPane),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
     expect(find.text('No backup point yet.'), findsOne);
 
     // Backup point in the history of the version, its paths rebased onto
