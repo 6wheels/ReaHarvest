@@ -755,14 +755,25 @@ void main() {
       );
 
       // A copy keeping the id of another title: found again.
-      put(
-        '$one/copy/copy.rpp',
-        project(
-          id: index.titles(library: lib.id).first.versions.single.metadata!.id,
-        ),
-      );
+      final copyId = index
+          .titles(library: lib.id)
+          .first
+          .versions
+          .single
+          .metadata!
+          .id;
+      put('$one/copy/copy.rpp', project(id: copyId));
       await rescanAndCompare(lib, one);
       expect(index.issues(kind: ReportKind.duplicateVersionId), hasLength(2));
+
+      // A copy of that version folder is a copy, not a duplicate.
+      put('$one/copy (1)/copy.rpp', project(id: copyId));
+      await rescanAndCompare(lib, one);
+      expect(index.issues(kind: ReportKind.duplicateVersionId), hasLength(2));
+      expect(
+        index.issues(kind: ReportKind.projectCopy).single.item.path,
+        '$one/copy (1)',
+      );
     });
 
     test('keeps hashes of unchanged files and the level issues', () async {
