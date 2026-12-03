@@ -96,6 +96,47 @@ void main() {
       expect(read.collab!.backendUrl, 'https://example.com');
     });
 
+    test('finishes the organization, keeping the other fields', () async {
+      final storage = MemoryStorage();
+      final library = Library(
+        id: LibraryId.generate(),
+        mode: LibraryMode.collab,
+        layout: LayoutTemplate.classic.create(),
+        collab: CollabSettings(
+          groupId: GroupId.generate(),
+          createdBy: const MemberId('M1'),
+          backendUrl: 'https://example.com',
+        ),
+        members: const [Member(MemberId('M1'), 'Alice')],
+      ).withKnownValues(const [KnownValue('Artist')]);
+      await writeLibrary(storage, library);
+
+      await finishOrganization(storage);
+
+      final read = (await readLibrary(storage))!;
+      expect(read.collab!.ready, isTrue);
+      expect(read.collab!.createdBy, 'M1');
+      expect(read.collab!.groupId, library.collab!.groupId);
+      expect(read.collab!.backendUrl, 'https://example.com');
+      expect(read.members, library.members);
+      expect(read.knownValues, library.knownValues);
+      expect(read.id, library.id);
+    });
+
+    test('cannot finish a library that is not collab', () async {
+      final storage = MemoryStorage();
+      await expectLater(finishOrganization(storage), throwsStateError);
+      await writeLibrary(
+        storage,
+        Library(
+          id: LibraryId.generate(),
+          mode: LibraryMode.local,
+          layout: null,
+        ),
+      );
+      await expectLater(finishOrganization(storage), throwsStateError);
+    });
+
     test('writes the client file of an installation', () async {
       final storage = MemoryStorage();
       final path = await writeClientFile(

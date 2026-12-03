@@ -2,8 +2,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Title;
 import 'package:reaharvest/l10n/app_localizations.dart';
+import 'package:reaharvest/state/library_catalog.dart';
 import 'package:reaharvest/state/migration_actions.dart';
 import 'package:reaharvest/state/navigation.dart';
+import 'package:reaharvest/state/providers.dart';
 import 'package:reaharvest/state/tasks.dart';
 import 'package:reaharvest/theme/app_theme.dart';
 import 'package:reaharvest/ui/kit/kit.dart';
@@ -12,6 +14,8 @@ import 'package:reaharvest/ui/to_sort/to_sort_list.dart';
 import 'package:reaharvest_domain/reaharvest_domain.dart';
 import 'package:reaharvest_library/reaharvest_library.dart';
 import 'package:reaharvest_repository/reaharvest_repository.dart';
+
+import 'helpers.dart';
 
 const _band = LibraryEntry(
   id: LibraryId('band'),
@@ -170,12 +174,33 @@ class _Migration extends MigrationActions {
   }
 }
 
+/// A catalog recording the ends of organization, or refusing them.
+class _Catalog extends LibraryCatalog {
+  _Catalog(super.ref);
+
+  final finished = <LibraryId>[];
+  FinishRefused? refusal;
+  var cancelled = false;
+
+  @override
+  Future<void> finish(LibraryId id) async {
+    if (cancelled) throw const TaskCancelled();
+    if (refusal case final refusal?) throw refusal;
+    finished.add(id);
+  }
+}
+
 void main() {
+  late _Catalog catalog;
   late _Migration migration;
   late _ToSort toSort;
   late ProviderContainer container;
 
-  Future<void> pump(WidgetTester tester, List<ToSortLibrary> libraries) async {
+  Future<void> pump(
+    WidgetTester tester,
+    List<ToSortLibrary> libraries, {
+    MemberId me = const MemberId('M'),
+  }) async {
     tester.view.physicalSize = const Size(1000, 2400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -186,6 +211,11 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          initialSettingsProvider.overrideWithValue(
+            AppSettings(identity: LocalIdentity(me, 'Me')),
+          ),
+          settingsProvider.overrideWith(MemorySettings.new),
+          libraryCatalogProvider.overrideWith((ref) => catalog = _Catalog(ref)),
           toSortProvider.overrideWith((ref) => ref.watch(provider)),
           migrationActionsProvider.overrideWith(
             (ref) => migration = _Migration(ref),
@@ -209,6 +239,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     container.read(migrationActionsProvider);
+    container.read(libraryCatalogProvider);
   }
 
   ToSortLibrary band({
@@ -721,5 +752,126 @@ moveProject Jazz/Song/mix.rpp -> Artist/_Unassigned/New song
       '${migration.fixed.single.$2.single}',
       'attachFile Artist/cover.jpg -> Artist/Album/Song',
     );
+  });
+
+  /// The repository of a collab library created by Alice.
+  ToSortLibrary repository({
+    bool ready = false,
+    MemberId? createdBy = const MemberId('alice'),
+  }) => (
+    entry: _collab,
+    source: RootKind.repository,
+    library: Library(
+      id: _collab.id,
+      mode: LibraryMode.collab,
+      layout: Layout.classic(),
+      collab: CollabSettings(
+        groupId: GroupId('G'),
+        createdBy: createdBy,
+        ready: ready,
+      ),
+      members: const [_alice],
+    ),
+    scan: ScanResult(candidates: [_copy]),
+  );
+
+  group('end of the organization', () {
+    testWidgets('is offered to the creator until the library is ready', (
+      tester,
+    ) async {
+      await pump(tester, [repository()], me: _alice.id);
+      expect(find.text('Finish the organization…'), findsOne);
+      // The fixes are offered.
+      expect(find.text('Fix…'), findsOne);
+      expect(find.text('Only Alice can organize this folder.'), findsNothing);
+
+      toSort.rescan([repository(ready: true)]);
+      await tester.pumpAndSettle();
+      expect(find.text('Finish the organization…'), findsNothing);
+      expect(find.text('Fix…'), findsOne);
+    });
+
+    testWidgets('asks to confirm, then finishes', (tester) async {
+      await pump(tester, [repository()], me: _alice.id);
+      await tester.tap(find.text('Finish the organization…'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('The members will be able to join'), findsOne);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(catalog.finished, isEmpty);
+
+      await tester.tap(find.text('Finish the organization…'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Finish').last);
+      await tester.pumpAndSettle();
+      expect(catalog.finished, [_collab.id]);
+    });
+
+    testWidgets('is refused with its reason', (tester) async {
+      await pump(tester, [repository()], me: _alice.id);
+      Future<void> finish() async {
+        await tester.tap(find.text('Finish the organization…'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Finish').last);
+        await tester.pumpAndSettle();
+      }
+
+      catalog.refusal = const FinishRefused(FinishProblem.fixToUndo);
+      await finish();
+      expect(
+        container
+            .read(tasksProvider)
+            .map((t) => t.label(lookupAppLocalizations(const Locale('en')))),
+        contains(
+          'A fix is left to undo: undo it before finishing the organization.',
+        ),
+      );
+
+      catalog.refusal = const FinishRefused(FinishProblem.inventoryIncomplete);
+      await finish();
+
+      catalog.refusal = const FinishRefused(
+        FinishProblem.inventoryGap,
+        Report({
+          ReportKind.fileLost: [ReportItem('Song/v1.rpp', 'missing')],
+        }),
+      );
+      await finish();
+      expect(find.text('Inventory check: files missing or changed'), findsOne);
+      expect(catalog.finished, isEmpty);
+    });
+
+    testWidgets('is silent when the task is cancelled', (tester) async {
+      await pump(tester, [repository()], me: _alice.id);
+      catalog.cancelled = true;
+      await tester.tap(find.text('Finish the organization…'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Finish').last);
+      await tester.pumpAndSettle();
+      expect(container.read(tasksProvider), isEmpty);
+      expect(catalog.finished, isEmpty);
+    });
+
+    testWidgets('a library without creator is open to every member', (
+      tester,
+    ) async {
+      await pump(tester, [repository(createdBy: null)]);
+      expect(find.text('Finish the organization…'), findsOne);
+      expect(find.text('Fix…'), findsOne);
+    });
+
+    testWidgets('leaves the repository read only to another member', (
+      tester,
+    ) async {
+      await pump(tester, [repository()]);
+      expect(find.text('Only Alice can organize this folder.'), findsOne);
+      expect(find.text('Finish the organization…'), findsNothing);
+      expect(find.text('Fix…'), findsNothing);
+      // Still listed, but nothing can be selected.
+      expect(find.text('Copy'), findsOne);
+      await tester.tap(find.byType(CheckRow).first, warnIfMissed: false);
+      await tester.pumpAndSettle();
+      expect(find.text('0 selected'), findsNothing);
+    });
   });
 }

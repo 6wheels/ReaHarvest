@@ -5,14 +5,17 @@ import 'package:reaharvest_domain/reaharvest_domain.dart';
 import 'package:reaharvest_repository/reaharvest_repository.dart';
 
 import '../../l10n/app_localizations.dart';
+import '../../state/library_catalog.dart';
 import '../../state/migration_actions.dart';
 import '../../state/navigation.dart';
+import '../../state/providers.dart';
 import '../../state/tasks.dart';
 import '../../theme/app_theme.dart';
 import '../kit/kit.dart';
 import '../labels.dart';
 import '../project_actions.dart';
 import '../report_dialog.dart';
+import '../versions/version_ui_actions.dart' show confirm;
 import 'candidate_card.dart';
 import 'fix_dialog.dart';
 import 'move_project_dialog.dart';
@@ -147,10 +150,16 @@ class _ToSortListState extends ConsumerState<ToSortList> {
     final l10n = AppLocalizations.of(context);
     final muted = context.type.caption.copyWith(color: context.colors.muted);
     final libraries = ref.watch(toSortProvider);
+    final me = ref.watch(settingsProvider.select((s) => s.identity.memberId));
     final multiple = libraries.length > 1;
     final statuses = _statuses(l10n);
     final cards = <Widget>[];
     final shown = <_CardKey, _Choices>{};
+    // The cards the member can fix: not those of a repository organized by
+    // another member (SPEC §5.8 step 6).
+    final fixable = <_CardKey, _Choices>{};
+    final notices = <Widget>[];
+    final finishing = <ToSortLibrary>[];
     final outside = <Widget>[];
     final unreadable = <Widget>[];
     final others = <Widget>[];
@@ -158,6 +167,15 @@ class _ToSortListState extends ConsumerState<ToSortList> {
       final id = (library.entry.id, library.source);
       final name = multiple ? _rootName(l10n, library) : null;
       final scan = library.scan;
+      final locked =
+          library.source == RootKind.repository &&
+          !canFixRepository(library.library, me);
+      if (locked) {
+        notices.add(_creatorOnly(context, library));
+      } else if (library.source == RootKind.repository &&
+          library.library.collab?.ready == false) {
+        finishing.add(library);
+      }
       for (final candidate in scan.candidates) {
         if (!shownToSort(library.source, candidate)) continue;
         final key = (id, candidate.root);
@@ -167,17 +185,19 @@ class _ToSortListState extends ConsumerState<ToSortList> {
           statuses,
         ))..rescanned(library, candidate);
         shown[key] = choices;
+        if (!locked) fixable[key] = choices;
+        final tile = _CandidateTile(
+          key: ValueKey(key),
+          choices: choices,
+          library: name,
+          selected: _selected.contains(key),
+          onSelected: (on) =>
+              setState(() => on ? _selected.add(key) : _selected.remove(key)),
+          onEdited: () => _edits.value++,
+          onMove: (version) => _moveProject(context, choices, version),
+        );
         cards.add(
-          _CandidateTile(
-            key: ValueKey(key),
-            choices: choices,
-            library: name,
-            selected: _selected.contains(key),
-            onSelected: (on) =>
-                setState(() => on ? _selected.add(key) : _selected.remove(key)),
-            onEdited: () => _edits.value++,
-            onMove: (version) => _moveProject(context, choices, version),
-          ),
+          locked ? IgnorePointer(key: ValueKey(key), child: tile) : tile,
         );
       }
       final titles = [for (final t in scan.titles) t.path]..sort();
@@ -188,17 +208,16 @@ class _ToSortListState extends ConsumerState<ToSortList> {
           i.path,
         ...scan.orphanNodes,
       ]..sort()) {
-        outside.add(
-          OutsideFile(
-            key: ValueKey(('outside', id, path)),
-            path: path,
-            titles: titles,
-            library: name,
-            onAttach: (title) => _run(context, {
-              id: [AttachFile(path, title)],
-            }),
-          ),
+        final file = OutsideFile(
+          key: ValueKey(('outside', id, path)),
+          path: path,
+          titles: titles,
+          library: name,
+          onAttach: (title) => _run(context, {
+            id: [AttachFile(path, title)],
+          }),
         );
+        outside.add(locked ? IgnorePointer(child: file) : file);
       }
       for (final path in scan.corrupted) {
         unreadable.add(_plain(path, name));
@@ -220,6 +239,15 @@ class _ToSortListState extends ConsumerState<ToSortList> {
         }
       }
     }
+    for (final library in finishing) {
+      notices.add(
+        _finishButton(
+          context,
+          library,
+          finishing.length > 1 ? library.entry.displayName : null,
+        ),
+      );
+    }
     // A card gone from the scan forgets its choices and its selection.
     _choices.removeWhere((key, _) => !shown.containsKey(key));
     _selected.removeWhere((key) => !shown.containsKey(key));
@@ -231,13 +259,15 @@ class _ToSortListState extends ConsumerState<ToSortList> {
     return ListView(
       padding: const EdgeInsets.all(Space.l),
       children: [
+        ...notices,
         if (!empty) Text(l10n.toSortHint, style: muted),
         if (cards.isNotEmpty) ...[
           const SizedBox(height: Space.m),
-          ValueListenableBuilder(
-            valueListenable: _edits,
-            builder: (context, _, _) => _header(context, shown),
-          ),
+          if (fixable.isNotEmpty)
+            ValueListenableBuilder(
+              valueListenable: _edits,
+              builder: (context, _, _) => _header(context, fixable),
+            ),
           ...cards,
         ],
         if (outside.isNotEmpty) ...[
@@ -263,6 +293,100 @@ class _ToSortListState extends ConsumerState<ToSortList> {
         ],
       ],
     );
+  }
+
+  /// The message of a repository that only its creator organizes.
+  Widget _creatorOnly(BuildContext context, ToSortLibrary library) {
+    final l10n = AppLocalizations.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: Space.m),
+      child: Text(
+        l10n.organizeOnlyCreator(_creatorName(library)),
+        style: context.type.caption.copyWith(color: context.colors.muted),
+      ),
+    );
+  }
+
+  /// Name of the creator of [library]: its member, else its id.
+  static String _creatorName(ToSortLibrary library) {
+    final creator = library.library.collab?.createdBy;
+    return library.library.members
+            .where((m) => m.id == creator)
+            .map((m) => m.name)
+            .firstOrNull ??
+        creator ??
+        library.entry.displayName;
+  }
+
+  /// "Finish the organization…" of a library being organized by this
+  /// member.
+  Widget _finishButton(
+    BuildContext context,
+    ToSortLibrary library,
+    String? name,
+  ) {
+    final l10n = AppLocalizations.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: Space.m),
+      child: Align(
+        alignment: Alignment.centerRight,
+        child: FilledButton(
+          onPressed: () => _finish(context, library),
+          child: Text([l10n.finishOrganization, ?name].join(' · ')),
+        ),
+      ),
+    );
+  }
+
+  /// Finishes the organization of [library] once confirmed, then goes back
+  /// to the main view; refused with its reason or its report.
+  Future<void> _finish(BuildContext context, ToSortLibrary library) async {
+    final l10n = AppLocalizations.of(context);
+    final navigator = Navigator.of(context);
+    final tasks = ref.read(tasksProvider.notifier);
+    final name = library.entry.displayName;
+    if (!(await confirm(
+          context,
+          title: l10n.finishOrganizationTitle(name),
+          content: l10n.finishOrganizationBody,
+          action: l10n.finishOrganizationAction,
+        ) ??
+        false)) {
+      return;
+    }
+    try {
+      await ref.read(libraryCatalogProvider).finish(library.entry.id);
+    } on FinishRefused catch (refused) {
+      if (!context.mounted) return;
+      switch (refused.problem) {
+        case FinishProblem.notCreator:
+          tasks.notify(
+            l10n.organizeOnlyCreator(_creatorName(library)),
+            level: NoticeLevel.error,
+          );
+        case FinishProblem.fixToUndo:
+          tasks.notify(l10n.finishRefusedFixToUndo, level: NoticeLevel.error);
+        case FinishProblem.inventoryIncomplete:
+          tasks.notify(
+            l10n.finishRefusedInventoryIncomplete,
+            level: NoticeLevel.error,
+          );
+        case FinishProblem.inventoryGap:
+          await showReport(
+            context,
+            l10n.finishRefusedInventoryGap,
+            refused.report,
+            subject: name,
+          );
+      }
+      return;
+    } on TaskCancelled {
+      return;
+    } on Object catch (error) {
+      tasks.notify(failureMessage(l10n, error), level: NoticeLevel.error);
+      return;
+    }
+    if (context.mounted) navigator.pop();
   }
 
   /// "Select all", the counter and "Fix…" over the [shown] cards: the

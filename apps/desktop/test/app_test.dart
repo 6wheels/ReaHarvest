@@ -22,6 +22,7 @@ import 'package:reaharvest/ui/aurora.dart';
 import 'package:reaharvest/ui/first_run_wizard.dart';
 import 'package:reaharvest/ui/kit/kit.dart';
 import 'package:reaharvest/ui/known_values_editor.dart';
+import 'package:reaharvest/ui/library_page.dart';
 import 'package:reaharvest/ui/labels.dart';
 import 'package:reaharvest/ui/overview.dart';
 import 'package:reaharvest/ui/settings/about_page.dart';
@@ -445,6 +446,85 @@ void main() {
     );
     await tester.pumpAndSettle();
   }
+
+  Library collabLibrary({
+    required bool ready,
+    MemberId? createdBy = const MemberId('M'),
+  }) => Library(
+    id: band.id,
+    mode: LibraryMode.collab,
+    layout: Layout.classic(),
+    collab: CollabSettings(
+      groupId: GroupId('G'),
+      createdBy: createdBy,
+      ready: ready,
+    ),
+  );
+
+  testWidgets('opens "To sort" while a collab library is being organized', (
+    tester,
+  ) async {
+    await pumpApp(tester, indexed: {band.id: collabLibrary(ready: false)});
+    expect(find.byType(ToSortPage), findsOneWidget);
+  });
+
+  testWidgets('does not open "To sort" for a member who is not the creator', (
+    tester,
+  ) async {
+    await pumpApp(
+      tester,
+      indexed: {
+        band.id: collabLibrary(
+          ready: false,
+          createdBy: const MemberId('someone-else'),
+        ),
+      },
+    );
+    expect(find.byType(ToSortPage), findsNothing);
+  });
+
+  testWidgets('opens "To sort" once for several triggers', (tester) async {
+    await pumpApp(tester, indexed: {band.id: collabLibrary(ready: false)});
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    final notifier = ProviderScope.containerOf(
+      tester.element(find.byType(LibraryPage)),
+    ).read(navigationProvider.notifier);
+    // Two selections in the same frame.
+    notifier.setFilter(const TitleFilter());
+    notifier.setFilter(TitleFilter(libraries: {band.id}));
+    notifier.setFilter(const TitleFilter());
+    notifier.setFilter(TitleFilter(libraries: {band.id}));
+    await tester.pumpAndSettle();
+    expect(find.byType(ToSortPage), findsOneWidget);
+  });
+
+  testWidgets('does not open "To sort" once the library is ready', (
+    tester,
+  ) async {
+    await pumpApp(tester, indexed: {band.id: collabLibrary(ready: true)});
+    expect(find.byType(ToSortPage), findsNothing);
+  });
+
+  testWidgets('opens "To sort" again when the library is selected', (
+    tester,
+  ) async {
+    await pumpApp(tester, indexed: {band.id: collabLibrary(ready: false)});
+    // Back to the main view, then the library is selected in the filter.
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    final back = find.byTooltip('Back');
+    if (back.evaluate().isNotEmpty) {
+      await tester.tap(back.first);
+      await tester.pumpAndSettle();
+    }
+    expect(find.byType(ToSortPage), findsNothing);
+    ProviderScope.containerOf(tester.element(find.byType(LibraryPage)))
+        .read(navigationProvider.notifier)
+        .setFilter(TitleFilter(libraries: {band.id}));
+    await tester.pumpAndSettle();
+    expect(find.byType(ToSortPage), findsOneWidget);
+  });
 
   testWidgets('shows the empty state without titles', (tester) async {
     await pumpApp(tester);

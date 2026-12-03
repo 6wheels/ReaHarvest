@@ -11,6 +11,7 @@ import 'package:reaharvest/state/navigation.dart';
 import 'package:reaharvest/state/providers.dart';
 import 'package:reaharvest/state/tasks.dart';
 import 'package:reaharvest_domain/reaharvest_domain.dart';
+import 'package:reaharvest_index/reaharvest_index.dart' show xxh3Hasher;
 import 'package:reaharvest_library/reaharvest_library.dart';
 import 'package:reaharvest_repository/reaharvest_repository.dart';
 import 'package:reaharvest_rpp/reaharvest_rpp.dart';
@@ -198,6 +199,61 @@ void main() {
         [for (final t in index.titles()) t.source],
         [RootKind.repository, RootKind.workspace],
       );
+    },
+  );
+
+  test(
+    'a fix left to undo in a repository is offered to its creator only',
+    () async {
+      final repository = folder('Repository');
+      final workspace = folder('Workspace');
+      final me = container.read(settingsProvider).identity.memberId;
+      final library = Library(
+        id: LibraryId.generate(),
+        mode: LibraryMode.collab,
+        layout: Layout.classic(),
+        collab: CollabSettings(groupId: GroupId.generate(), createdBy: me),
+      );
+      final storage = MountedFolderStorage(repository);
+      await writeLibrary(storage, library);
+      File(p.join(repository, 'a.txt')).writeAsStringSync('a');
+      final started = Migration.start(storage);
+      await started.inventory.take(xxh3Hasher(storage));
+      await started.journal.startFix('organizeTitle', 'Artist');
+      final entry = LibraryEntry(
+        id: library.id,
+        displayName: 'Collab',
+        workspaceRoot: workspace,
+        repositoryRoot: repository,
+      );
+      await container
+          .read(settingsProvider.notifier)
+          .change((s) => s.addLibrary(entry));
+      await scans.scanAll();
+
+      expect(await migration.offerUndo(entry), isTrue);
+      expect(
+        container.read(interruptedFixesProvider).single.source,
+        RootKind.repository,
+      );
+      container.read(interruptedFixesProvider.notifier).answered(entry.id);
+
+      // Another member created the library: read only for this member.
+      await writeLibrary(
+        storage,
+        Library(
+          id: library.id,
+          mode: LibraryMode.collab,
+          layout: Layout.classic(),
+          collab: CollabSettings(
+            groupId: library.collab!.groupId,
+            createdBy: const MemberId('someone-else'),
+          ),
+        ),
+      );
+      await scans.scanAll();
+      expect(await migration.offerUndo(entry), isFalse);
+      expect(container.read(interruptedFixesProvider), isEmpty);
     },
   );
 

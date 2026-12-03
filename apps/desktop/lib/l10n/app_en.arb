@@ -589,5 +589,16 @@
   "@organizeFailed": {
     "placeholders": { "written": { "type": "String" } }
   },
-  "organizeFailedNothing": "The folder could not be organized. Nothing was written."
+  "organizeFailedNothing": "The folder could not be organized. Nothing was written.",
+  "finishOrganization": "Finish the organization…",
+  "finishOrganizationTitle": "Finish the organization of {name}?",
+  "@finishOrganizationTitle": {"placeholders": {"name": {"type": "String"}}},
+  "finishOrganizationBody": "The members will be able to join this library. The items left stay in \"To sort\".",
+  "finishOrganizationAction": "Finish",
+  "finishRefusedFixToUndo": "A fix is left to undo: undo it before finishing the organization.",
+  "finishRefusedInventoryIncomplete": "The inventory of the latest migration is not complete: the files cannot be checked.",
+  "finishRefusedInventoryGap": "Inventory check: files missing or changed",
+  "organizeOnlyCreator": "Only {name} can organize this folder.",
+  "@organizeOnlyCreator": {"placeholders": {"name": {"type": "String"}}},
+  "taskFinishOrganization": "Finish the organization"
 }

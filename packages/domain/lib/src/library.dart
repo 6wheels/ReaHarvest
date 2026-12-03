@@ -349,6 +349,27 @@ final class Library {
     members: members,
   );
 
+  /// This library with its organization finished: `collab.ready` true,
+  /// everything else kept (SPEC §5.8 step 6). Throws [StateError] without
+  /// collab settings.
+  Library withReady() {
+    final c = collab ?? (throw StateError('Not a collab library'));
+    return Library(
+      id: id,
+      mode: mode,
+      layout: layout,
+      collab: CollabSettings(
+        groupId: c.groupId,
+        store: c.store,
+        backendUrl: c.backendUrl,
+        createdBy: c.createdBy,
+        ready: true,
+      ),
+      knownValues: knownValues,
+      members: members,
+    );
+  }
+
   /// This library with [members] replaced.
   Library withMembers(List<Member> members) => Library(
     id: id,

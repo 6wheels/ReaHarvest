@@ -21,6 +21,7 @@ import 'overview.dart';
 import 'title_detail/title_detail_page.dart';
 import 'title_card.dart';
 import 'studio_title_bar.dart';
+import 'to_sort/to_sort_page.dart';
 import 'title_views.dart';
 
 /// Widest the search field of the title bar grows.
@@ -44,10 +45,30 @@ class LibraryPage extends ConsumerStatefulWidget {
 class _LibraryPageState extends ConsumerState<LibraryPage> {
   final _searchFocus = FocusNode();
 
+  /// Whether "To sort" is open or being opened by this page.
+  var _toSortOpen = false;
+
   @override
   void initState() {
     super.initState();
     HardwareKeyboard.instance.addHandler(_onKey);
+    // The application opens on the "To sort" of a library being organized,
+    // also after a restart (SPEC §5.8 step 6).
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (ref.read(preparingLibrariesProvider).isNotEmpty) _openToSort();
+    });
+  }
+
+  /// Opens "To sort", unless another page already covers this one (the
+  /// wizard that organized the folder opens it itself).
+  void _openToSort() {
+    if (_toSortOpen ||
+        !mounted ||
+        !(ModalRoute.isCurrentOf(context) ?? false)) {
+      return;
+    }
+    _toSortOpen = true;
+    unawaited(openToSort(context).whenComplete(() => _toSortOpen = false));
   }
 
   @override
@@ -90,6 +111,21 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
 
   @override
   Widget build(BuildContext context) {
+    // A library to organize appears, or is selected in the filter.
+    ref.listen(preparingLibrariesProvider, (before, now) {
+      if (now.any((id) => !(before?.contains(id) ?? false))) _openToSort();
+    });
+    ref.listen(navigationProvider.select((n) => n.filter.libraries), (
+      before,
+      now,
+    ) {
+      final preparing = ref.read(preparingLibrariesProvider);
+      if (now.any(
+        (id) => !(before?.contains(id) ?? false) && preparing.contains(id),
+      )) {
+        _openToSort();
+      }
+    });
     final titles = ref.watch(visibleTitlesProvider);
     final navigation = ref.watch(navigationProvider);
     final hasTitles = ref.watch(titlesProvider).isNotEmpty;

@@ -580,6 +580,28 @@ void main() {
       expect(read.members, isEmpty);
     });
 
+    test('withReady sets ready, only for a collab library', () {
+      final collab = Library(
+        id: LibraryId('L'),
+        mode: LibraryMode.collab,
+        layout: Layout.classic(),
+        collab: CollabSettings(groupId: GroupId('G'), createdBy: MemberId('A')),
+      );
+      expect(collab.collab!.ready, isFalse);
+      final ready = collab.withReady();
+      expect(ready.collab!.ready, isTrue);
+      expect(ready.collab!.createdBy, 'A');
+      expect(ready.collab!.groupId, 'G');
+      expect(
+        () => Library(
+          id: LibraryId('L'),
+          mode: LibraryMode.local,
+          layout: Layout.classic(),
+        ).withReady(),
+        throwsStateError,
+      );
+    });
+
     test('members round-trip through .library.json', () {
       const alice = Member(MemberId('A'), 'Alice');
       final library =
