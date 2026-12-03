@@ -9,6 +9,7 @@ import '../l10n/app_localizations.dart';
 import 'library_catalog.dart';
 import 'library_scans.dart';
 import 'library_turns.dart';
+import 'navigation.dart';
 import 'providers.dart';
 import 'report_paths.dart';
 import 'tasks.dart';
@@ -162,7 +163,15 @@ class MigrationActions {
 
   /// [offerUndo], inside the turn of the library.
   Future<bool> _offerUndo(LibraryEntry entry) async {
+    final library = ref.read(indexedLibrariesProvider)[entry.id];
+    final me = ref.read(settingsProvider).identity.memberId;
     for (final source in entry.rootKinds) {
+      // The repository is fixed by its creator only (SPEC §5.8 step 6).
+      if (source == RootKind.repository &&
+          library != null &&
+          !canFixRepository(library, me)) {
+        continue;
+      }
       final fix = await unfinishedFixOn(entry.rootOf(source));
       if (fix == null) continue;
       _log.warning(

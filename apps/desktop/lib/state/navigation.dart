@@ -299,6 +299,28 @@ final toSortProvider = Provider<List<ToSortLibrary>>((ref) {
   ];
 });
 
+/// The configured collab libraries whose organization is not finished
+/// (`ready` false) and that this member can finish: the application opens
+/// their "To sort" page (SPEC §5.8 step 6).
+final preparingLibrariesProvider = Provider<Set<LibraryId>>((ref) {
+  final libraries = ref.watch(indexedLibrariesProvider);
+  final me = ref.watch(settingsProvider.select((s) => s.identity.memberId));
+  return {
+    for (final entry in ref.watch(settingsProvider.select((s) => s.libraries)))
+      if (libraries[entry.id] case final library?)
+        if (library.collab?.ready == false && canFixRepository(library, me))
+          entry.id,
+  };
+});
+
+/// Whether the member of this installation may fix the repository of
+/// [library] in place: only the member who created a collab library (SPEC
+/// §5.8 step 6); a library without `createdBy` has no restriction. The
+/// member is the identity of the installation (the
+/// per-library identity comes with #108).
+bool canFixRepository(Library library, MemberId me) =>
+    library.collab?.createdBy == null || library.collab!.createdBy == me;
+
 /// Versions without metadata in layout libraries ("To adopt", SPEC §4.2);
 /// none of a title of a repository, read only (#181).
 final toAdoptProvider = Provider<List<(Title, Version)>>((ref) {

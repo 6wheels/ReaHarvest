@@ -32,6 +32,15 @@ Future<void> writeLibrary(RepositoryStorage storage, Library library) {
   return storage.write(libraryFileName, Stream.value(utf8.encode('$text\n')));
 }
 
+/// Finishes the organization of the collab library in [storage]: writes
+/// `ready: true` in its `.library.json`, the other fields kept (SPEC §5.8
+/// step 6). Throws [StateError] when there is no collab library.
+Future<void> finishOrganization(RepositoryStorage storage) async {
+  final library = await readLibrary(storage);
+  if (library?.collab == null) throw StateError('No collab library');
+  await writeLibrary(storage, library!.withReady());
+}
+
 /// Adds the intermediate folders of the existing [paths] (folders or
 /// titles, moved or created there) to the known values of the library in
 /// [storage], when it declares some (SPEC §3.1): a value created by a move

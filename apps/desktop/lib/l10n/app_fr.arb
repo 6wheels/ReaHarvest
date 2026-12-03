@@ -463,5 +463,14 @@
   "organizeSummaryHint": "Rien n'est écrit avant d'organiser le dossier.",
   "organizeAction": "Organiser",
   "organizeFailed": "Le dossier n'a pas pu être organisé. Fichiers écrits avant l'échec :\n{written}",
-  "organizeFailedNothing": "Le dossier n'a pas pu être organisé. Rien n'a été écrit."
+  "organizeFailedNothing": "Le dossier n'a pas pu être organisé. Rien n'a été écrit.",
+  "finishOrganization": "Terminer l'organisation…",
+  "finishOrganizationTitle": "Terminer l'organisation de {name} ?",
+  "finishOrganizationBody": "Les membres pourront rejoindre cette bibliothèque. Les éléments restants restent dans « À ranger ».",
+  "finishOrganizationAction": "Terminer",
+  "finishRefusedFixToUndo": "Une correction est à annuler : annulez-la avant de terminer l'organisation.",
+  "finishRefusedInventoryIncomplete": "L'inventaire de la dernière migration est incomplet : les fichiers ne peuvent pas être vérifiés.",
+  "finishRefusedInventoryGap": "Contrôle de l'inventaire : fichiers manquants ou modifiés",
+  "organizeOnlyCreator": "Ce dossier ne peut être organisé que par {name}.",
+  "taskFinishOrganization": "Terminer l'organisation"
 }

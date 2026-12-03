@@ -132,6 +132,93 @@ void main() {
       expect(scan.candidates.single.root, 'Artist/Album/Song');
     });
 
+    group('finishes the organization', () {
+      late LibraryEntry entry;
+      late MountedFolderStorage storage;
+
+      setUp(() async {
+        entry = await organize();
+        await waitForTasks();
+        storage = MountedFolderStorage(repository);
+      });
+
+      Future<FinishRefused> refused() async {
+        try {
+          await catalog.finish(entry.id);
+        } on FinishRefused catch (e) {
+          // Nothing is written.
+          expect((await readLibrary(storage))!.collab!.ready, isFalse);
+          return e;
+        }
+        fail('The end should be refused');
+      }
+
+      test('writes ready, keeping the other fields', () async {
+        final before = (await readLibrary(storage))!;
+        await catalog.finish(entry.id);
+
+        final after = (await readLibrary(storage))!;
+        expect(after.collab!.ready, isTrue);
+        expect(after.collab!.createdBy, me);
+        expect(after.collab!.groupId, before.collab!.groupId);
+        expect(after.members, before.members);
+        expect(after.knownValues.paths, before.knownValues.paths);
+        expect(container.read(preparingLibrariesProvider), isEmpty);
+      });
+
+      test('after a migration whose inventory holds', () async {
+        final migration = Migration.start(storage);
+        await migration.inventory.take(xxh3Hasher(storage));
+        await catalog.finish(entry.id);
+        expect((await readLibrary(storage))!.collab!.ready, isTrue);
+      });
+
+      test('is refused to a member who is not the creator', () async {
+        final library = (await readLibrary(storage))!;
+        await writeLibrary(
+          storage,
+          Library(
+            id: library.id,
+            mode: library.mode,
+            layout: library.layout,
+            collab: CollabSettings(
+              groupId: library.collab!.groupId,
+              createdBy: const MemberId('someone-else'),
+            ),
+          ),
+        );
+        expect((await refused()).problem, FinishProblem.notCreator);
+      });
+
+      test('is refused while a fix is left to undo', () async {
+        final migration = Migration.start(storage);
+        await migration.inventory.take(xxh3Hasher(storage));
+        await migration.journal.startFix('organizeTitle', 'Artist');
+        expect((await refused()).problem, FinishProblem.fixToUndo);
+      });
+
+      test('is refused when the inventory shows a gap', () async {
+        final migration = Migration.start(storage);
+        await migration.inventory.take(xxh3Hasher(storage));
+        File(p.join(repository, 'Artist/Album/Song/v1.rpp')).deleteSync();
+        final e = await refused();
+        expect(e.problem, FinishProblem.inventoryGap);
+        expect(
+          e.report.items[ReportKind.fileLost]!.single.path,
+          endsWith('v1.rpp'),
+        );
+      });
+
+      test('is refused when the inventory is not complete', () async {
+        final folder = '$migrationFolderName/2026-01-01_000000_000';
+        Directory(p.join(repository, folder)).createSync(recursive: true);
+        File(p.join(repository, folder, Inventory.fileName)).writeAsStringSync(
+          '{"path":"a.rpp","size":1,"modified":1,"hash":"00"}\n',
+        );
+        expect((await refused()).problem, FinishProblem.inventoryIncomplete);
+      });
+    });
+
     test('keeps the client id of the installation', () async {
       await container
           .read(settingsProvider.notifier)

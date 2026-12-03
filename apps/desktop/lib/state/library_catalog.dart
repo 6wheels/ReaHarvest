@@ -14,6 +14,7 @@ import 'package:reaharvest_repository/reaharvest_repository.dart';
 import 'library_scans.dart';
 import 'navigation.dart';
 import 'providers.dart';
+import 'report_paths.dart';
 import 'tasks.dart';
 
 final _log = Logger('library.catalog');
@@ -32,6 +33,31 @@ enum LibraryProblem {
   /// The library already holds titles: its layout cannot change without a
   /// migration (SPEC §3.1).
   layoutLocked,
+}
+
+/// Why the organization of a collaboration folder cannot be finished.
+enum FinishProblem {
+  /// The member is not the creator of the library.
+  notCreator,
+
+  /// A fix is left to undo.
+  fixToUndo,
+
+  /// The inventory check of the latest migration shows a gap; the report
+  /// of the gaps is in [FinishRefused.report].
+  inventoryGap,
+
+  /// The latest inventory is not complete.
+  inventoryIncomplete,
+}
+
+/// The end of the organization is refused ([FinishProblem]); nothing was
+/// written.
+final class FinishRefused implements Exception {
+  const FinishRefused(this.problem, [this.report = const Report()]);
+
+  final FinishProblem problem;
+  final Report report;
 }
 
 /// Why the folders of a collaboration folder to organize are refused.
@@ -276,6 +302,48 @@ class LibraryCatalog {
     return entry;
   }
 
+  /// Finishes the organization of the collab library [id] (SPEC §5.8 step
+  /// 6), as a foreground task in the turn of the library: refused
+  /// ([FinishRefused]) while a fix is left to undo or the inventory check
+  /// of the latest migration shows a gap; otherwise writes `ready: true` in
+  /// the `.library.json` of the repository, then rescans.
+  Future<void> finish(LibraryId id) async {
+    final entry = ref.libraryEntry(id);
+    final root = entry.libraryRoot;
+    await ref
+        .read(tasksProvider.notifier)
+        .run(
+          (l10n) => l10n.taskFinishOrganization,
+          (task) async {
+            final library = await readLibrary(MountedFolderStorage(root));
+            final me = ref.read(settingsProvider).identity.memberId;
+            if (library == null || !canFixRepository(library, me)) {
+              throw const FinishRefused(FinishProblem.notCreator);
+            }
+            if (await unfinishedFixOn(root) != null) {
+              throw const FinishRefused(FinishProblem.fixToUndo);
+            }
+            final report = await _checkInventoryIsolated(root);
+            if (report == null) {
+              throw const FinishRefused(FinishProblem.inventoryIncomplete);
+            }
+            if (!report.isEmpty) {
+              throw FinishRefused(
+                FinishProblem.inventoryGap,
+                rootedReport(root, report),
+              );
+            }
+            await finishOrganization(MountedFolderStorage(root));
+            _log.info('Organization of ${entry.displayName} finished');
+            task.step((l10n) => l10n.taskStepScan);
+            await ref.read(libraryScansProvider).scan(entry);
+          },
+          foreground: true,
+          quiet: true,
+          library: id,
+        );
+  }
+
   /// Known values of the library [entry], and those still used by a folder
   /// in any of its roots (paths joined with `/`), which cannot be removed
   /// (SPEC §3.1).
@@ -360,6 +428,24 @@ class LibraryCatalog {
     ref.invalidate(navigationProvider);
     _log.info('Removed library $id (files left untouched)');
   }
+}
+
+/// [_checkInventory] in an isolate (a top-level function: the closure holds
+/// no state of the catalog).
+Future<Report?> _checkInventoryIsolated(String root) =>
+    Isolate.run(() => _checkInventory(root));
+
+/// The inventory check of the latest migration of the folder [root]: its
+/// gaps, none without migration, null when its inventory is not complete.
+Future<Report?> _checkInventory(String root) async {
+  final storage = MountedFolderStorage(root);
+  final migration = await Migration.latest(storage);
+  if (migration == null) return const Report();
+  if (!migration.inventory.isComplete) return null;
+  return migration.inventory.check(
+    xxh3Hasher(storage),
+    locate: migration.journal.locate,
+  );
 }
 
 /// Same layout levels and render mapping.
