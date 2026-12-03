@@ -202,6 +202,7 @@ class FakeVersionActions extends VersionActions {
   final adopted = <(String, String)>[];
   final adoptedOwners = <MemberId?>[];
   final separated = <String>[];
+  final rendered = <String>[];
   final created = <(String, String, String?)>[];
   final edited = <(String, String, String)>[];
   final statuses = <(String, String?)>[];
@@ -286,6 +287,10 @@ class FakeVersionActions extends VersionActions {
   @override
   Future<void> separateDuplicate(Title title, Version version) async =>
       separated.add(version.fileName);
+
+  @override
+  Future<void> renderIntoRenders(Title title, Version version) async =>
+      rendered.add(version.fileName);
 }
 
 /// Migration actions recording calls, without file system access.
@@ -361,6 +366,8 @@ void main() {
     NavigationSettings navigation = const NavigationSettings(),
     String language = 'en',
     List<LibraryIssue> issues = const [],
+    List<LibraryIssue> versionIssues = const [],
+    List<LibraryIssue> titleIssues = const [],
     List<ToSortLibrary> toSort = const [],
     List<LibraryEntry> configured = const [band],
     Map<LibraryId, Library>? indexed,
@@ -398,6 +405,13 @@ void main() {
             indexed ?? {demoLibrary.id: demoLibrary},
           ),
           issuesProvider.overrideWithValue(issues),
+          versionIssuesProvider.overrideWith(
+            (ref, site) => [
+              for (final i in versionIssues)
+                if (i.item.path == site.$3) i,
+            ],
+          ),
+          titleIssuesProvider.overrideWith((ref, site) => titleIssues),
           toSortProvider.overrideWithValue(toSort),
           titleFiguresProvider.overrideWith(
             (ref, title) => figuresOf(title, const []),
@@ -1143,6 +1157,7 @@ void main() {
       issues: [
         (
           library: band.id,
+          source: RootKind.workspace,
           kind: ReportKind.orphanNode,
           item: const ReportItem('Band/Old/.node.json'),
         ),
@@ -1372,6 +1387,7 @@ void main() {
       issues: [
         (
           library: shown[0].libraryId,
+          source: RootKind.workspace,
           kind: ReportKind.missingMedia,
           item: ReportItem(
             '${shown[0].path}/${shown[0].versions.first.fileName}',
@@ -2343,6 +2359,288 @@ void main() {
     expect(find.byType(TextField), findsNothing);
   });
 
+  group('issues of a version and of a title (#84)', () {
+    const project =
+        'Sample Artist/Album 2/Midnight Ferry/'
+        'Midnight Ferry v1/Midnight Ferry v1.rpp';
+
+    LibraryIssue issue(ReportKind kind, String path, [String? detail]) => (
+      library: demoLibrary.id,
+      source: RootKind.workspace,
+      kind: kind,
+      item: ReportItem(path, detail),
+    );
+
+    /// The demo titles, [change] applied to Midnight Ferry.
+    List<Title> titles(Title Function(Title) change) => [
+      for (final t in demoTitles())
+        t.levels['title'] == 'Midnight Ferry' ? change(t) : t,
+    ];
+
+    Title readOnly(Title t) => Title(
+      id: t.id,
+      libraryId: t.libraryId,
+      path: t.path,
+      levels: t.levels,
+      versions: t.versions,
+      versionStatuses: t.versionStatuses,
+      source: RootKind.repository,
+    );
+
+    Title withoutFolder(Title t) => Title(
+      id: t.id,
+      libraryId: t.libraryId,
+      path: t.path,
+      levels: t.levels,
+      versions: [
+        for (final v in t.versions)
+          Version(
+            fileName: v.fileName,
+            modified: v.modified,
+            size: v.size,
+            metadata: v.metadata,
+          ),
+      ],
+      versionStatuses: t.versionStatuses,
+    );
+
+    final media = issue(
+      ReportKind.mediaOutsideVersion,
+      project,
+      '../shared/kick.wav\nsnare.wav',
+    );
+    final render = issue(ReportKind.renderFileForm, project, 'D:/Export');
+
+    testWidgets('no section without issues', (tester) async {
+      await pumpApp(tester, titles: demoTitles());
+      await openMidnightFerry(tester);
+      expect(find.text('ISSUES'), findsNothing);
+    });
+
+    testWidgets('are shown with their details, hints and actions', (
+      tester,
+    ) async {
+      await pumpApp(
+        tester,
+        titles: demoTitles(),
+        versionIssues: [
+          media,
+          issue(ReportKind.missingMedia, project, 'gone.wav'),
+          issue(ReportKind.externalMedia, project, 'C:/loop.wav'),
+          issue(ReportKind.referencedByPlugin, project),
+        ],
+      );
+      await openMidnightFerry(tester);
+      expect(find.text('ISSUES'), findsOne);
+      expect(find.text('Media outside the version folder'), findsOne);
+      expect(find.text('../shared/kick.wav'), findsOne);
+      expect(find.text('snare.wav'), findsOne);
+      expect(find.text('Media not found'), findsOne);
+      expect(find.textContaining('locate them from REAPER'), findsOne);
+      expect(find.textContaining('copy them into the Media'), findsOne);
+      // The other kinds have no action.
+      expect(find.text('Organize the media of this version…'), findsOne);
+      expect(find.text('Render into Renders'), findsNothing);
+    });
+
+    testWidgets('the media of the version are organized after a preview', (
+      tester,
+    ) async {
+      await pumpApp(
+        tester,
+        titles: demoTitles(),
+        versionIssues: [
+          issue(ReportKind.recordPathNotMedia, project, 'audio-files'),
+        ],
+      );
+      await openMidnightFerry(tester);
+      await tester.tap(find.text('Organize the media of this version…'));
+      await tester.pumpAndSettle();
+      // The title of the preview and its button.
+      expect(find.text('Organize the media of this version'), findsNWidgets(2));
+      // Cancelled: nothing runs.
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(migration.fixed, isEmpty);
+
+      await tester.tap(find.text('Organize the media of this version…'));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.widgetWithText(FilledButton, 'Organize the media of this version'),
+      );
+      await tester.pumpAndSettle();
+      final (library, fixes) = migration.fixed.single;
+      expect(library, demoLibrary.id);
+      expect(fixes.single, isA<OrganizeVersionMedia>());
+      expect(fixes.single.path, project.substring(0, project.lastIndexOf('/')));
+      expect(fixes.single.versions.single.source, project);
+    });
+
+    testWidgets('the fixes wait for REAPER to be closed', (tester) async {
+      final reaperOpen = ValueNotifier(true);
+      await pumpApp(
+        tester,
+        titles: demoTitles(),
+        reaperOpen: reaperOpen,
+        versionIssues: [media, render],
+      );
+      await openMidnightFerry(tester);
+      await tester.tap(find.text('Render into Renders'));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.widgetWithText(FilledButton, 'Render into Renders'),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('REAPER is open'), findsOne);
+      reaperOpen.value = false;
+      await tester.tap(find.text('Retry'));
+      await tester.pumpAndSettle();
+      expect(versions.rendered, ['Midnight Ferry v1/Midnight Ferry v1.rpp']);
+    });
+
+    testWidgets('the render target is set in the version folder only', (
+      tester,
+    ) async {
+      await pumpApp(tester, titles: demoTitles(), versionIssues: [render]);
+      await openMidnightFerry(tester);
+      expect(find.text('Organize the media of this version…'), findsNothing);
+      await tester.tap(find.text('Render into Renders'));
+      await tester.pumpAndSettle();
+      // The dialog tells the current target and the new one; cancelled,
+      // nothing is written (a single call below).
+      expect(find.textContaining('from D:/Export to Renders'), findsOne);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Render into Renders'));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.widgetWithText(FilledButton, 'Render into Renders'),
+      );
+      await tester.pumpAndSettle();
+      expect(versions.rendered, hasLength(1));
+    });
+
+    testWidgets('no render target fix when versions share the folder', (
+      tester,
+    ) async {
+      Title shared(Title t) => Title(
+        id: t.id,
+        libraryId: t.libraryId,
+        path: t.path,
+        levels: t.levels,
+        versions: [
+          for (final v in t.versions)
+            Version(
+              fileName: v.fileName,
+              modified: v.modified,
+              size: v.size,
+              folder: t.versions.first.folder,
+              metadata: v.metadata,
+            ),
+        ],
+        versionStatuses: t.versionStatuses,
+      );
+      await pumpApp(tester, titles: titles(shared), versionIssues: [render]);
+      await openMidnightFerry(tester);
+      expect(find.text('ISSUES'), findsOne);
+      expect(find.text('Render into Renders'), findsNothing);
+    });
+
+    testWidgets('no media fix outside a version folder', (tester) async {
+      await pumpApp(
+        tester,
+        titles: titles(withoutFolder),
+        versionIssues: [media],
+      );
+      await openMidnightFerry(tester);
+      expect(find.text('ISSUES'), findsOne);
+      expect(find.text('Organize the media of this version…'), findsNothing);
+    });
+
+    testWidgets('no render target fix outside a version folder', (
+      tester,
+    ) async {
+      await pumpApp(
+        tester,
+        titles: titles(withoutFolder),
+        versionIssues: [render],
+      );
+      await openMidnightFerry(tester);
+      expect(find.text('ISSUES'), findsOne);
+      expect(find.text('Render into Renders'), findsNothing);
+    });
+
+    testWidgets('no fix for a read only title', (tester) async {
+      await pumpApp(
+        tester,
+        titles: titles(readOnly),
+        versionIssues: [media, render],
+      );
+      await openMidnightFerry(tester);
+      expect(find.text('ISSUES'), findsOne);
+      expect(find.text('Organize the media of this version…'), findsNothing);
+      expect(find.text('Render into Renders'), findsNothing);
+    });
+
+    testWidgets('no fix for a version to adopt', (tester) async {
+      const glass =
+          'Sample Artist/Album 1/Glass Garden/'
+          'Glass Garden v1/Glass Garden v1.rpp';
+      await pumpApp(
+        tester,
+        titles: demoTitles(),
+        versionIssues: [issue(ReportKind.renderFileForm, glass), media],
+      );
+      await tester.tap(find.text('Glass Garden'));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.descendant(
+          of: find.byType(Overview),
+          matching: find.byTooltip('Open detail'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('ISSUES'), findsOne);
+      expect(find.text('Render into Renders'), findsNothing);
+    });
+
+    testWidgets('the header has no line without issues of the title', (
+      tester,
+    ) async {
+      await pumpApp(tester, titles: demoTitles(), titleIssues: [media]);
+      await openMidnightFerry(tester);
+      expect(find.text('Open To sort'), findsNothing);
+    });
+
+    testWidgets('the header lists the issues of the title and opens To sort', (
+      tester,
+    ) async {
+      await pumpApp(
+        tester,
+        titles: demoTitles(),
+        titleIssues: [
+          issue(
+            ReportKind.projectInTitleFolder,
+            'Sample Artist/Album 2/Midnight Ferry/loose.rpp',
+          ),
+          issue(
+            ReportKind.projectInTitleFolder,
+            'Sample Artist/Album 2/Midnight Ferry/other.rpp',
+          ),
+          // A version project: told by its own pane.
+          media,
+        ],
+      );
+      await openMidnightFerry(tester);
+      expect(find.text('Projects directly in the title folder'), findsOne);
+      expect(find.text('Media outside the version folder'), findsNothing);
+      await tester.tap(find.text('Open To sort'));
+      await tester.pumpAndSettle();
+      expect(find.byType(ToSortPage), findsOne);
+    });
+  });
+
   testWidgets('keeps only one version after one confirmation', (tester) async {
     await pumpApp(tester, titles: demoTitles());
     await openMidnightFerry(tester);
@@ -2652,6 +2950,7 @@ void main() {
       issues: [
         (
           library: band.id,
+          source: RootKind.workspace,
           kind: ReportKind.titleTooHigh,
           item: const ReportItem.misplaced(
             'Artist/Old',

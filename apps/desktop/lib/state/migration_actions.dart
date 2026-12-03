@@ -67,6 +67,26 @@ class MigrationActions {
     (l10n) => l10n.taskFix(fixes.length),
   );
 
+  /// The fix bringing the media of the adopted [version] of [title], in its
+  /// own version folder, into its `Media/` (#84).
+  static OrganizeVersionMedia versionMediaFix(Title title, Version version) =>
+      OrganizeVersionMedia(
+        FixVersion(
+          joinPath(title.path, version.fileName),
+          folder: version.folder!,
+          label: version.metadata?.label ?? '',
+        ),
+      );
+
+  /// Applies the fix of the media of [version] of [title]
+  /// ([versionMediaFix]) in the root of the title, as [fix] does: a task
+  /// whose report is shown at the end, then the rescan of the library.
+  Future<Report?> organizeVersionMedia(Title title, Version version) => fix(
+    title.libraryId,
+    [versionMediaFix(title, version)],
+    source: title.source,
+  );
+
   /// Runs [fixes] on [entry] as a batch in one isolate, so that no file is
   /// lost (SPEC §5.8 step 5, [runMigrationBatchOn]) in its root [source],
   /// its steps shown under the task. Then, also after a cancellation, the

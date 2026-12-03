@@ -114,6 +114,7 @@ const showcaseSectionIds = [
   'foreground_popup',
   'forms',
   'to_sort',
+  'issues',
   'statistics',
   'title_detail',
   'chrome',
@@ -1312,6 +1313,74 @@ class _UiShowcaseAppState extends State<UiShowcaseApp> {
           ),
         ),
       ]),
+      _Section(
+        'issues',
+        'Issues of a version and of a title',
+        'IssueList in the version pane, IssueLine in the title header.',
+        [
+          _Specimen(
+            'IssueList — kinds with details, hints and the two fixes',
+            width: 560,
+            child: IssueList(
+              'Issues',
+              const [
+                IssueEntry(
+                  'Media outside the version folder',
+                  details: ['../shared/kick.wav', 'audio-files/snare.wav'],
+                ),
+                IssueEntry(
+                  'Record path other than Media',
+                  details: ['audio-files'],
+                ),
+                IssueEntry(
+                  'Render target outside Renders',
+                  details: ['D:/Export/Renders'],
+                ),
+                IssueEntry(
+                  'Missing media',
+                  details: ['vocals-take3.wav'],
+                  hint:
+                      'Files not found: locate them from REAPER, or restore '
+                      'them.',
+                ),
+              ],
+              actions: [
+                IssueAction(
+                  'Organize the media of this version…',
+                  Icons.drive_file_move_outlined,
+                  () {},
+                ),
+                IssueAction('Render into Renders', Icons.output_rounded, () {}),
+              ],
+            ),
+          ),
+          _Specimen(
+            'IssueList — an issue without fix',
+            width: 560,
+            child: IssueList('Issues', const [
+              IssueEntry(
+                'Media outside the library',
+                details: ['C:/Samples/loop.wav'],
+                hint:
+                    'Files outside the library: copy them into the Media '
+                    'folder of the version from REAPER.',
+              ),
+            ]),
+          ),
+          _Specimen(
+            'IssueLine — title issues with the link to To sort',
+            width: 640,
+            child: IssueLine(
+              labels: const [
+                'Project directly in the title folder',
+                'Member subfolder',
+              ],
+              openLabel: 'Open To sort',
+              onOpen: () {},
+            ),
+          ),
+        ],
+      ),
       _Section(
         'statistics',
         'Statistics',

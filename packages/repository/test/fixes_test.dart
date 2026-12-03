@@ -1037,4 +1037,113 @@ void main() {
     const attach = AttachFile('a.txt', 'T');
     expect(attach.withChoices(versions: const [], force: true), same(attach));
   });
+
+  group('organizing the media of one version', () {
+    OrganizeVersionMedia mediaFix(String source) =>
+        OrganizeVersionMedia(version(source));
+
+    /// An adopted version `$song/v/v.rpp` of a title with a node file,
+    /// referencing [media].
+    void adopted(List<String> media, {String record = 'audio-files'}) {
+      title(song);
+      put(
+        '$song/v/v.rpp',
+        setExtState(
+          rpp(media, record: record),
+          VersionMetadata.section,
+          const VersionMetadata(id: VersionId('01JADOPTED')).toExtState(),
+        ),
+      );
+    }
+
+    test('moves the media into its Media, rewrites, keeps the rest', () async {
+      adopted([r'..\wave\a.wav', 'audio-files/b.wav']);
+      put('$song/wave/a.wav', 'a');
+      put('$song/v/audio-files/b.wav', 'b');
+      put('$song/score.pdf', 'score');
+      final nodeBefore = file('$song/.node.json').readAsStringSync();
+      final date = DateTime(2020, 1, 2, 3, 4, 5);
+      file('$song/v/v.rpp').setLastModifiedSync(date);
+      final m = await migration();
+
+      final report = await applyFixes(m, [mediaFix('$song/v/v.rpp')]);
+
+      expect(report.items[ReportKind.mediaMoved], hasLength(2));
+      expect(file('$song/v/Media/a.wav').readAsStringSync(), 'a');
+      expect(file('$song/v/Media/b.wav').readAsStringSync(), 'b');
+      expect(file('$song/wave/a.wav').existsSync(), isFalse);
+      expect(Directory('${root.path}/$song/v/Renders').existsSync(), isTrue);
+      expect(media('$song/v/v.rpp'), contains('Media'));
+      expect(
+        file('$song/v/v.rpp').readAsStringSync(),
+        contains('RECORD_PATH Media'),
+      );
+      expect(idOf('$song/v/v.rpp'), const VersionId('01JADOPTED'));
+      // Nothing else of the title moves or changes.
+      expect(file('$song/score.pdf').existsSync(), isTrue);
+      expect(Directory('${root.path}/$song/Assets').existsSync(), isFalse);
+      expect(file('$song/.node.json').readAsStringSync(), nodeBefore);
+      expect(file('$song/v/v.rpp').lastModifiedSync(), date);
+      expect(await noLoss(m), isTrue);
+    });
+
+    test('copies a media another project uses, moves the others', () async {
+      adopted([r'..\wave\a.wav', r'..\wave\own.wav']);
+      put('$song/wave/a.wav', 'a');
+      put('$song/wave/own.wav', 'own');
+      put('$song/w/w.rpp', rpp([r'..\wave\a.wav']));
+      final m = await migration();
+
+      final report = await applyFixes(
+        m,
+        [mediaFix('$song/v/v.rpp')],
+        usage: {
+          '$song/wave/a.wav': ['$song/v/v.rpp', '$song/w/w.rpp'],
+          '$song/wave/own.wav': ['$song/v/v.rpp'],
+        },
+      );
+
+      expect(report.items[ReportKind.mediaCopied], hasLength(1));
+      expect(report.items[ReportKind.mediaMoved], hasLength(1));
+      expect(file('$song/wave/a.wav').existsSync(), isTrue);
+      expect(file('$song/wave/own.wav').existsSync(), isFalse);
+      expect(file('$song/v/Media/a.wav').existsSync(), isTrue);
+      expect(file('$song/v/Media/own.wav').existsSync(), isTrue);
+      expect(media('$song/w/w.rpp'), contains('wave'));
+    });
+
+    test('only sets the record path of a version already in order', () async {
+      adopted(['Media/a.wav']);
+      put('$song/v/Media/a.wav', 'a');
+      final m = await migration();
+
+      final report = await applyFixes(m, [mediaFix('$song/v/v.rpp')]);
+
+      expect(report.items[ReportKind.mediaNormalized], isNotEmpty);
+      expect(file('$song/v/Media/a.wav').readAsStringSync(), 'a');
+      expect(
+        file('$song/v/v.rpp').readAsStringSync(),
+        contains('RECORD_PATH Media'),
+      );
+    });
+
+    test('leaves a version with a missing media as it is', () async {
+      adopted(['gone.wav']);
+      final before = file('$song/v/v.rpp').readAsStringSync();
+      final m = await migration();
+
+      final report = await applyFixes(m, [mediaFix('$song/v/v.rpp')]);
+
+      expect(report.items[ReportKind.missingMedia], isNotEmpty);
+      expect(file('$song/v/v.rpp').readAsStringSync(), before);
+    });
+
+    test('is the fix of the folder of the version, in its title', () {
+      final fix = mediaFix('$song/v/v.rpp');
+      expect(fix.path, '$song/v');
+      expect(fix.target, song);
+      expect(fix.kind, 'organizeVersionMedia');
+      expect(fix.withChoices(versions: fix.versions, force: true), same(fix));
+    });
+  });
 }

@@ -200,6 +200,7 @@ void main() {
     WidgetTester tester,
     List<ToSortLibrary> libraries, {
     MemberId me = const MemberId('M'),
+    ToSortCard? focus,
   }) async {
     tester.view.physicalSize = const Size(1000, 2400);
     tester.view.devicePixelRatio = 1;
@@ -231,7 +232,7 @@ void main() {
                 GlobalMaterialLocalizations.delegate,
               ],
               supportedLocales: AppLocalizations.supportedLocales,
-              home: const Scaffold(body: ToSortList()),
+              home: Scaffold(body: ToSortList(focus: focus)),
             );
           },
         ),
@@ -383,6 +384,32 @@ organizeTitle Jazz/Song -> Jazz/_Unassigned/Song, forced
       [for (final f in migration.fixed.last.$2) f.kind],
       ['organizeTitle', 'attachVersions'],
     );
+  });
+
+  testWidgets('shows the card asked for first (#84)', (tester) async {
+    await pump(tester, [
+      band(candidates: [_composed, _copy, _clean], members: [_alice]),
+    ]);
+    double top(String text) => tester.getTopLeft(find.text(text)).dy;
+    expect(top('Song'), lessThan(top('Copy')));
+
+    await pump(
+      tester,
+      [
+        band(candidates: [_composed, _copy, _clean], members: [_alice]),
+      ],
+      focus: ((_band.id, RootKind.workspace), _copy.root),
+    );
+    expect(top('Copy'), lessThan(top('Song')));
+    // A card that is not there changes nothing.
+    await pump(
+      tester,
+      [
+        band(candidates: [_composed, _copy, _clean], members: [_alice]),
+      ],
+      focus: ((_band.id, RootKind.workspace), 'Nothing'),
+    );
+    expect(top('Song'), lessThan(top('Copy')));
   });
 
   testWidgets('a change on a card rebuilds that card and the counter only', (

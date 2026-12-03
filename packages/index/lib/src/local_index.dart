@@ -12,8 +12,14 @@ typedef FileHasher = Future<String> Function(String path);
 typedef IndexedFile = ({String path, FileStamp stamp, String? hash});
 
 /// An issue of a library: a [ScanResult.issues] item, or a corrupted
-/// ([ReportKind.corrupted]) or orphan node ([ReportKind.orphanNode]) file.
-typedef LibraryIssue = ({LibraryId library, ReportKind kind, ReportItem item});
+/// ([ReportKind.corrupted]) or orphan node ([ReportKind.orphanNode]) file,
+/// with the root it was found in.
+typedef LibraryIssue = ({
+  LibraryId library,
+  RootKind source,
+  ReportKind kind,
+  ReportItem item,
+});
 
 /// Rows of one root of a library: its id and the name of the root
 /// ([RootKind.name]).
@@ -723,11 +729,32 @@ final class LocalIndex {
   List<LibraryIssue> issues({LibraryId? library, ReportKind? kind}) =>
       _snapshot(() => _issues(library: library, kind: kind));
 
-  /// [issues], only those of [source] when set.
+  /// The issues of the root [source] of [library] whose path is [path]
+  /// (e.g. the project of a version), by kind then detail order.
+  List<LibraryIssue> issuesAt(
+    LibraryId library,
+    RootKind source,
+    String path,
+  ) => _snapshot(() => _issues(library: library, source: source, path: path));
+
+  /// The issues of the root [source] of [library] found for the title
+  /// candidate whose folder is [root] (the layout issues of a title, and
+  /// those of its projects).
+  List<LibraryIssue> issuesOfCandidate(
+    LibraryId library,
+    RootKind source,
+    String root,
+  ) => _snapshot(
+    () => _issues(library: library, source: source, candidate: root),
+  );
+
+  /// [issues], only those of [source], [path] and [candidate] when set.
   List<LibraryIssue> _issues({
     LibraryId? library,
     RootKind? source,
     ReportKind? kind,
+    String? path,
+    String? candidate,
   }) {
     final layouts = {
       for (final r in _db.select('SELECT id, json FROM libraries'))
@@ -739,13 +766,15 @@ final class LocalIndex {
     final rows = _db.select(
       'SELECT DISTINCT library_id, source, kind, path, detail, level, target '
       'FROM issues WHERE (?1 IS NULL OR library_id = ?1) '
-      'AND (?2 IS NULL OR source = ?2) AND (?3 IS NULL OR kind = ?3)',
-      [library, source?.name, kind?.name],
+      'AND (?2 IS NULL OR source = ?2) AND (?3 IS NULL OR kind = ?3) '
+      'AND (?4 IS NULL OR path = ?4) AND (?5 IS NULL OR candidate = ?5)',
+      [library, source?.name, kind?.name, path, candidate],
     );
     return [
       for (final r in rows)
         (
           library: LibraryId(r['library_id'] as String),
+          source: RootKind.values.byName(r['source'] as String),
           kind: ReportKind.values.byName(r['kind'] as String),
           item: _item(r, layouts[r['library_id']]),
         ),

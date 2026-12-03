@@ -23,8 +23,9 @@ import 'outside_file.dart';
 import 'to_sort_item.dart';
 import 'version_fields.dart';
 
-/// A title candidate of a root of a library, the key of its card.
-typedef _CardKey = (FixRoot, String);
+/// The card of the title candidate whose folder is the path, in the root of
+/// a library.
+typedef ToSortCard = (FixRoot, String);
 
 /// Statuses of the libraries (SPEC §5.9: the provided list until #47).
 Map<String, String> _statuses(AppLocalizations l10n) => {
@@ -126,15 +127,18 @@ final class _Choices {
 /// still there. A change on a card rebuilds that card and the counter
 /// only.
 class ToSortList extends ConsumerStatefulWidget {
-  const ToSortList({super.key});
+  const ToSortList({super.key, this.focus});
+
+  /// The card shown first, when it is there.
+  final ToSortCard? focus;
 
   @override
   ConsumerState<ToSortList> createState() => _ToSortListState();
 }
 
 class _ToSortListState extends ConsumerState<ToSortList> {
-  final _selected = <_CardKey>{};
-  final _choices = <_CardKey, _Choices>{};
+  final _selected = <ToSortCard>{};
+  final _choices = <ToSortCard, _Choices>{};
 
   /// Bumped by every change on a card: the counter and "Fix…" follow.
   final _edits = ValueNotifier(0);
@@ -154,10 +158,10 @@ class _ToSortListState extends ConsumerState<ToSortList> {
     final multiple = libraries.length > 1;
     final statuses = _statuses(l10n);
     final cards = <Widget>[];
-    final shown = <_CardKey, _Choices>{};
+    final shown = <ToSortCard, _Choices>{};
     // The cards the member can fix: not those of a repository organized by
     // another member (SPEC §5.8 step 6).
-    final fixable = <_CardKey, _Choices>{};
+    final fixable = <ToSortCard, _Choices>{};
     final notices = <Widget>[];
     final finishing = <ToSortLibrary>[];
     final outside = <Widget>[];
@@ -247,6 +251,10 @@ class _ToSortListState extends ConsumerState<ToSortList> {
           finishing.length > 1 ? library.entry.displayName : null,
         ),
       );
+    }
+    if (widget.focus case final focus?) {
+      final at = cards.indexWhere((w) => w.key == ValueKey(focus));
+      if (at > 0) cards.insert(0, cards.removeAt(at));
     }
     // A card gone from the scan forgets its choices and its selection.
     _choices.removeWhere((key, _) => !shown.containsKey(key));
@@ -391,7 +399,7 @@ class _ToSortListState extends ConsumerState<ToSortList> {
 
   /// "Select all", the counter and "Fix…" over the [shown] cards: the
   /// selected ones, all of them when none is.
-  Widget _header(BuildContext context, Map<_CardKey, _Choices> shown) {
+  Widget _header(BuildContext context, Map<ToSortCard, _Choices> shown) {
     final l10n = AppLocalizations.of(context);
     final keys = shown.keys.toSet();
     final selected = _selected.intersection(keys);

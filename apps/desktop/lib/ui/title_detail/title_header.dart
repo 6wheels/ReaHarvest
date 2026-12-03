@@ -1,14 +1,19 @@
 import 'package:material_ui/material_ui.dart' hide Title;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:reaharvest_domain/reaharvest_domain.dart';
+import 'package:reaharvest_repository/reaharvest_repository.dart' show joinPath;
 
 import '../../l10n/app_localizations.dart';
+import '../../state/navigation.dart';
 import '../../state/providers.dart';
 import '../../theme/app_theme.dart';
 import '../aurora.dart';
 import '../formats.dart';
+import '../kit/kit.dart';
 import '../labels.dart';
+import '../report_dialog.dart';
 import '../status_trail.dart';
+import '../to_sort/to_sort_page.dart';
 import 'move_dialog.dart';
 import 'title_tags.dart';
 
@@ -134,6 +139,18 @@ class Header extends ConsumerWidget {
           if (t != null) ...[
             const SizedBox(height: Space.m),
             StatusTrail(t.status, large: true),
+            if (_titleIssues(ref, t) case final kinds when kinds.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: Space.s),
+                child: IssueLine(
+                  labels: [for (final k in kinds) reportKindLabel(l10n, k)],
+                  openLabel: l10n.openToSort,
+                  onOpen: () => openToSort(
+                    context,
+                    focus: ((t.libraryId, t.source), t.path),
+                  ),
+                ),
+              ),
             if (canMove)
               Align(
                 alignment: Alignment.centerRight,
@@ -155,6 +172,20 @@ class Header extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// Kinds of the issues of the candidate of [title] that do not target one
+/// of its versions (its layout issues, #84), without repeats.
+List<ReportKind> _titleIssues(WidgetRef ref, Title title) {
+  final versions = {
+    for (final v in title.versions) joinPath(title.path, v.fileName),
+  };
+  return {
+    for (final i in ref.watch(
+      titleIssuesProvider((title.libraryId, title.source, title.path)),
+    ))
+      if (!versions.contains(i.item.path)) i.kind,
+  }.toList();
 }
 
 /// Figure of the header stats; a dash when unknown.

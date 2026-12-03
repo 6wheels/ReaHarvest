@@ -54,17 +54,31 @@ class Choice<T> extends StatelessWidget {
 /// Previews the migration [fixes] of each library (dry run, SPEC §5.8 step
 /// 4): the plan of each fix, its counts and operations. Whether the user
 /// confirmed them.
+///
+/// The [title] of the dialog and the label of its [action] button default
+/// to the count of items to fix.
 Future<bool> confirmFixes(
   BuildContext context,
-  Map<FixRoot, List<MigrationFix>> fixes,
-) async =>
-    await showGlassDialog<bool>(context, (_) => FixPreview(fixes)) ?? false;
+  Map<FixRoot, List<MigrationFix>> fixes, {
+  String? title,
+  String? action,
+}) async =>
+    await showGlassDialog<bool>(
+      context,
+      (_) => FixPreview(fixes, title: title, action: action),
+    ) ??
+    false;
 
 /// The preview of [confirmFixes].
 class FixPreview extends ConsumerStatefulWidget {
-  const FixPreview(this.fixes, {super.key});
+  const FixPreview(this.fixes, {super.key, this.title, this.action});
 
   final Map<FixRoot, List<MigrationFix>> fixes;
+
+  /// Title of the dialog and label of its action button, when not the
+  /// count of items.
+  final String? title;
+  final String? action;
 
   @override
   ConsumerState<FixPreview> createState() => _FixPreviewState();
@@ -122,7 +136,7 @@ class _FixPreviewState extends ConsumerState<FixPreview> {
     final muted = context.type.caption.copyWith(color: context.colors.muted);
     final plans = _plans;
     return AlertDialog(
-      title: Text(l10n.taskFix(_count)),
+      title: Text(widget.title ?? l10n.taskFix(_count)),
       content: SizedBox(
         width: _previewWidth,
         child: switch ((plans, _error)) {
@@ -149,7 +163,7 @@ class _FixPreviewState extends ConsumerState<FixPreview> {
           onPressed: plans == null
               ? null
               : () => Navigator.of(context).pop(true),
-          child: Text(l10n.taskFix(_count)),
+          child: Text(widget.action ?? l10n.taskFix(_count)),
         ),
       ],
     );

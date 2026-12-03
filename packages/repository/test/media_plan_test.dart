@@ -781,6 +781,24 @@ void main() {
       expect(shallow.projects['$song/a.rpp']!.namedFiles, isEmpty);
     });
 
+    test('reads no sibling project for the media of one version', () async {
+      storage
+        ..put('$song/.node.json', '{}')
+        ..put('$song/v/v.rpp', rpp(['Media/a.wav']))
+        ..put('$song/w/w.rpp', rpp([]))
+        ..put('$song/x/x.rpp', rpp([]));
+
+      final gathered = await gatherFix(
+        storage,
+        OrganizeVersionMedia(version('$song/v/v.rpp', 'v')),
+      );
+
+      expect(storage.reads, ['$song/v/v.rpp']);
+      expect(gathered.targetIds, isEmpty);
+      expect(gathered.targetNames, {'v', 'w', 'x', '.node.json'});
+      expect(storage.listed, ['$song/v/**', song]);
+    });
+
     test('stops at an unreadable or missing project', () async {
       storage.put('$song/a.rpp', rpp([]));
       final gathered = await gatherFix(

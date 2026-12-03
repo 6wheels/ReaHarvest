@@ -292,6 +292,31 @@ final issuesProvider = Provider<List<LibraryIssue>>((ref) {
   return ref.watch(localIndexProvider).issues();
 });
 
+/// Where issues are looked up: a library, its root and a path of it.
+typedef IssueSite = (LibraryId, RootKind, String);
+
+/// Issues of the project at the path of an [IssueSite] (a version, SPEC
+/// §5.8 step 3), in the root it was found in.
+final versionIssuesProvider = Provider.family<List<LibraryIssue>, IssueSite>((
+  ref,
+  site,
+) {
+  ref.watch(indexRevisionProvider);
+  return ref.watch(localIndexProvider).issuesAt(site.$1, site.$2, site.$3);
+});
+
+/// Issues of the title candidate whose folder is the path of an
+/// [IssueSite]: those of its layout and of its projects.
+final titleIssuesProvider = Provider.family<List<LibraryIssue>, IssueSite>((
+  ref,
+  site,
+) {
+  ref.watch(indexRevisionProvider);
+  return ref
+      .watch(localIndexProvider)
+      .issuesOfCandidate(site.$1, site.$2, site.$3);
+});
+
 /// A root of a library as the "To sort" page shows it (SPEC §5.2, §5.8
 /// steps 3 and 4): its entry, the root, its configuration and the last
 /// scan of that root (title candidates, files outside any title,

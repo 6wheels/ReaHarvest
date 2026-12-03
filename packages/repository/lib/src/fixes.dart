@@ -1,5 +1,6 @@
 import 'package:reaharvest_domain/reaharvest_domain.dart';
 
+import 'library_path.dart';
 import 'media.dart';
 import 'media_plan.dart';
 import 'migration.dart';
@@ -216,6 +217,29 @@ final class AttachFile extends MigrationFix {
   /// Nothing to choose but its title: the same fix.
   @override
   AttachFile withChoices({
+    required List<FixVersion> versions,
+    required bool force,
+  }) => this;
+}
+
+/// Brings the media of one adopted version, already in its own version
+/// folder, into its `Media/` (SPEC §5.8 step 4, #84): [path] is the version
+/// folder, [target] the title folder, and the single version holds the
+/// project. Only the media move or are copied, and the references and the
+/// record path are rewritten: no title, label, owner, status, id, rename or
+/// `Assets/` change.
+final class OrganizeVersionMedia extends MigrationFix {
+  OrganizeVersionMedia(FixVersion version)
+    : super(parentOf(version.source), parentOf(parentOf(version.source)), [
+        version,
+      ], level: '');
+
+  @override
+  String get kind => 'organizeVersionMedia';
+
+  /// Nothing to choose: the same fix.
+  @override
+  OrganizeVersionMedia withChoices({
     required List<FixVersion> versions,
     required bool force,
   }) => this;

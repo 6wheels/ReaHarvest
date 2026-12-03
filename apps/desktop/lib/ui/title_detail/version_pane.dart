@@ -18,6 +18,7 @@ import 'adopt_form.dart';
 import 'history_view.dart';
 import 'version_controls.dart';
 import 'version_detail_view.dart';
+import 'version_issues.dart';
 
 /// Selected version: details, actions, missing plugins, duplicates and
 /// history.
@@ -157,6 +158,7 @@ class VersionPane extends ConsumerWidget {
                 : null,
           ),
         ],
+        VersionIssues(title, version),
         if (entry != null) ...[
           const SizedBox(height: Space.l),
           VersionDetailView(versionPath(entry, title, version)),

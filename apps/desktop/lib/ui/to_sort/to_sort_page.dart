@@ -11,15 +11,20 @@ import 'to_sort_list.dart';
 /// Widest the list grows.
 const _maxWidth = 720.0;
 
-/// Opens the "To sort" page over the library (SPEC §5.2).
-Future<void> openToSort(BuildContext context) =>
-    Navigator.of(context).push(overLibraryRoute((_) => const ToSortPage()));
+/// Opens the "To sort" page over the library (SPEC §5.2), on the card
+/// [focus] first when set (the title detail, #84).
+Future<void> openToSort(BuildContext context, {ToSortCard? focus}) =>
+    Navigator.of(context)
+        .push(overLibraryRoute((_) => ToSortPage(focus: focus)));
 
 /// Issues of the libraries grouped by kind, with a counter per kind
 /// (SPEC §5.2, §5.8 step 3), and a guided move for misplaced projects. Back
 /// with the back button, Escape or the mouse back button.
 class ToSortPage extends StatelessWidget {
-  const ToSortPage({super.key});
+  const ToSortPage({super.key, this.focus});
+
+  /// The card shown first.
+  final ToSortCard? focus;
 
   @override
   Widget build(BuildContext context) {
@@ -49,7 +54,7 @@ class ToSortPage extends StatelessWidget {
                 alignment: Alignment.topCenter,
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: _maxWidth),
-                  child: const ToSortList(),
+                  child: ToSortList(focus: focus),
                 ),
               ),
             ),

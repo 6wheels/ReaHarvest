@@ -50,10 +50,11 @@ Future<BatchResult> runMigrationBatch(
   var report = const Report();
   BatchResult result({required bool cancelled}) => (
     report: report,
-    // A file attached to a title moves no folder.
+    // A file attached to a title, or the media of a version, move no
+    // folder.
     knownPaths: [
       for (final f in applied)
-        if (f is! AttachFile) f.target,
+        if (f is! AttachFile && f is! OrganizeVersionMedia) f.target,
     ],
     cancelled: cancelled,
   );
