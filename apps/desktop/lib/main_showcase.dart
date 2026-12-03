@@ -9,6 +9,7 @@ import 'package:flutter_localizations/flutter_localizations.dart'
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:reaharvest_domain/reaharvest_domain.dart';
+import 'package:reaharvest_index/reaharvest_index.dart' show LibraryStatistics;
 import 'package:reaharvest_library/reaharvest_library.dart';
 import 'package:reaharvest_reaper/reaharvest_reaper.dart';
 import 'package:reaharvest_repository/reaharvest_repository.dart'
@@ -30,6 +31,7 @@ import 'ui/library_page.dart' show LibrarySearchField;
 import 'ui/overview.dart';
 import 'ui/path_row.dart';
 import 'ui/progress_popup.dart';
+import 'ui/statistics/statistics_view.dart';
 import 'ui/status_trail.dart';
 import 'ui/studio_title_bar.dart';
 import 'ui/tasks_zone.dart';
@@ -109,6 +111,7 @@ const showcaseSectionIds = [
   'foreground_popup',
   'forms',
   'to_sort',
+  'statistics',
   'chrome',
 ];
 
@@ -1305,6 +1308,30 @@ class _UiShowcaseAppState extends State<UiShowcaseApp> {
           ),
         ),
       ]),
+      _Section(
+        'statistics',
+        'Statistics',
+        'The sections of the statistics page, over the mock titles.',
+        [
+          _Specimen(
+            'StatisticsView — all libraries',
+            width: 720,
+            height: 1440,
+            child: StatisticsView(
+              stats: LibraryStatistics(
+                _viewTitles,
+                filesOf: (_) => const [],
+                isMissing: (_) => true,
+              ),
+              libraries: const {
+                _library: (name: 'Showcase', mode: LibraryMode.local),
+              },
+              onOpenTitle: (_) {},
+              onMissingPlugins: _ignore,
+            ),
+          ),
+        ],
+      ),
       _Section('chrome', 'Chrome', 'StudioTitleBar at a bounded width.', [
         _Specimen(
           'StudioTitleBar — location, back, search, actions',
