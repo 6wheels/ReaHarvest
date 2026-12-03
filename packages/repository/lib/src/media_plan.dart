@@ -116,8 +116,9 @@ final class FixFacts {
 }
 
 /// What a moved or copied file is, for the report: [unsorted] for a file
-/// found outside any title, moved into the `Unsorted/` folder of a title.
-enum FileRole { media, proxy, project, folder, unsorted }
+/// found outside any title, moved into the `Unsorted/` folder of a title;
+/// [asset] for an other file, moved into the `Assets/` of its title.
+enum FileRole { media, proxy, project, folder, unsorted, asset }
 
 /// One operation of a [MediaPlan], applied in order.
 sealed class MediaOperation {
@@ -318,6 +319,9 @@ MediaPlanCounts countPlan(MediaPlan plan) {
 /// - A file of the folder that no project references but one names outside
 ///   its `FILE` lines (a plugin state) is left where it is and reported
 ///   ([ReportKind.referencedByPlugin]).
+/// - [OrganizeTitle] of a title folder then moves each other file
+///   ([isOtherFile]) that no project references or names, flat, into the
+///   `Assets/` of the title, under a free `name (n)` variant on a clash.
 ///
 /// Nothing is planned if a project of the fix cannot be read: its media
 /// are unknown ([ReportKind.fixFailed]).
@@ -571,6 +575,19 @@ final class _Planner {
       return blocked(ReportKind.targetExists, target);
     }
     final inPlace = fix is OrganizeTitle && (movesFolder || sameFolder);
+    if (inPlace &&
+        facts.entries.any(
+          (e) =>
+              !e.isDirectory &&
+              parentOf(e.path) == root &&
+              p.posix.basename(e.path).toLowerCase() ==
+                  assetsFolderName.toLowerCase(),
+        )) {
+      return blocked(
+        ReportKind.fixFailed,
+        'A file named $assetsFolderName is in $root',
+      );
+    }
     final names = inPlace
         ? {
             for (final e in facts.entries)
@@ -606,7 +623,84 @@ final class _Planner {
     for (final (file, to, written) in subprojects) {
       _rewriteSubproject(file, to, written);
     }
+    if (inPlace) _planAssets(referenced);
     return (operations: operations, blocked: Report(reported));
+  }
+
+  /// Moves the other files of the title, flat, into its `Assets/`, after
+  /// its versions. Those a project names (a plugin state, already reported
+  /// by [_reportNamed]) or that a project outside the fix uses
+  /// ([ReportKind.referencedByProject]) stay where they are, and so do the
+  /// files below the folder of a project that was not read.
+  void _planAssets(Set<String> referenced) {
+    final named = {
+      for (final project in facts.projects.values)
+        for (final name in project.namedFiles) name.toLowerCase(),
+    };
+    final before = [
+      for (final e in facts.entries)
+        if (e.isDirectory &&
+            parentOf(e.path) == root &&
+            p.posix.basename(e.path).toLowerCase() ==
+                assetsFolderName.toLowerCase())
+          e.path,
+    ].firstOrNull;
+    final assets = joinPath(
+      target,
+      before == null ? assetsFolderName : p.posix.basename(before),
+    );
+    final names = {
+      for (final e in facts.entries)
+        if (before != null && parentOf(e.path) == before)
+          p.posix.basename(e.path).toLowerCase(),
+    };
+    // Projects of the folder that no project of the fix reads: their files
+    // may use anything beside them or below them.
+    final unread = {
+      for (final e in facts.entries)
+        if (!e.isDirectory &&
+            isProjectFile(e.path) &&
+            !facts.projects.containsKey(e.path) &&
+            !relativeTo(
+              root,
+              e.path,
+            ).split('/').any((s) => isReservedFolder(s) || isExcludedFolder(s)))
+          parentOf(e.path),
+    };
+    final others = [
+      for (final e in facts.entries)
+        if (!e.isDirectory &&
+            isOtherFile(root, e.path) &&
+            !referenced.contains(e.path.toLowerCase()) &&
+            !named.contains(p.posix.basename(e.path).toLowerCase()) &&
+            !unread.any((u) => parentOf(e.path) == u || isWithin(e.path, u)))
+          e.path,
+    ]..sort();
+    for (final path in others) {
+      final users = [
+        for (final user in usedBy[path.toLowerCase()] ?? const <String>[])
+          if (!sources.contains(user.toLowerCase())) user,
+      ];
+      if (users.isNotEmpty) {
+        report(
+          ReportKind.referencedByProject,
+          ReportItem(path, (users..sort()).join('\n')),
+        );
+        continue;
+      }
+      if (!exists(assets)) {
+        operations.add(CreateFolder(assets));
+        created.add(assets.toLowerCase());
+      }
+      final name = p.posix.basename(path);
+      final stem = p.posix.basenameWithoutExtension(name);
+      final ext = p.posix.extension(name);
+      var free = name;
+      for (var i = 2; !names.add(free.toLowerCase()); i++) {
+        free = '$stem ($i)$ext';
+      }
+      move(locate(path), joinPath(assets, free), FileRole.asset);
+    }
   }
 
   /// Files referenced by the version [v], by lowercase path; null, the

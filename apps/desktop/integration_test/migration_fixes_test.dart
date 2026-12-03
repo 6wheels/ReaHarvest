@@ -175,4 +175,49 @@ void main() {
     );
     expect(find.widgetWithText(TitleCard, 'Lonely'), findsOne);
   });
+
+  testWidgets('moves the other files of a title into its Assets', (
+    tester,
+  ) async {
+    const song = 'Band/Artist/Album/Song';
+    h.copyCleanProject('$song/v1/v1.rpp');
+    for (final path in ['$song/score.pdf', '$song/v1/notes/lyrics.txt']) {
+      File(h.path(path))
+        ..createSync(recursive: true)
+        ..writeAsStringSync(path);
+    }
+    await h.writeSettings();
+    await h.start(tester);
+    await tapText(tester, 'Later');
+    await h.addLibrary(
+      tester,
+      'Band',
+      Layout.classic(),
+      knownValues: const [
+        KnownValue('Artist', [KnownValue('Album')]),
+      ],
+    );
+    final id = h.settings.libraries.single.id;
+    final library = h.container.read(indexedLibrariesProvider)[id]!;
+    final result = h.container.read(localIndexProvider).scanResult(id)!;
+    final index = h.container.read(localIndexProvider);
+    expect(index.issues(kind: ReportKind.otherFile), hasLength(2));
+
+    await runFixes(tester, h, id, [
+      for (final candidate in result.candidates)
+        if (candidate.root == 'Artist/Album/Song')
+          proposeFix(candidate, library, nodes: result.nodes),
+    ]);
+    expect(find.text('Moved to Assets · 2'), findsOne);
+    expect(find.textContaining(lost), findsNothing);
+    await tapText(tester, 'Close');
+
+    for (final name in ['score.pdf', 'lyrics.txt']) {
+      expect(File(h.path('$song/Assets/$name')).existsSync(), isTrue);
+    }
+    expect(File(h.path('$song/score.pdf')).existsSync(), isFalse);
+    // The empty folder left behind stays; nothing is left to sort.
+    expect(Directory(h.path('$song/v1/notes')).existsSync(), isTrue);
+    expect(index.issues(kind: ReportKind.otherFile), isEmpty);
+  });
 }

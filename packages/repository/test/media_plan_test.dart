@@ -21,6 +21,7 @@ StorageEntry entry(String path, {bool directory = false}) => StorageEntry(
 /// [targetNames] is given.
 FixFacts facts({
   Set<String> files = const {},
+  Set<String> dirs = const {},
   Map<String, ProjectFacts> projects = const {},
   Map<String, String> unreadable = const {},
   Set<String> titles = const {},
@@ -33,6 +34,7 @@ FixFacts facts({
     entries: [
       for (final path in all)
         if (path.startsWith('$root/')) entry(path),
+      for (final dir in dirs) entry(dir, directory: true),
       if (!all.contains('$root/.node.json')) entry('$root/.node.json'),
     ],
     projects: projects,
@@ -478,11 +480,200 @@ void main() {
       expect(files(plan).last, 'move $song/x.wav -> $song/a/Media/x.wav');
     });
 
+    test('other files go flat into Assets, after the versions', () {
+      final plan = planFix(
+        organize([version('$song/a.rpp', 'a')]),
+        facts(
+          files: {
+            '$song/score.pdf',
+            '$song/notes/lyrics.txt',
+            '$song/notes/deep/cover.png',
+            '$song/Assets/old.txt',
+            '$song/Media/readme.txt',
+            '$song/Unsorted/x.txt',
+            '$song/a.rpp-bak',
+          },
+          projects: {'$song/a.rpp': project([])},
+        ),
+      );
+
+      expect(files(plan).where((f) => f.contains('Assets')), [
+        'move $song/notes/deep/cover.png -> $song/Assets/cover.png',
+        'move $song/notes/lyrics.txt -> $song/Assets/lyrics.txt',
+        'move $song/score.pdf -> $song/Assets/score.pdf',
+      ]);
+      expect(
+        plan.operations.whereType<CreateFolder>().map((o) => o.path),
+        contains('$song/Assets'),
+      );
+      expect(plan.operations.last, isA<MoveFile>());
+      expect(countPlan(plan).moved, 0);
+    });
+
+    test('an other file taking a taken name gets a numbered suffix', () {
+      final plan = planFix(
+        organize([version('$song/a.rpp', 'a')]),
+        facts(
+          dirs: {'$song/Assets'},
+          files: {
+            '$song/Assets/ir.txt',
+            '$song/ir.txt',
+            '$song/x/ir.txt',
+            '$song/x/ir (2).txt',
+            '$song/y/ir.txt',
+          },
+          projects: {'$song/a.rpp': project([])},
+        ),
+      );
+
+      expect(files(plan).where((f) => f.contains('Assets/')), [
+        'move $song/ir.txt -> $song/Assets/ir (2).txt',
+        'move $song/x/ir (2).txt -> $song/Assets/ir (2) (2).txt',
+        'move $song/x/ir.txt -> $song/Assets/ir (3).txt',
+        'move $song/y/ir.txt -> $song/Assets/ir (4).txt',
+      ]);
+      expect(
+        plan.operations.whereType<CreateFolder>().map((o) => o.path),
+        isNot(contains('$song/Assets')),
+      );
+    });
+
+    test('an other file named by a project or referenced stays', () {
+      final plan = planFix(
+        organize([version('$song/a.rpp', 'a')]),
+        facts(
+          files: {'$song/hall.ir', '$song/free.txt', '$song/kit.sf2'},
+          projects: {
+            '$song/a.rpp': project(['kit.sf2'], named: {'hall.ir'}),
+          },
+        ),
+      );
+
+      expect(plan.blocked.items[ReportKind.referencedByPlugin], [
+        const ReportItem('$song/hall.ir', '$song/a.rpp'),
+      ]);
+      expect(files(plan).where((f) => f.contains('Assets')), [
+        'move $song/free.txt -> $song/Assets/free.txt',
+      ]);
+    });
+
+    test('the other files follow a title folder moved', () {
+      final plan = planFix(
+        OrganizeTitle(song, 'Band/Album/New', [
+          version('$song/v/a.rpp', 'v'),
+        ], level: 'title'),
+        facts(
+          files: {'$song/v/notes.txt', '$song/a.txt'},
+          projects: {'$song/v/a.rpp': project([])},
+        ),
+      );
+
+      expect(files(plan).where((f) => f.contains('Assets/')), [
+        'move Band/Album/New/a.txt -> Band/Album/New/Assets/a.txt',
+        'move Band/Album/New/v/notes.txt -> Band/Album/New/Assets/notes.txt',
+      ]);
+    });
+
+    test('no other file moves for a candidate above the title level', () {
+      final plan = planFix(
+        OrganizeTitle(
+          song,
+          'Band/Album/Song2',
+          [version('$song/a.rpp', 'a')],
+          level: 'title',
+          titleFolder: false,
+        ),
+        facts(
+          files: {'$song/score.pdf'},
+          projects: {'$song/a.rpp': project([])},
+        ),
+      );
+
+      expect(files(plan).where((f) => f.contains('Assets')), isEmpty);
+    });
+
+    test('an other file used by a project outside the fix stays', () {
+      final plan = planFix(
+        organize([version('$song/a.rpp', 'a')]),
+        facts(
+          files: {'$song/ir.txt', '$song/free.txt'},
+          projects: {'$song/a.rpp': project([])},
+        ),
+        usage: {
+          '$song/ir.txt': ['Band/Album/Other/o.rpp', '$song/a.rpp'],
+        },
+      );
+
+      expect(plan.blocked.items[ReportKind.referencedByProject], [
+        const ReportItem('$song/ir.txt', 'Band/Album/Other/o.rpp'),
+      ]);
+      expect(files(plan).where((f) => f.contains('Assets/')), [
+        'move $song/free.txt -> $song/Assets/free.txt',
+      ]);
+    });
+
+    test('no other file moves from beside or below an unread project', () {
+      final plan = planFix(
+        organize([version('$song/a.rpp', 'a')]),
+        facts(
+          files: {
+            '$song/old/bad.rpp',
+            '$song/old/ir.txt',
+            '$song/old/deep/notes.txt',
+            '$song/Backups/b.rpp',
+            '$song/free.txt',
+            '$song/Backups/b.txt',
+          },
+          projects: {'$song/a.rpp': project([])},
+        ),
+      );
+
+      expect(files(plan).where((f) => f.contains('Assets/')), [
+        'move $song/free.txt -> $song/Assets/free.txt',
+      ]);
+    });
+
+    test('a file named Assets blocks the organization', () {
+      final plan = planFix(
+        organize([version('$song/a.rpp', 'a')]),
+        facts(
+          files: {'$song/assets', '$song/free.txt'},
+          projects: {'$song/a.rpp': project([])},
+        ),
+      );
+
+      expect(plan.operations, isEmpty);
+      expect(
+        plan.blocked.items[ReportKind.fixFailed]!.single.detail,
+        'A file named Assets is in $song',
+      );
+    });
+
+    test('an Assets folder in another case is kept as it is', () {
+      final plan = planFix(
+        organize([version('$song/a.rpp', 'a')]),
+        facts(
+          dirs: {'$song/assets'},
+          files: {'$song/assets/ir.txt', '$song/ir.txt'},
+          projects: {'$song/a.rpp': project([])},
+        ),
+      );
+
+      expect(files(plan).where((f) => f.contains('/ir')), [
+        'move $song/ir.txt -> $song/assets/ir (2).txt',
+      ]);
+      expect(
+        plan.operations.whereType<CreateFolder>().map((o) => o.path),
+        isNot(contains('$song/Assets')),
+      );
+    });
+
     test('an adopted version in place, record path set: no rewrite', () {
       final plan = planFix(
         organize([version('$song/v/v.rpp', 'v')]),
         facts(
-          files: {'$song/v/Media/x.wav', '$song/v/Media', '$song/v/Renders'},
+          files: {'$song/v/Media/x.wav'},
+          dirs: {'$song/v/Media', '$song/v/Renders'},
           projects: {
             '$song/v/v.rpp': project([r'Media\x.wav']),
           },
@@ -564,6 +755,30 @@ void main() {
       ]);
       expect(gathered.targetNames, {'.node.json'});
       expect(storage.listed, ['$song/**', 'Band/Album/Other/**']);
+    });
+
+    test('looks for the names of the other files in the projects', () async {
+      storage.put('$song/a.rpp', '${rpp([])}hall.ir');
+      storage.put('$song/hall.ir', 'ir');
+      storage.put('$song/Assets/kept.ir', 'ir');
+
+      final title = await gatherFix(
+        storage,
+        organize([version('$song/a.rpp', 'a')]),
+      );
+      expect(title.projects['$song/a.rpp']!.namedFiles, {'hall.ir'});
+
+      final shallow = await gatherFix(
+        storage,
+        OrganizeTitle(
+          song,
+          song,
+          [version('$song/a.rpp', 'a')],
+          level: 'title',
+          titleFolder: false,
+        ),
+      );
+      expect(shallow.projects['$song/a.rpp']!.namedFiles, isEmpty);
     });
 
     test('stops at an unreadable or missing project', () async {
@@ -667,11 +882,41 @@ void main() {
       );
     });
 
+    test(
+      'other files are moved to Assets, the inventory check passes',
+      () async {
+        title();
+        storage
+          ..put('$song/score.pdf', 'score')
+          ..put('$song/old/notes.txt', 'notes')
+          ..put('$song/hall.ir', 'ir');
+        final m = Migration.start(storage);
+        await m.inventory.take(hash);
+
+        final report = await applyFixes(m, [fix]);
+
+        expect(report.items[ReportKind.fileMovedToAssets], [
+          const ReportItem('$song/Assets/hall.ir', '$song/hall.ir'),
+          const ReportItem('$song/Assets/notes.txt', '$song/old/notes.txt'),
+          const ReportItem('$song/Assets/score.pdf', '$song/score.pdf'),
+        ]);
+        expect(storage.text('$song/Assets/score.pdf'), 'score');
+        expect(storage.files, isNot(contains('$song/score.pdf')));
+        expect(
+          (await m.inventory.check(hash, locate: m.journal.locate)).isEmpty,
+          isTrue,
+        );
+      },
+    );
+
     test('a failure stops the fix: no file lost, all journaled', () async {
       // From 2: the first change is the start line of the fix.
       for (var k = 2; ; k++) {
         storage = MemoryStorage();
         title();
+        storage
+          ..put('$song/score.pdf', 'score')
+          ..put('$song/misc/notes.txt', 'notes');
         final m = Migration.start(storage);
         await m.inventory.take(hash);
         storage.failAt = storage.changes + k;
@@ -682,14 +927,21 @@ void main() {
         } on InjectedFailure {
           // The end line of the fix, after its last change.
           storage.failAt = null;
-          expect(contents(), {'proxy', 'bass', 'x', 'y'});
+          expect(contents(), {'proxy', 'bass', 'x', 'y', 'score', 'notes'});
           expect(m.journal.unfinishedFix, isNotNull);
           break;
         }
 
         storage.failAt = null;
         // Every file is still somewhere: moved or copied, never lost.
-        expect(contents(), {'proxy', 'bass', 'x', 'y'}, reason: 'change $k');
+        expect(contents(), {
+          'proxy',
+          'bass',
+          'x',
+          'y',
+          'score',
+          'notes',
+        }, reason: 'change $k');
         expect(report.items.keys, contains(ReportKind.fixFailed));
         // Left to undo from the journal (#94), which records each change
         // before it is made.
