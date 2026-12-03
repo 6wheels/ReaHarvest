@@ -58,6 +58,8 @@ String reportKindLabel(AppLocalizations l10n, ReportKind kind) =>
       ReportKind.recordPathNotMedia => l10n.reportRecordPathNotMedia,
       ReportKind.renderFileForm => l10n.reportRenderFileForm,
       ReportKind.referencedByPlugin => l10n.reportReferencedByPlugin,
+      ReportKind.otherFile => l10n.reportOtherFile,
+      ReportKind.fileMovedToAssets => l10n.reportFileMovedToAssets,
       ReportKind.referencedByProject => l10n.reportReferencedByProject,
       ReportKind.projectUnreadable => l10n.reportProjectUnreadable,
       ReportKind.libraryUnavailable => l10n.reportLibraryUnavailable,
@@ -128,6 +130,14 @@ class _ReportDialog extends StatelessWidget {
                               padding: const EdgeInsets.only(bottom: Space.xs),
                               child: Text(
                                 l10n.reportReferencedByPluginHint,
+                                style: muted,
+                              ),
+                            ),
+                          if (kind == ReportKind.otherFile)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: Space.xs),
+                              child: Text(
+                                l10n.reportOtherFileHint,
                                 style: muted,
                               ),
                             ),

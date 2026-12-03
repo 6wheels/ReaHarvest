@@ -2,7 +2,9 @@ import 'dart:io';
 
 import 'package:path/path.dart' as p;
 
+import 'library_path.dart';
 import 'mounted_folder_storage.dart';
+import 'node_file.dart';
 
 /// Collab journal folder, at the library root (SPEC §6.3).
 const collabFolderName = '.collab';
@@ -105,3 +107,21 @@ bool isValidFolderName(String name) =>
 /// syntax or shape): the file is then unreadable, not a bug.
 bool isReadFailure(Object error) =>
     error is IOException || error is FormatException || error is TypeError;
+
+/// Whether the file [path] below the title folder [titleDir] is an other
+/// file (SPEC §5.8 step 4): neither a project, a media, an excluded file nor
+/// a node file, and in no reserved or excluded folder, at any depth. It
+/// belongs in the `Assets/` of its title.
+bool isOtherFile(String titleDir, String path) {
+  if (!isWithin(path, titleDir)) return false;
+  final segments =
+      (titleDir.isEmpty ? path : path.substring(titleDir.length + 1)).split(
+        '/',
+      );
+  final name = segments.removeLast();
+  return !isProjectFile(name) &&
+      !isMediaFile(name) &&
+      !isExcludedFile(name) &&
+      name != nodeFileName &&
+      !segments.any((s) => isReservedFolder(s) || isExcludedFolder(s));
+}

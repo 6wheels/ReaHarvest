@@ -102,10 +102,14 @@ Future<FixFacts> _gatherProjects(
     root,
     recursive: root.isNotEmpty && !shallow,
   );
-  // Names a plugin state may hold: the media of the folder.
+  // Names a plugin state may hold: the media of the folder, and the other
+  // files of a title folder (they go to its `Assets/`).
+  final others = fix is OrganizeTitle && fix.titleFolder;
   final mediaNames = {
     for (final e in entries)
-      if (!e.isDirectory && isMediaFile(e.path)) p.posix.basename(e.path),
+      if (!e.isDirectory &&
+          (isMediaFile(e.path) || (others && isOtherFile(root, e.path))))
+        p.posix.basename(e.path),
   };
   final projects = <String, ProjectFacts>{};
   final unreadable = <String, String>{};
@@ -299,6 +303,8 @@ Future<Report> applyPlan(RepositoryStorage storage, MediaPlan plan) async {
             add(ReportKind.folderMoved, ReportItem(to, from));
           case FileRole.unsorted:
             add(ReportKind.fileUnsorted, ReportItem(to, from));
+          case FileRole.asset:
+            add(ReportKind.fileMovedToAssets, ReportItem(to, from));
           case FileRole.proxy:
             break;
         }

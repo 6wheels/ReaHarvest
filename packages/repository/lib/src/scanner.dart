@@ -330,6 +330,7 @@ final class _Scanner {
       _findDuplicates();
       _findKnownElsewhere(layout);
       _findOutsideFiles();
+      _findOtherFiles();
     }
     final orphanNodes = _orphanNodes();
     titles.sort((a, b) => a.path.compareTo(b.path));
@@ -389,6 +390,7 @@ final class _Scanner {
         }
       }
       await _readCandidates(statOutside: true);
+      _findOtherFiles();
       if (groups[dir] case final projects?) {
         _checkFolders(dir, projects, layout);
       }
@@ -548,25 +550,8 @@ final class _Scanner {
       }
     }
 
-    final referenced = {
-      for (final MapEntry(key: root, value: versions)
-          in candidateVersions.entries)
-        for (final v in versions)
-          for (final ref in v.media)
-            ?resolveReference(
-              parentOf(joinPath(root, v.fileName)),
-              ref,
-            )?.toLowerCase(),
-    };
-    // The files beside an unreadable project, and in its subfolders (its
-    // recordings), may be used by it.
-    final unreadableDirs = {
-      for (final path in corrupted)
-        if (isProjectFile(path)) parentOf(path),
-    };
-    bool unreadableAbove(String dir) => unreadableDirs.any(
-      (u) => dir == u || isWithin(dir, u, caseSensitive: true),
-    );
+    final referenced = _referencedFiles();
+    final unreadableAbove = _unreadableAbove();
     for (final MapEntry(key: dir, value: entries) in files.entries) {
       if (inTitle(dir) || unreadableAbove(dir)) continue;
       for (final e in entries) {
@@ -578,6 +563,58 @@ final class _Scanner {
           continue;
         }
         _issue(ReportKind.fileOutsideTitle, ReportItem(e.path));
+      }
+    }
+  }
+
+  /// Whether a folder lies beside an unreadable project or in its
+  /// subfolders (its recordings): its files may be used by it.
+  bool Function(String dir) _unreadableAbove() {
+    final unreadableDirs = {
+      for (final path in corrupted)
+        if (isProjectFile(path)) parentOf(path),
+    };
+    return (dir) => unreadableDirs.any(
+      (u) => dir == u || isWithin(dir, u, caseSensitive: true),
+    );
+  }
+
+  /// Lowercase paths of the files the projects of the candidates reference.
+  Set<String> _referencedFiles() => {
+    for (final MapEntry(key: root, value: versions)
+        in candidateVersions.entries)
+      for (final v in versions)
+        for (final ref in v.media)
+          ?resolveReference(
+            parentOf(joinPath(root, v.fileName)),
+            ref,
+          )?.toLowerCase(),
+  };
+
+  /// Reports the other files of each title candidate (SPEC §5.8 step 4):
+  /// those that are neither projects nor media, in no reserved folder and
+  /// referenced by no project (a project referencing it keeps it with its
+  /// version), nor beside an unreadable project. Candidates above the title
+  /// level have no title to hold them.
+  void _findOtherFiles() {
+    final unreadableAbove = _unreadableAbove();
+    final roots = {
+      for (final root in groups.keys)
+        if (root.isNotEmpty && !shallow.contains(root)) root,
+    };
+    final referenced = _referencedFiles();
+    for (final MapEntry(key: dir, value: entries) in files.entries) {
+      if (unreadableAbove(dir)) continue;
+      var root = dir;
+      while (root.isNotEmpty && !roots.contains(root)) {
+        root = parentOf(root);
+      }
+      if (root.isEmpty) continue;
+      for (final e in entries) {
+        if (isOtherFile(root, e.path) &&
+            !referenced.contains(e.path.toLowerCase())) {
+          _issue(ReportKind.otherFile, ReportItem(e.path), candidate: root);
+        }
       }
     }
   }

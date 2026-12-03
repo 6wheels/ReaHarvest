@@ -102,6 +102,37 @@ void main() {
 
   tearDown(() => root.deleteSync(recursive: true));
 
+  test('a file named by a plugin state stays, and is listed again', () async {
+    title(song);
+    put('$song/v/v.rpp', '${rpp([], record: 'Media')}hall.ir');
+    put('$song/hall.ir', 'ir');
+    put('$song/score.pdf', 'score');
+    final m = await migration();
+
+    final report = await applyFixes(m, [
+      organize(song, [version('$song/v/v.rpp')]),
+    ]);
+
+    expect(report.items[ReportKind.referencedByPlugin], [
+      const ReportItem('$song/hall.ir', '$song/v/v.rpp'),
+    ]);
+    expect(report.items[ReportKind.fileMovedToAssets], [
+      const ReportItem('$song/Assets/score.pdf', '$song/score.pdf'),
+    ]);
+    expect(file('$song/hall.ir').existsSync(), isTrue);
+    final scanned = await scan(
+      storage,
+      Library(
+        id: LibraryId.generate(),
+        mode: LibraryMode.local,
+        layout: Layout.classic(),
+      ),
+    );
+    expect(scanned.issues.items[ReportKind.otherFile], [
+      const ReportItem('$song/hall.ir'),
+    ]);
+  });
+
   test('each fix is journaled between its start and its end', () async {
     title('a');
     put('a/v/v.rpp', rpp([], record: 'Media'));

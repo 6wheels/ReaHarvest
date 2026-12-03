@@ -267,6 +267,9 @@ void main() {
           ])
             ReportItem(path, adoptedId),
         ],
+        ReportKind.otherFile: [
+          const ReportItem('band/album/song/v2/old-takes/notes.txt'),
+        ],
       });
       expect(result.toAdopt.map((e) => '${e.$1.path}/${e.$2.fileName}'), [
         'band/_Unassigned/other/v1/v1.rpp',
@@ -303,6 +306,7 @@ void main() {
           ReportKind.projectTooDeep,
           ReportKind.projectInTitleFolder,
           ReportKind.duplicateVersionId,
+          ReportKind.otherFile,
           ...mediaKinds.where(result.candidates.last.issues.items.containsKey),
         ]),
       );
@@ -679,6 +683,47 @@ void main() {
         const ReportItem('readme.txt'),
       ]);
       expect(result.orphanNodes, ['band/old/.node.json']);
+    });
+
+    test('reports the other files of the title candidates', () async {
+      final lib = library(Layout.classic());
+      put('.library.json', '{}');
+      put('band/album/song/v1/v1.rpp', unknown);
+      put('band/album/song/score.pdf', 'x');
+      put('band/album/song/Alice/ir.wav', 'media');
+      put('band/album/song/Alice/lyrics.txt', 'x');
+      put('band/album/song/v1/Media/readme.txt', 'x');
+      put('band/album/song/v1/Backups/old.txt', 'x');
+      put('band/album/song/v1/v1.rpp-bak', 'x');
+      put('band/album/song/Assets/cover.jpg', 'x');
+      put('band/album/song/Unsorted/a.txt', 'x');
+      put('band/album/song/.trash/b.txt', 'x');
+      put('band/album/song/.node.json', '{"nodeId": "01X", "level": "title"}');
+      // Above the title level: no title holds it.
+      put('band/loose.rpp', unknown);
+      put('band/todo.txt', 'x');
+
+      final result = await scan(storage, lib);
+
+      expect(result.issues.items[ReportKind.otherFile], [
+        const ReportItem('band/album/song/Alice/lyrics.txt'),
+        const ReportItem('band/album/song/score.pdf'),
+      ]);
+    });
+
+    test('lists no other file beside an unreadable project', () async {
+      final lib = library(Layout.classic());
+      put('band/album/song/v1/v1.rpp', unknown);
+      put('band/album/song/score.pdf', 'x');
+      put('band/album/song/old/bad.rpp', r'<REAPER_PROJECT  <TRACK');
+      put('band/album/song/old/ir.txt', 'x');
+      put('band/album/song/old/deep/notes.txt', 'x');
+
+      final result = await scan(storage, lib);
+
+      expect(result.issues.items[ReportKind.otherFile], [
+        const ReportItem('band/album/song/score.pdf'),
+      ]);
     });
 
     test('a free tree reports no file outside any title', () async {
