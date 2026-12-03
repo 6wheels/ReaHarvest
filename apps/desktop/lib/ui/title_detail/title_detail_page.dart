@@ -4,6 +4,7 @@ import 'package:reaharvest_domain/reaharvest_domain.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../state/providers.dart';
+import '../../state/version_actions.dart';
 import '../../theme/app_theme.dart';
 import '../formats.dart';
 import '../kit/kit.dart';
@@ -12,6 +13,7 @@ import '../over_library.dart';
 import '../studio_title_bar.dart';
 import '../versions/new_version_dialog.dart';
 import '../versions/trash_view.dart';
+import '../versions/unsorted_view.dart';
 import 'figures_view.dart';
 import 'title_header.dart';
 import 'version_list_item.dart';
@@ -75,6 +77,13 @@ class _TitleDetailPageState extends ConsumerState<TitleDetailPage> {
         (ref.watch(indexedLibrariesProvider)[title.libraryId]?.isFreeTree ??
             true);
     final l10n = AppLocalizations.of(context);
+    // Hidden when the folder is empty or missing (#180).
+    final hasUnsorted =
+        ref.watch(unsortedProvider(widget.id)).value?.isNotEmpty ?? false;
+    if (_tab == _DetailTab.unsorted && !hasUnsorted) {
+      _tab = _DetailTab.versions;
+    }
+    final tab = _tab;
     return BackNavigation(
       child: Scaffold(
         body: Column(
@@ -90,25 +99,28 @@ class _TitleDetailPageState extends ConsumerState<TitleDetailPage> {
                 padding: const EdgeInsets.symmetric(horizontal: Space.s),
                 child: Row(
                   children: [
-                    for (final (tab, label) in [
+                    for (final (t, label) in [
                       (_DetailTab.versions, l10n.versions),
+                      if (hasUnsorted) (_DetailTab.unsorted, l10n.unsorted),
                       (_DetailTab.trash, l10n.trash),
                       (_DetailTab.figures, l10n.figures),
                     ])
                       _Tab(
                         label,
-                        selected: _tab == tab,
-                        onTap: () => setState(() => _tab = tab),
+                        selected: tab == t,
+                        onTap: () => setState(() => _tab = t),
                       ),
                   ],
                 ),
               ),
             Divider(height: Sizes.hairline, color: c.border),
-            if (title != null && _tab == _DetailTab.trash)
+            if (title != null && tab == _DetailTab.unsorted)
+              Expanded(child: UnsortedView(title)),
+            if (title != null && tab == _DetailTab.trash)
               Expanded(child: TrashView(title)),
-            if (title != null && _tab == _DetailTab.figures)
+            if (title != null && tab == _DetailTab.figures)
               Expanded(child: FiguresView(title)),
-            if (title != null && _tab == _DetailTab.versions)
+            if (title != null && tab == _DetailTab.versions)
               Expanded(
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -169,7 +181,7 @@ class _TitleDetailPageState extends ConsumerState<TitleDetailPage> {
   }
 }
 
-enum _DetailTab { versions, trash, figures }
+enum _DetailTab { versions, unsorted, trash, figures }
 
 /// Tab of the title detail (versions, trash, figures).
 class _Tab extends StatelessWidget {

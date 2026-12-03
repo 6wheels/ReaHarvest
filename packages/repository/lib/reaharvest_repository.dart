@@ -26,4 +26,5 @@ export 'src/scaffold.dart';
 export 'src/scanner.dart';
 export 'src/titles.dart';
 export 'src/undo.dart';
+export 'src/unsorted.dart';
 export 'src/versions.dart';

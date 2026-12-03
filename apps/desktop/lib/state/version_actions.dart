@@ -12,6 +12,7 @@ import '../l10n/app_localizations.dart';
 import 'library_catalog.dart';
 import 'library_scans.dart';
 import 'library_turns.dart';
+import 'navigation.dart';
 import 'providers.dart';
 import 'reaper.dart';
 import 'tasks.dart';
@@ -431,6 +432,50 @@ class VersionActions {
     ref.invalidate(trashProvider(title.id));
   }
 
+  /// Moves the unsorted file [path] of [title] to the trash of the title
+  /// (#180). Then rescans. Throws [StateError] when the member may not
+  /// handle the unsorted files of the library.
+  Future<void> trashUnsortedFile(Title title, String path) => _turn(
+    title,
+    (l10n) => l10n.taskTrashUnsorted,
+    () => _unsorted(title, path, trash: true),
+  );
+
+  /// Permanently deletes the unsorted file [path] of [title] (#180). Then
+  /// rescans. Throws [StateError] like [trashUnsortedFile].
+  Future<void> deleteUnsortedFile(Title title, String path) => _turn(
+    title,
+    (l10n) => l10n.taskDeleteUnsorted,
+    () => _unsorted(title, path, trash: false),
+  );
+
+  Future<void> _unsorted(
+    Title title,
+    String path, {
+    required bool trash,
+  }) async {
+    if (!ref.read(canHandleUnsortedProvider(title.libraryId))) {
+      throw StateError('Unsorted files are read only for this member');
+    }
+    final entry = ref.libraryEntry(title.libraryId);
+    final root = unsortedRoot(entry);
+    final dir = title.path;
+    if (trash) {
+      final to = await Isolate.run(
+        () => trashUnsorted(MountedFolderStorage(root), dir, path),
+      );
+      _log.info('Unsorted file $path of $root moved to the trash: $to');
+    } else {
+      await Isolate.run(
+        () => deleteUnsorted(MountedFolderStorage(root), dir, path),
+      );
+      _log.info('Unsorted file $path of $root deleted permanently');
+    }
+    ref.invalidate(trashProvider(title.id));
+    ref.invalidate(unsortedProvider(title.id));
+    await ref.rescanTitle(entry, title);
+  }
+
   /// Runs [change] of [title] as a foreground task labelled [label], in the
   /// turn of its library ([LibraryTurns]): the interface is blocked by its
   /// popup, the change waits for the scan or the other action of the
@@ -515,6 +560,29 @@ final trashProvider = FutureProvider.autoDispose
       if (root == null) return const [];
       final dir = title.path;
       return Isolate.run(() => readTrash(MountedFolderStorage(root), dir));
+    });
+
+/// Folder holding the `Unsorted/` folders of [entry]: its repository when it
+/// has one (the folder is never synchronized, SPEC §5.5), else its
+/// workspace.
+String unsortedRoot(LibraryEntry entry) => entry.rootOf(RootKind.repository);
+
+/// Unsorted files of the title of [NodeId] (SPEC §5.8, #180), read in
+/// [unsortedRoot].
+final unsortedProvider = FutureProvider.autoDispose
+    .family<List<StorageEntry>, NodeId>((ref, id) async {
+      final title = ref
+          .watch(titlesProvider)
+          .where((t) => t.id == id)
+          .firstOrNull;
+      if (title == null) return const [];
+      final entry = ref.watch(
+        settingsProvider.select((s) => s.library(title.libraryId)),
+      );
+      if (entry == null) return const [];
+      final root = unsortedRoot(entry);
+      final dir = title.path;
+      return Isolate.run(() => readUnsorted(MountedFolderStorage(root), dir));
     });
 
 /// Project templates offered for a new version in library [id]: those of

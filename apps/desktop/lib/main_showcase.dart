@@ -40,6 +40,7 @@ import 'ui/title_detail/version_controls.dart';
 import 'ui/title_card.dart';
 import 'ui/title_views.dart' show TitleList, TitleTree;
 import 'ui/versions/keep_versions_dialog.dart';
+import 'ui/versions/unsorted_view.dart';
 import 'ui/to_sort/fix_dialog.dart' show Choice;
 import 'ui/to_sort/candidate_card.dart';
 import 'ui/to_sort/outside_file.dart';
@@ -1464,6 +1465,22 @@ class _UiShowcaseAppState extends State<UiShowcaseApp> {
             ),
           ),
           _Specimen(
+            'UnsortedList — files with their actions, then read only',
+            width: 720,
+            child: Column(
+              children: [
+                SizedBox(
+                  height: 220,
+                  child: UnsortedList(_unsortedFiles, editable: true),
+                ),
+                SizedBox(
+                  height: 160,
+                  child: UnsortedList(_unsortedFiles, editable: false),
+                ),
+              ],
+            ),
+          ),
+          _Specimen(
             'KeepVersionsDialog — one checked, the others to the trash',
             width: 480,
             child: KeepVersionsDialog(
@@ -1783,6 +1800,21 @@ class _SectionViewState extends State<_SectionView>
     );
   }
 }
+
+final _unsortedFiles = [
+  StorageEntry(
+    path: 'Artist/Song/Unsorted/notes.txt',
+    isDirectory: false,
+    size: 2048,
+    modified: DateTime(2026, 11, 20),
+  ),
+  StorageEntry(
+    path: 'Artist/Song/Unsorted/lyrics.docx',
+    isDirectory: false,
+    size: 48000,
+    modified: DateTime(2026, 11, 21),
+  ),
+];
 
 /// One component under its label, at a bounded width (and height when
 /// given, for widgets that fill their parent like the title card).
