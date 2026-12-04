@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/gestures.dart';
@@ -6,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:reaharvest/theme/app_theme.dart';
+import 'package:reaharvest/state/library_scans.dart';
 import 'package:reaharvest/ui/kit/kit.dart';
 import 'package:reaharvest/ui/labels.dart';
 import 'package:reaharvest/ui/overview.dart';
@@ -50,6 +52,36 @@ void main() {
     reason: '$names',
   );
 
+  testWidgets('the titles stay shown during a scan', (tester) async {
+    for (final title in [
+      'Artist/Album/Song',
+      'Artist/Album/Ballad',
+      'Other/Live/Encore',
+    ]) {
+      h.copyCleanProject('Band/$title/v1/v1.rpp');
+    }
+    await h.writeSettings();
+    await h.start(tester);
+    await tapText(tester, 'Later');
+    await h.addLibrary(tester, 'Band', Layout.classic());
+    await showsCards(tester, {'Song', 'Ballad', 'Encore'});
+
+    // A scan runs (counted as the scans do) while the titles are shown.
+    final done = Completer<void>();
+    final running = h.container
+        .read(scanActiveProvider.notifier)
+        .counted(() => done.future);
+    await tester.pumpAndSettle();
+    expect(h.container.read(scanActiveProvider), 1);
+    expect(find.text('Scanning the libraries…'), findsNothing);
+    await showsCards(tester, {'Song', 'Ballad', 'Encore'});
+
+    done.complete();
+    await running;
+    await tester.pumpAndSettle();
+    await showsCards(tester, {'Song', 'Ballad', 'Encore'});
+  });
+
   testWidgets('keeps search, filters, views and modes after a restart', (
     tester,
   ) async {
@@ -58,12 +90,17 @@ void main() {
       'Artist/Album/Ballad',
       'Other/Live/Encore',
     ]) {
-      h.copyCleanProject('Band/$title/v1.rpp');
+      h.copyCleanProject('Band/$title/v1/v1.rpp');
     }
     // A free tag on Song, read from its node file.
     File(h.path('Band/Artist/Album/Song/.node.json')).writeAsStringSync(
       '{"nodeId":"01J00000000000000000000000","level":"title",'
       '"tags":["standard C"]}',
+    );
+    // A second tag on Ballad: the Tags filter is offered with two values.
+    File(h.path('Band/Artist/Album/Ballad/.node.json')).writeAsStringSync(
+      '{"nodeId":"01J00000000000000000000001","level":"title",'
+      '"tags":["live"]}',
     );
     await h.writeSettings();
     await h.start(tester);
@@ -93,6 +130,17 @@ void main() {
     await tapText(tester, 'Save current view…');
     await tester.enterText(dialogField('View name'), 'Live');
     await tapText(tester, 'Save current view');
+    await tapText(tester, 'CLEAR FILTERS');
+    await showsCards(tester, {'Song', 'Ballad', 'Encore'});
+
+    // Tags filter: a title matches one of the chosen tags.
+    await tester.tap(chip('Tags'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(MenuItemButton, 'standard C'));
+    await tester.pumpAndSettle();
+    await tester.tap(chip('Tags: standard C'));
+    await tester.pumpAndSettle();
+    await showsCards(tester, {'Song'});
     await tapText(tester, 'CLEAR FILTERS');
     await showsCards(tester, {'Song', 'Ballad', 'Encore'});
 
@@ -181,6 +229,14 @@ void main() {
     await mouse.up();
     await isBack();
     // Enter in the search bar opens the detail of the overview title.
+    const hint = 'Enter: open the detail · Ctrl+Enter: open in REAPER';
+    await tester.enterText(search(), 'son');
+    await tester.pumpAndSettle();
+    // The shortcuts are written under the field with one result only.
+    expect(find.text(hint), findsOne);
+    await tester.enterText(search(), '');
+    await tester.pumpAndSettle();
+    expect(find.text(hint), findsNothing);
     await tester.enterText(search(), 'son');
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pumpAndSettle();
