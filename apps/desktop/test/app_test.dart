@@ -4,6 +4,8 @@ import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart' hide Title;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/foundation.dart'
+    show debugDefaultTargetPlatformOverride;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:reaharvest/app.dart';
@@ -580,6 +582,149 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
     expect(find.text('Northern Lights'), findsOneWidget);
+  });
+
+  group('search shortcuts', () {
+    final midnight = demoTitles()
+        .where((t) => t.path.contains('Midnight Ferry'))
+        .single;
+    Title withoutVersions(Title t) => Title(
+      id: t.id,
+      libraryId: t.libraryId,
+      path: t.path,
+      levels: t.levels,
+      versions: const [],
+    );
+
+    // Reads the REAPER fake of this test: the providers are built lazily.
+    Future<void> pumpLibrary(
+      WidgetTester tester, {
+      required List<Title> titles,
+    }) async {
+      await pumpApp(tester, titles: titles);
+      ProviderScope.containerOf(tester.element(find.byType(LibraryPage)))
+          .read(reaperActionsProvider);
+    }
+
+    Future<void> ctrlEnter(WidgetTester tester) async {
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('Enter opens the detail of the only title found', (
+      tester,
+    ) async {
+      await pumpLibrary(tester, titles: demoTitles());
+      await tester.enterText(find.byType(TextField), 'Midnight');
+      await tester.pumpAndSettle();
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+      expect(find.byType(TitleDetailPage), findsOneWidget);
+    });
+
+    testWidgets('Ctrl+Enter opens the only title found in REAPER', (
+      tester,
+    ) async {
+      await pumpLibrary(tester, titles: demoTitles());
+      await tester.enterText(find.byType(TextField), 'Midnight');
+      await tester.pumpAndSettle();
+      await ctrlEnter(tester);
+      expect(reaper.opened, hasLength(1));
+      expect(find.byType(TitleDetailPage), findsNothing);
+    });
+
+    testWidgets('with zero or several results the shortcuts do nothing', (
+      tester,
+    ) async {
+      await pumpLibrary(tester, titles: demoTitles());
+      await tester.enterText(find.byType(TextField), 'zzzz');
+      await tester.pumpAndSettle();
+      await ctrlEnter(tester);
+      expect(reaper.opened, isEmpty);
+      expect(find.textContaining('Enter: open the detail'), findsNothing);
+
+      await tester.enterText(find.byType(TextField), '');
+      await tester.pumpAndSettle();
+      await ctrlEnter(tester);
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+      expect(reaper.opened, isEmpty);
+      expect(find.byType(TitleDetailPage), findsNothing);
+      expect(find.textContaining('Enter: open the detail'), findsNothing);
+    });
+
+    testWidgets('the hint shows the shortcuts of the only title found', (
+      tester,
+    ) async {
+      await pumpLibrary(tester, titles: [midnight]);
+      await tester.enterText(find.byType(TextField), 'Midnight');
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Enter: open the detail · Ctrl+Enter: open in REAPER'),
+        findsOneWidget,
+      );
+
+      await pumpLibrary(tester, titles: [withoutVersions(midnight)]);
+      await tester.enterText(find.byType(TextField), 'Midnight');
+      await tester.pumpAndSettle();
+      expect(find.text('Enter: open the detail'), findsOneWidget);
+
+      await pumpLibrary(tester, titles: demoTitles());
+      await tester.enterText(find.byType(TextField), 'Album 1');
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Enter: open the detail'), findsNothing);
+    });
+
+    testWidgets(
+      'with an empty search, one title shows no hint and no shortcut',
+      (tester) async {
+        await pumpLibrary(tester, titles: [midnight]);
+        expect(find.textContaining('Enter: open the detail'), findsNothing);
+        await ctrlEnter(tester);
+        expect(reaper.opened, isEmpty);
+        await tester.testTextInput.receiveAction(TextInputAction.done);
+        await tester.pumpAndSettle();
+        expect(find.byType(TitleDetailPage), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'with several results Enter opens the detail of the overview title',
+      (tester) async {
+        await pumpLibrary(tester, titles: demoTitles());
+        final container = ProviderScope.containerOf(
+          tester.element(find.byType(LibraryPage)),
+        );
+        container.read(overviewProvider.notifier).toggle(midnight.id);
+        await tester.pumpAndSettle();
+        await tester.enterText(find.byType(TextField), 'Album 1');
+        await tester.pumpAndSettle();
+        expect(container.read(visibleTitlesProvider).length, greaterThan(1));
+        await tester.testTextInput.receiveAction(TextInputAction.done);
+        await tester.pumpAndSettle();
+        expect(find.byType(TitleDetailPage), findsOneWidget);
+        expect(reaper.opened, isEmpty);
+      },
+    );
+
+    testWidgets('on macOS the shortcut is Cmd+Enter', (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      await pumpLibrary(tester, titles: [midnight]);
+      await tester.enterText(find.byType(TextField), 'Midnight');
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Enter: open the detail · ⌘+Enter: open in REAPER'),
+        findsOneWidget,
+      );
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.metaLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.metaLeft);
+      await tester.pumpAndSettle();
+      expect(reaper.opened, hasLength(1));
+    });
   });
 
   testWidgets('settings popup changes and saves the theme', (tester) async {

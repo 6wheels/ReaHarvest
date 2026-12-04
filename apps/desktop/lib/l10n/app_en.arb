@@ -3,6 +3,11 @@
   "appTitle": "ReaHarvest",
   "searchHint": "Search titles, tags, versions…",
   "clearSearch": "Clear the search (Esc)",
+  "searchShortcutDetail": "Enter: open the detail",
+  "searchShortcutsBoth": "Enter: open the detail · {modifier}+Enter: open in REAPER",
+  "@searchShortcutsBoth": {
+    "placeholders": { "modifier": { "type": "String" } }
+  },
   "settings": "Settings",
   "statistics": "Statistics",
   "statsScopeAll": "All libraries",
