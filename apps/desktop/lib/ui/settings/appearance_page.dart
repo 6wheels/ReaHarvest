@@ -6,7 +6,7 @@ import '../../l10n/app_localizations.dart';
 import '../../state/providers.dart';
 import '../../theme/app_theme.dart';
 import '../kit/kit.dart';
-import '../path_row.dart';
+import '../common/form_row.dart';
 import 'settings_section.dart';
 
 /// Appearance page: theme, accent, text size and language.

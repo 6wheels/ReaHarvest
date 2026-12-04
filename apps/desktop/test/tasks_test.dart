@@ -8,11 +8,13 @@ import 'package:logging/logging.dart';
 import 'package:reaharvest/l10n/app_localizations.dart';
 import 'package:reaharvest/state/tasks.dart';
 import 'package:reaharvest/theme/app_theme.dart';
-import 'package:reaharvest/ui/error_dialog.dart';
+import 'package:reaharvest/ui/dialogs/error_dialog.dart';
 import 'package:reaharvest/ui/kit/kit.dart' show GlassPane, Led, LedMode;
-import 'package:reaharvest/ui/progress_popup.dart';
-import 'package:reaharvest/ui/report_dialog.dart';
-import 'package:reaharvest/ui/tasks_zone.dart';
+import 'package:reaharvest/ui/shell/foreground_task_host.dart';
+import 'package:reaharvest/ui/shell/foreground_lock.dart';
+import 'package:reaharvest/ui/shell/foreground_wait.dart';
+import 'package:reaharvest/ui/dialogs/report_dialog.dart';
+import 'package:reaharvest/ui/shell/tasks_zone.dart';
 import 'package:reaharvest_domain/reaharvest_domain.dart';
 
 void main() {

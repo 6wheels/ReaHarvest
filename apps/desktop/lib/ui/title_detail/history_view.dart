@@ -10,7 +10,7 @@ import '../../state/tasks.dart';
 import '../../state/version_actions.dart';
 import '../../theme/app_theme.dart';
 import '../kit/kit.dart';
-import '../project_actions.dart';
+import '../common/project_actions.dart';
 
 /// Backup points of a version: open and restore (SPEC §5.4).
 class History extends ConsumerWidget {

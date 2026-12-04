@@ -7,10 +7,10 @@ import '../../state/library_catalog.dart';
 import '../../state/providers.dart';
 import '../../theme/app_theme.dart';
 import '../kit/kit.dart';
-import '../known_values_editor.dart';
-import '../library_form.dart';
-import '../members_editor.dart';
-import '../organize_wizard.dart';
+import '../library_setup/known_values_editor.dart';
+import '../library_setup/library_form.dart';
+import '../library_setup/members_editor.dart';
+import '../library_setup/organize_wizard_page.dart';
 import 'settings_section.dart';
 
 /// Width of the dialog.

@@ -7,8 +7,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:reaharvest/state/providers.dart';
 import 'package:reaharvest/ui/kit/kit.dart' show Dropdown;
-import 'package:reaharvest/ui/overview.dart';
-import 'package:reaharvest/ui/title_card.dart';
+import 'package:reaharvest/ui/library/overview.dart';
+import 'package:reaharvest/ui/library/title_card.dart';
 import 'package:reaharvest_domain/reaharvest_domain.dart';
 
 import 'harness.dart';

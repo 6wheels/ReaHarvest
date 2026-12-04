@@ -5,7 +5,7 @@ import 'package:reaharvest_repository/reaharvest_repository.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/app_theme.dart';
 import '../kit/kit.dart';
-import '../layout_labels.dart';
+import '../common/layout_labels.dart';
 
 /// Width of the dialog.
 const _width = 420.0;

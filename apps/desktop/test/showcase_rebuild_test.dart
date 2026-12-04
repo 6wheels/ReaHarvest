@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:reaharvest/main_showcase.dart';
 import 'package:reaharvest/ui/kit/kit.dart';
 import 'package:reaharvest/theme/app_theme.dart';
-import 'package:reaharvest/ui/labels.dart';
+import 'package:reaharvest/ui/common/labels.dart';
 import 'package:reaharvest_library/reaharvest_library.dart'
     show AccentPreference;
 

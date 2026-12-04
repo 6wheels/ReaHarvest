@@ -9,7 +9,7 @@ import '../../l10n/app_localizations.dart';
 import '../../state/tasks.dart';
 import '../../state/version_actions.dart';
 import '../../theme/app_theme.dart';
-import '../formats.dart';
+import '../common/formats.dart';
 import '../kit/kit.dart';
 import 'version_ui_actions.dart';
 

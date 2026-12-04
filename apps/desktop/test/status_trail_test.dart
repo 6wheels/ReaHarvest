@@ -5,7 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:reaharvest/l10n/app_localizations.dart';
 import 'package:reaharvest/theme/app_theme.dart';
-import 'package:reaharvest/ui/status_trail.dart';
+import 'package:reaharvest/ui/shell/status_trail.dart';
 
 void main() {
   Future<void> pump(WidgetTester tester, String? status) => tester.pumpWidget(

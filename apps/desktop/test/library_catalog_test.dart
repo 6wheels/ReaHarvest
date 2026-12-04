@@ -8,7 +8,7 @@ import 'package:reaharvest/state/library_catalog.dart';
 import 'package:reaharvest/state/navigation.dart';
 import 'package:reaharvest/state/providers.dart';
 import 'package:reaharvest/state/tasks.dart';
-import 'package:reaharvest/ui/labels.dart';
+import 'package:reaharvest/ui/common/labels.dart';
 import 'package:reaharvest_domain/reaharvest_domain.dart';
 import 'package:reaharvest_index/reaharvest_index.dart';
 import 'package:reaharvest_library/reaharvest_library.dart';

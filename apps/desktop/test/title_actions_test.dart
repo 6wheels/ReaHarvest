@@ -8,7 +8,7 @@ import 'package:reaharvest/state/providers.dart';
 import 'package:reaharvest/state/tasks.dart';
 import 'package:reaharvest/state/version_actions.dart';
 import 'package:reaharvest/theme/app_theme.dart';
-import 'package:reaharvest/ui/title_actions.dart';
+import 'package:reaharvest/ui/library/title_actions.dart';
 import 'package:reaharvest_domain/reaharvest_domain.dart' as domain;
 import 'package:reaharvest_domain/reaharvest_domain.dart' hide Title;
 import 'package:reaharvest_library/reaharvest_library.dart';

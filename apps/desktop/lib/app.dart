@@ -9,11 +9,13 @@ import 'package:reaharvest_library/reaharvest_library.dart';
 import 'l10n/app_localizations.dart';
 import 'state/providers.dart';
 import 'theme/app_theme.dart';
-import 'ui/first_run_wizard.dart';
-import 'ui/interrupted_fix_dialog.dart';
-import 'ui/library_page.dart';
-import 'ui/progress_popup.dart';
-import 'ui/tasks_zone.dart';
+import 'ui/library_setup/first_run_wizard.dart';
+import 'ui/dialogs/interrupted_fix_dialog.dart';
+import 'ui/library/library_page.dart';
+import 'ui/shell/foreground_task_host.dart';
+import 'ui/shell/foreground_lock.dart';
+import 'ui/shell/foreground_wait.dart';
+import 'ui/shell/tasks_zone.dart';
 
 class ReaHarvestApp extends ConsumerWidget {
   const ReaHarvestApp({super.key});

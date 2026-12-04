@@ -4,7 +4,7 @@ import 'package:flutter/services.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/app_theme.dart';
 import '../kit/kit.dart';
-import '../path_row.dart';
+import '../common/form_row.dart';
 import 'settings_section.dart';
 
 /// Size of the licenses page.

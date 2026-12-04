@@ -4,8 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:reaharvest/l10n/app_localizations.dart';
 import 'package:reaharvest/main_showcase.dart';
 import 'package:reaharvest/theme/app_theme.dart';
-import 'package:reaharvest/ui/aurora.dart';
-import 'package:reaharvest/ui/title_card.dart';
+import 'package:reaharvest/ui/shell/aurora.dart';
+import 'package:reaharvest/ui/library/title_card.dart';
 import 'package:reaharvest_domain/reaharvest_domain.dart' as domain;
 
 const _longTitle = 'A very long song title that wraps on two lines or more';

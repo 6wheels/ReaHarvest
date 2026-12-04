@@ -6,7 +6,7 @@ import 'package:reaharvest_index/reaharvest_index.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/providers.dart';
 import '../../theme/app_theme.dart';
-import '../formats.dart';
+import '../common/formats.dart';
 import '../kit/kit.dart';
 
 /// Side of the color square of a figure, height of the bar of the shares.

@@ -5,9 +5,9 @@ import 'package:integration_test/integration_test.dart';
 import 'package:reaharvest/state/navigation.dart';
 import 'package:reaharvest/theme/app_theme.dart';
 import 'package:reaharvest/ui/kit/kit.dart';
-import 'package:reaharvest/ui/labels.dart';
-import 'package:reaharvest/ui/title_card.dart';
-import 'package:reaharvest/ui/title_views.dart';
+import 'package:reaharvest/ui/common/labels.dart';
+import 'package:reaharvest/ui/library/title_card.dart';
+import 'package:reaharvest/ui/library/title_row.dart';
 import 'package:reaharvest_domain/reaharvest_domain.dart';
 
 import 'harness.dart';

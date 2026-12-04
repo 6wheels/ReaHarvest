@@ -7,8 +7,8 @@ import '../../state/navigation.dart';
 import '../../state/providers.dart';
 import '../../state/statistics.dart';
 import '../kit/kit.dart';
-import '../over_library.dart';
-import '../studio_title_bar.dart';
+import '../shell/over_library.dart';
+import '../shell/studio_title_bar.dart';
 import '../title_detail/title_detail_page.dart';
 import 'statistics_view.dart';
 

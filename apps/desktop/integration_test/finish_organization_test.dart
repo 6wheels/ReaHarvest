@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
-import 'package:reaharvest/ui/first_run_wizard.dart';
+import 'package:reaharvest/ui/library_setup/first_run_wizard.dart';
 import 'package:reaharvest/ui/kit/kit.dart';
 import 'package:reaharvest/ui/to_sort/to_sort_page.dart';
 import 'package:reaharvest_domain/reaharvest_domain.dart';

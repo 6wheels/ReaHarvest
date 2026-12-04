@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../state/providers.dart';
-import '../path_row.dart';
+import '../common/form_row.dart';
 import 'settings_section.dart';
 
 /// Profile page: the member of this installation.
