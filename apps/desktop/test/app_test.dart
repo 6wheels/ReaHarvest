@@ -1774,6 +1774,49 @@ void main() {
     expect(find.byType(TitleDetailPage), findsNothing);
   });
 
+  testWidgets('the overview shows the tags of a title once, read only', (
+    tester,
+  ) async {
+    Title withTags(Title t, List<String> tags) => Title(
+      id: t.id,
+      libraryId: t.libraryId,
+      path: t.path,
+      levels: t.levels,
+      tags: tags,
+      versions: t.versions,
+      versionStatuses: t.versionStatuses,
+    );
+    final all = demoTitles();
+    await pumpApp(
+      tester,
+      titles: [
+        withTags(all.first, const ['live', 'demo']),
+        ...all.skip(1).map((t) => withTags(t, const [])),
+      ],
+    );
+    await tester.tap(find.text(titleName(all.first)).first);
+    await tester.pumpAndSettle();
+    final overview = find.byType(Overview);
+    for (final tag in ['live', 'demo']) {
+      expect(
+        find.descendant(of: overview, matching: find.text(tag)),
+        findsOneWidget,
+      );
+    }
+    final pills = find.descendant(of: overview, matching: find.byType(Pill));
+    expect(
+      tester.widgetList<Pill>(pills).where((p) => p.onDeleted != null),
+      isEmpty,
+    );
+
+    await tester.tap(find.text(titleName(all[1])).first);
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(of: overview, matching: find.text('live')),
+      findsNothing,
+    );
+  });
+
   testWidgets('a title of the repository is read only (#181)', (tester) async {
     await pumpApp(
       tester,

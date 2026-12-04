@@ -240,6 +240,17 @@ class _Identity extends ConsumerWidget {
               ],
             ],
           ),
+          if (title.tags.isNotEmpty) ...[
+            const SizedBox(height: Space.s),
+            // Read only: the tags are edited in the title detail.
+            Wrap(
+              spacing: Space.s,
+              runSpacing: Space.xs,
+              children: [
+                for (final tag in title.tags) Pill(tag, uppercase: false),
+              ],
+            ),
+          ],
           if (missing > 0 || duplicated > 0 || notAdopted > 0)
             const SizedBox(height: Space.s),
           if (missing > 0)
