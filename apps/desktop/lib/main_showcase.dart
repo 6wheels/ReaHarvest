@@ -118,6 +118,7 @@ const showcaseSectionIds = [
   'statistics',
   'title_detail',
   'chrome',
+  'brand',
 ];
 
 /// Key of the section built alone (see [UiShowcaseApp.section]).
@@ -1522,6 +1523,18 @@ class _UiShowcaseAppState extends State<UiShowcaseApp> {
           ),
         ),
       ]),
+      _Section(
+        'brand',
+        'Brand',
+        'ReaHarvestLogo, the application icon shown in the interface.',
+        [
+          const _Specimen('Logo — default size', child: ReaHarvestLogo()),
+          const _Specimen(
+            'Logo — small',
+            child: ReaHarvestLogo(size: IconSize.m),
+          ),
+        ],
+      ),
     ];
   }
 }

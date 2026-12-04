@@ -27,10 +27,16 @@ class AboutPage extends StatelessWidget {
         SettingsSection(l10n.about, first: true),
         Padding(
           padding: const EdgeInsets.only(bottom: Space.l),
-          child: Text(
-            'ReaHarvest',
-            style: Theme.of(context).textTheme.displaySmall
-                ?.copyWith(fontWeight: Weights.bold),
+          child: Row(
+            children: [
+              const ReaHarvestLogo(),
+              const SizedBox(width: Space.m),
+              Text(
+                'ReaHarvest',
+                style: Theme.of(context).textTheme.displaySmall
+                    ?.copyWith(fontWeight: Weights.bold),
+              ),
+            ],
           ),
         ),
         Padding(

@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:reaharvest/l10n/app_localizations.dart';
 import 'package:reaharvest/theme/app_theme.dart';
+import 'package:reaharvest/ui/kit/kit.dart';
 import 'package:reaharvest/ui/settings/about_page.dart';
 
 Future<void> _pumpAbout(WidgetTester tester, Locale locale) async {
@@ -68,6 +69,12 @@ void main() {
       ),
       findsOneWidget,
     );
+  });
+
+  testWidgets('the About page shows the ReaHarvest logo', (tester) async {
+    await _pumpAbout(tester, const Locale('en'));
+
+    expect(find.byType(ReaHarvestLogo), findsOneWidget);
   });
 
   testWidgets('the REAPER logo notice is declared as a bundle asset', (

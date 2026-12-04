@@ -44,6 +44,8 @@ void main() {
           ),
         ),
       );
+      // Only the brand section shows images (the logo).
+      if (section == 'brand') await decodeImages(tester);
       // Not `pumpAndSettle`: the meters and lights never settle. The fake
       // clock gives every looping animation the same frame at 2 s.
       await tester.pump(const Duration(seconds: 2));

@@ -45,11 +45,24 @@ Future<void> loadFonts() async {
   ]);
 }
 
+/// Lets the images of the tree decode: they load in real time, outside the
+/// fake clock of the tests, and draw nothing before.
+Future<void> decodeImages(WidgetTester tester) async {
+  await tester.runAsync(
+    () => Future<void>.delayed(const Duration(milliseconds: 500)),
+  );
+  await tester.pump();
+}
+
 /// One golden test of [name] per theme, dark and light: the [child] on the
 /// background of the application, compared with `<name>-<theme>.png` next
 /// to the test. Generated on Windows, the platform the CI compares on:
 /// `flutter test --tags golden --update-goldens test/goldens/<file>`.
-void goldenTest(String name, Widget Function(BuildContext) child) {
+void goldenTest(
+  String name,
+  Widget Function(BuildContext) child, {
+  bool withImages = false,
+}) {
   setUpAll(loadFonts);
   for (final brightness in Brightness.values) {
     testWidgets('$name on the ${brightness.name} theme', (tester) async {
@@ -83,6 +96,7 @@ void goldenTest(String name, Widget Function(BuildContext) child) {
           ),
         ),
       );
+      if (withImages) await decodeImages(tester);
       await tester.pumpAndSettle();
       await expectLater(
         find.byKey(key),

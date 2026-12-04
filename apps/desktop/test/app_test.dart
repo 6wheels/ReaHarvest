@@ -643,6 +643,7 @@ void main() {
     );
     expect(find.byType(FirstRunWizard), findsOneWidget);
     expect(find.text('STEP 1 OF 3'), findsOneWidget);
+    expect(find.byType(ReaHarvestLogo), findsOneWidget);
 
     await tester.enterText(find.byType(TextField), 'Bob');
     await tester.tap(find.text('Continue'));
