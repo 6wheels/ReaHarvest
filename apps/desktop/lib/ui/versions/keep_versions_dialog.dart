@@ -3,7 +3,7 @@ import 'package:reaharvest_domain/reaharvest_domain.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../theme/app_theme.dart';
-import '../formats.dart';
+import '../common/formats.dart';
 import '../kit/kit.dart';
 
 /// Width of the dialog.

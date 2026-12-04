@@ -7,7 +7,7 @@ import '../../l10n/app_localizations.dart';
 import '../../state/navigation.dart';
 import '../../state/version_detail.dart';
 import '../../theme/app_theme.dart';
-import '../formats.dart';
+import '../common/formats.dart';
 import '../kit/kit.dart';
 
 /// Tracks shown before "Show more" (SPEC §5.3).

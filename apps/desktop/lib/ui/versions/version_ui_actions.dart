@@ -5,9 +5,9 @@ import 'package:reaharvest_domain/reaharvest_domain.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/tasks.dart';
 import '../../state/version_actions.dart';
-import '../formats.dart';
+import '../common/formats.dart';
 import '../kit/kit.dart';
-import '../project_actions.dart';
+import '../common/project_actions.dart';
 import 'keep_versions_dialog.dart';
 
 /// Asks to confirm [action]; [danger] marks an action that moves or deletes

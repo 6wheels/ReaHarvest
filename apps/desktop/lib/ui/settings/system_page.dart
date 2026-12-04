@@ -6,8 +6,8 @@ import '../../l10n/app_localizations.dart';
 import '../../state/providers.dart';
 import '../../theme/app_theme.dart';
 import '../kit/kit.dart';
-import '../path_row.dart';
-import '../reaper_settings.dart';
+import '../common/form_row.dart';
+import 'reaper_settings.dart';
 import 'settings_section.dart';
 
 /// System page: REAPER and logs.

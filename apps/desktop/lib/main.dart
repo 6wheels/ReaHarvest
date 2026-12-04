@@ -22,9 +22,9 @@ import 'state/navigation.dart';
 import 'state/desktop_window_shell.dart';
 import 'state/providers.dart';
 import 'state/window_behavior.dart';
-import 'ui/error_dialog.dart';
-import 'ui/quit_dialog.dart';
-import 'ui/settings_recovery.dart';
+import 'ui/dialogs/error_dialog.dart';
+import 'ui/shell/quit_dialog.dart';
+import 'ui/settings/settings_recovery.dart';
 
 const _demo = bool.fromEnvironment('REAHARVEST_DEMO');
 

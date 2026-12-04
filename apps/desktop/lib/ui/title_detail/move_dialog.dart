@@ -9,8 +9,8 @@ import '../../state/tasks.dart';
 import '../../state/version_actions.dart';
 import '../../theme/app_theme.dart';
 import '../kit/kit.dart';
-import '../layout_labels.dart';
-import '../project_actions.dart';
+import '../common/layout_labels.dart';
+import '../common/project_actions.dart';
 
 /// Width of the dialog.
 const _width = 420.0;

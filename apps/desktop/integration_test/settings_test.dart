@@ -5,8 +5,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:path/path.dart' as p;
-import 'package:reaharvest/ui/first_run_wizard.dart';
-import 'package:reaharvest/ui/title_card.dart';
+import 'package:reaharvest/ui/library_setup/first_run_wizard.dart';
+import 'package:reaharvest/ui/library/title_card.dart';
 import 'package:reaharvest_library/reaharvest_library.dart';
 
 import 'harness.dart';

@@ -15,8 +15,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:reaharvest/state/navigation.dart';
 import 'package:reaharvest/state/providers.dart';
-import 'package:reaharvest/ui/library_page.dart';
-import 'package:reaharvest/ui/title_views.dart';
+import 'package:reaharvest/ui/library/library_search_field.dart';
+import 'package:reaharvest/ui/library/title_list.dart';
 import 'package:reaharvest_domain/reaharvest_domain.dart';
 import 'package:reaharvest_library/reaharvest_library.dart';
 

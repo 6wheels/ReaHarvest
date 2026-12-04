@@ -5,9 +5,9 @@ import 'package:reaharvest_domain/reaharvest_domain.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/navigation.dart';
 import '../../theme/app_theme.dart';
-import '../formats.dart';
+import '../common/formats.dart';
 import '../kit/kit.dart';
-import '../labels.dart';
+import '../common/labels.dart';
 
 /// Version of the title detail list, like a rack strip: a light lit when
 /// the version is adopted (off when not), its label and readouts, its

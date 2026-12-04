@@ -6,7 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:reaharvest/l10n/app_localizations.dart';
 import 'package:reaharvest/state/reaper.dart';
 import 'package:reaharvest/theme/app_theme.dart';
-import 'package:reaharvest/ui/project_actions.dart';
+import 'package:reaharvest/ui/common/project_actions.dart';
 
 /// What the button under test observed.
 class Probe {

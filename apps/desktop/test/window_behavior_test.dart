@@ -10,9 +10,9 @@ import 'package:reaharvest/state/tasks.dart';
 import 'package:reaharvest/state/window_behavior.dart';
 import 'package:reaharvest/theme/app_theme.dart';
 import 'package:reaharvest/ui/kit/kit.dart';
-import 'package:reaharvest/ui/quit_dialog.dart';
+import 'package:reaharvest/ui/shell/quit_dialog.dart';
 import 'package:reaharvest/ui/settings/system_page.dart';
-import 'package:reaharvest/ui/tasks_zone.dart';
+import 'package:reaharvest/ui/shell/tasks_zone.dart';
 import 'package:reaharvest_domain/reaharvest_domain.dart';
 import 'package:reaharvest_library/reaharvest_library.dart';
 

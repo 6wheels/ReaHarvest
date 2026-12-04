@@ -4,9 +4,9 @@ import 'package:reaharvest_index/reaharvest_index.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../theme/app_theme.dart';
-import '../formats.dart';
+import '../common/formats.dart';
 import '../kit/kit.dart';
-import '../labels.dart';
+import '../common/labels.dart';
 
 /// Widest the sections grow.
 const _maxWidth = 720.0;

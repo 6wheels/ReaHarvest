@@ -10,8 +10,8 @@ import '../../state/navigation.dart';
 import '../../state/version_actions.dart';
 import '../../theme/app_theme.dart';
 import '../kit/kit.dart';
-import '../project_actions.dart';
-import '../report_dialog.dart';
+import '../common/project_actions.dart';
+import '../dialogs/report_dialog.dart';
 import '../to_sort/fix_dialog.dart';
 import '../versions/version_ui_actions.dart' show confirm;
 

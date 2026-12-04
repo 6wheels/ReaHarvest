@@ -16,7 +16,7 @@ import 'package:reaharvest/state/providers.dart';
 import 'package:reaharvest/state/reaper.dart';
 import 'package:reaharvest/state/tasks.dart';
 import 'package:reaharvest/ui/kit/kit.dart' show Dropdown, Pill;
-import 'package:reaharvest/ui/overview.dart';
+import 'package:reaharvest/ui/library/overview.dart';
 import 'package:reaharvest_domain/reaharvest_domain.dart';
 import 'package:reaharvest_index/reaharvest_index.dart';
 import 'package:reaharvest_library/reaharvest_library.dart';

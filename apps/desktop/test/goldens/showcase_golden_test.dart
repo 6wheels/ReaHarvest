@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:reaharvest/main_showcase.dart';
-import 'package:reaharvest/ui/labels.dart';
+import 'package:reaharvest/ui/common/labels.dart';
 import 'package:reaharvest_library/reaharvest_library.dart'
     show AccentPreference;
 

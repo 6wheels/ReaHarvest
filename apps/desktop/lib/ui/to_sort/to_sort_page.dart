@@ -4,8 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/library_scans.dart';
 import '../../theme/app_theme.dart';
-import '../over_library.dart';
-import '../studio_title_bar.dart';
+import '../shell/over_library.dart';
+import '../shell/studio_title_bar.dart';
 import 'to_sort_list.dart';
 
 /// Widest the list grows.
