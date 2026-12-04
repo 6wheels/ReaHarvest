@@ -14,6 +14,7 @@ import '../studio_title_bar.dart';
 import '../versions/new_version_dialog.dart';
 import '../versions/trash_view.dart';
 import '../versions/unsorted_view.dart';
+import 'assets_tab.dart';
 import 'figures_view.dart';
 import 'title_header.dart';
 import 'version_list_item.dart';
@@ -103,6 +104,7 @@ class _TitleDetailPageState extends ConsumerState<TitleDetailPage> {
                       (_DetailTab.versions, l10n.versions),
                       if (hasUnsorted) (_DetailTab.unsorted, l10n.unsorted),
                       (_DetailTab.trash, l10n.trash),
+                      if (!freeTree) (_DetailTab.assets, l10n.assetsTab),
                       (_DetailTab.figures, l10n.figures),
                     ])
                       _Tab(
@@ -118,6 +120,8 @@ class _TitleDetailPageState extends ConsumerState<TitleDetailPage> {
               Expanded(child: UnsortedView(title)),
             if (title != null && tab == _DetailTab.trash)
               Expanded(child: TrashView(title)),
+            if (title != null && tab == _DetailTab.assets)
+              Expanded(child: AssetsTab(title)),
             if (title != null && tab == _DetailTab.figures)
               Expanded(child: FiguresView(title)),
             if (title != null && tab == _DetailTab.versions)
@@ -181,7 +185,7 @@ class _TitleDetailPageState extends ConsumerState<TitleDetailPage> {
   }
 }
 
-enum _DetailTab { versions, unsorted, trash, figures }
+enum _DetailTab { versions, unsorted, trash, assets, figures }
 
 /// Tab of the title detail (versions, trash, figures).
 class _Tab extends StatelessWidget {

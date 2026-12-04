@@ -562,6 +562,26 @@ final trashProvider = FutureProvider.autoDispose
       return Isolate.run(() => readTrash(MountedFolderStorage(root), dir));
     });
 
+/// Whether the `Assets/` folder of the title of [NodeId] exists in the copy
+/// shown (SPEC §5.9, #106). Refreshed with [indexRevisionProvider].
+final assetsPresentProvider = FutureProvider.autoDispose.family<bool, NodeId>((
+  ref,
+  id,
+) async {
+  ref.watch(indexRevisionProvider);
+  final title = ref.watch(titlesProvider).where((t) => t.id == id).firstOrNull;
+  if (title == null) return false;
+  final root = ref.watch(
+    settingsProvider.select(
+      (s) => s.library(title.libraryId)?.rootOf(title.source),
+    ),
+  );
+  if (root == null) return false;
+  final entry = await MountedFolderStorage(root)
+      .stat(joinPath(title.path, 'Assets'));
+  return entry?.isDirectory ?? false;
+});
+
 /// Folder holding the `Unsorted/` folders of [entry]: its repository when it
 /// has one (the folder is never synchronized, SPEC §5.5), else its
 /// workspace.
