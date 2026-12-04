@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:reaharvest_domain/reaharvest_domain.dart';
 import 'package:reaharvest_repository/reaharvest_repository.dart';
@@ -236,6 +237,102 @@ void main() {
         namedOutsideSources(project(utf8.encode('nothing here')), names),
         isEmpty,
       );
+    });
+
+    String item(String name, {String extra = '', String wrap = 'ITEM'}) => [
+      '<REAPER_PROJECT',
+      '  <TRACK',
+      '    <$wrap',
+      '      <SOURCE MIDI',
+      '        HASDATA 1 960 QN',
+      '      >',
+      '      <EXT',
+      '        ORIGINAL_FILENAME "C:\\Kits\\$name"',
+      '      >',
+      '    >',
+      if (extra.isNotEmpty) '    $extra',
+      '  >',
+      '>',
+    ].join('\n');
+
+    test('ignores ORIGINAL_FILENAME in the EXT chunk of an ITEM', () {
+      expect(namedOutsideSources(item('Kick.wav'), names), isEmpty);
+    });
+
+    test('finds that name when named elsewhere too', () {
+      final text = item('Kick.wav', extra: 'NOTES "kick.wav"');
+      expect(namedOutsideSources(text, names), {'Kick.wav'});
+      final state = [
+        item('Kick.wav'),
+        ...lines(utf8.encode('Kick.wav')),
+      ].join('\n');
+      expect(namedOutsideSources(state, names), {'Kick.wav'});
+    });
+
+    test('still searches ORIGINAL_FILENAME outside an ITEM EXT chunk', () {
+      expect(namedOutsideSources(item('Kick.wav', wrap: 'TRACKX'), names), {
+        'Kick.wav',
+      });
+      final direct = [
+        '<REAPER_PROJECT',
+        '  <ITEM',
+        '    ORIGINAL_FILENAME "Kick.wav"',
+        '  >',
+        '>',
+      ].join('\n');
+      expect(namedOutsideSources(direct, names), {'Kick.wav'});
+    });
+
+    test('ignores the imported file name of a real fixture', () {
+      final text = File('../../test/fixtures/subproject.rpp')
+          .readAsStringSync();
+      expect(namedOutsideSources(text, ['subproject-child.rpp']), isEmpty);
+    });
+  });
+
+  group('a file named only by an item ORIGINAL_FILENAME', () {
+    String text(String state) => [
+      '<REAPER_PROJECT 0.1 "7.0" 0',
+      '  RECORD_PATH "Media" ""',
+      '  <TRACK',
+      '    <ITEM',
+      '      <SOURCE MIDI',
+      '        HASDATA 1 960 QN',
+      '      >',
+      '      <EXT',
+      r'        ORIGINAL_FILENAME "C:\Toontrack\Fill 6.mid"',
+      '      >',
+      '    >',
+      if (state.isNotEmpty) ...[
+        '    <FXCHAIN',
+        '      <VST "VST: Sampler" sampler.dll 0 "" 1 ""',
+        ...lines(utf8.encode(state)).map((l) => '        $l'),
+        '      >',
+        '    >',
+      ],
+      '  >',
+      '>',
+      '',
+    ].join('\n');
+
+    Future<Report> organize(String project) async {
+      final storage = MemoryStorage()
+        ..put('$song/tracks.rpp', project)
+        ..put('$song/audio-files/Fill 6.mid', 'mid');
+      final fix = OrganizeTitle(song, song, [
+        const FixVersion('$song/tracks.rpp', folder: 'tracks', label: 'tracks'),
+      ], level: 'title');
+      return applyPlan(storage, planFix(fix, await gatherFix(storage, fix)));
+    }
+
+    test('is not reported as referenced by a plugin', () async {
+      final report = await organize(text(''));
+      expect(report.items.containsKey(ReportKind.referencedByPlugin), isFalse);
+    });
+
+    test('is reported when a plugin state names it too', () async {
+      final report = await organize(text(r'C:\kits\Fill 6.mid'));
+      expect(report.items[ReportKind.referencedByPlugin], isNotNull);
     });
   });
 
