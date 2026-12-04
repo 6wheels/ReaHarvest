@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart' hide Title;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:reaharvest/state/navigation.dart';
 import 'package:reaharvest/state/providers.dart';
 import 'package:reaharvest/ui/library/title_card.dart';
 import 'package:reaharvest/ui/to_sort/version_fields.dart';
@@ -219,5 +220,63 @@ void main() {
     // The empty folder left behind stays; nothing is left to sort.
     expect(Directory(h.path('$song/v1/notes')).existsSync(), isTrue);
     expect(index.issues(kind: ReportKind.otherFile), isEmpty);
+  });
+
+  testWidgets('organizing a title sets its render folder and moves its '
+      'backups: it leaves To sort (#263)', (tester) async {
+    const song = 'Band/Artist/Album/Song';
+    // A project in the title folder, rendering into its folder, with its
+    // REAPER backups beside it and in their own subfolder.
+    h.copyFixture('empty.rpp', '$song/song.rpp');
+    for (final path in [
+      '$song/song.rpp-bak',
+      '$song/song-2024-01-02_1230.rpp-bak',
+      '$song/auto-save/song-2024-01-02_123045.rpp-bak',
+    ]) {
+      File(h.path(path))
+        ..createSync(recursive: true)
+        ..writeAsStringSync(path);
+    }
+    await h.writeSettings();
+    await h.start(tester);
+    await tapText(tester, 'Later');
+    await h.addLibrary(
+      tester,
+      'Band',
+      Layout.classic(),
+      knownValues: const [
+        KnownValue('Artist', [KnownValue('Album')]),
+      ],
+    );
+    final id = h.settings.libraries.single.id;
+    final library = h.container.read(indexedLibrariesProvider)[id]!;
+    final result = h.container.read(localIndexProvider).scanResult(id)!;
+    final index = h.container.read(localIndexProvider);
+
+    await runFixes(tester, h, id, [
+      for (final candidate in result.candidates)
+        if (candidate.root == 'Artist/Album/Song')
+          proposeFix(candidate, library, nodes: result.nodes),
+    ]);
+    expect(find.text('REAPER backups moved with their project · 3'), findsOne);
+    expect(find.textContaining(lost), findsNothing);
+    await tapText(tester, 'Close');
+
+    for (final path in [
+      '$song/song/song.rpp',
+      '$song/song/song.rpp-bak',
+      '$song/song/song-2024-01-02_1230.rpp-bak',
+      '$song/song/auto-save/song-2024-01-02_123045.rpp-bak',
+    ]) {
+      expect(File(h.path(path)).existsSync(), isTrue, reason: path);
+    }
+    expect(Directory(h.path('$song/auto-save')).existsSync(), isFalse);
+    expect(
+      File(h.path('$song/song/song.rpp')).readAsStringSync(),
+      contains(RegExp(r'RENDER_FILE "?Renders"?')),
+    );
+    // Rescanned: nothing is left to sort.
+    expect(index.issues(kind: ReportKind.renderFileForm), isEmpty);
+    expect(h.container.read(toSortCountProvider), 0);
   });
 }

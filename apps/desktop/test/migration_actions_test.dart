@@ -88,10 +88,9 @@ void main() {
     // The rest of the title is left alone.
     expect(File(p.join(song, 'score.pdf')).existsSync(), isTrue);
     expect(Directory(p.join(song, 'Assets')).existsSync(), isFalse);
-    // The render target is not this fix's business.
-    expect(container.read(versionIssuesProvider(site)).map((i) => i.kind), [
-      ReportKind.renderFileForm,
-    ]);
+    // Its render folder is set too, since it rewrites the project (#263).
+    expect(project.readAsStringSync(), contains('RENDER_FILE Renders'));
+    expect(container.read(versionIssuesProvider(site)), isEmpty);
     // The file beside the version is still to sort, with the title.
     expect(
       container
@@ -99,7 +98,7 @@ void main() {
             titleIssuesProvider((id, RootKind.workspace, 'Artist/Album/Song')),
           )
           .map((i) => i.kind),
-      [ReportKind.renderFileForm, ReportKind.otherFile],
+      [ReportKind.otherFile],
     );
   });
 

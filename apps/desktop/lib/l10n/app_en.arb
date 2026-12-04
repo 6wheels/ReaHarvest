@@ -408,6 +408,7 @@
   "taskUndoFix": "Undo of the interrupted fix",
   "reportLibraryUnavailable": "Libraries not available",
   "reportProjectMoved": "Projects moved into their version folder",
+  "reportBackupMoved": "REAPER backups moved with their project",
   "reportMediaMoved": "Media moved",
   "reportMediaCopied": "Media copied, shared with other projects",
   "reportFileLost": "Files missing or changed since the inventory",

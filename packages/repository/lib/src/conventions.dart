@@ -20,6 +20,9 @@ const unsortedFolderName = 'Unsorted';
 /// Title subfolders that are not versions (SPEC §3.2), lowercase.
 const reservedTitleFolders = {'assets', 'unsorted', '.trash'};
 
+/// Folder of REAPER's timestamped backups, in a version (SPEC §3.2).
+const backupsFolderName = 'Backups';
+
 /// Version subfolders (SPEC §3.2), lowercase.
 const reservedVersionFolders = {'media', 'renders', 'backups', '.history'};
 
@@ -99,11 +102,34 @@ bool isMediaFile(String name) =>
     _mediaExtensions.contains(p.extension(name).toLowerCase());
 
 /// Whether the file [name] is excluded from sync and indexing (SPEC §3.2).
-bool isExcludedFile(String name) {
+bool isExcludedFile(String name) =>
+    isSystemFile(name) ||
+    _excludedExtensions.contains(p.extension(name.toLowerCase()));
+
+/// Whether the file [name] is a file the OS or the file explorer writes
+/// (`desktop.ini`, `.DS_Store`, `Thumbs.db`, `._*`), case-insensitive.
+bool isSystemFile(String name) {
   final lower = name.toLowerCase();
-  return _excludedNames.contains(lower) ||
-      lower.startsWith('._') ||
-      _excludedExtensions.contains(p.extension(lower));
+  return _excludedNames.contains(lower) || lower.startsWith('._');
+}
+
+/// Extension of a REAPER backup, lowercase.
+const _backupExtension = '.rpp-bak';
+
+/// Timestamp REAPER appends to a backup name.
+final _backupTimestamp = RegExp(r'^-\d{4}-\d{2}-\d{2}_\d{4,6}$');
+
+/// Whether the file [name] is a REAPER backup of the project named [stem]
+/// (without extension), case-insensitive (SPEC §5.8 step 4):
+/// `<stem>.rpp-bak` or `<stem>-<yyyy-MM-dd_HHmm[ss]>.rpp-bak`.
+bool isBackupOf(String name, String stem) {
+  final lower = name.toLowerCase();
+  final project = stem.toLowerCase();
+  if (!lower.endsWith(_backupExtension)) return false;
+  final base = lower.substring(0, lower.length - _backupExtension.length);
+  if (!base.startsWith(project)) return false;
+  final rest = base.substring(project.length);
+  return rest.isEmpty || _backupTimestamp.hasMatch(rest);
 }
 
 /// Whether the folder [name] is excluded from version scanning.

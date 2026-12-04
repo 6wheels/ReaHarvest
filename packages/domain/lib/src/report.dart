@@ -43,6 +43,7 @@ enum ReportKind {
   fileUnsorted(ReportLevel.done),
   fileMovedToAssets(ReportLevel.done),
   projectMoved(ReportLevel.done),
+  backupMoved(ReportLevel.done),
   mediaMoved(ReportLevel.done),
   mediaCopied(ReportLevel.done),
   mediaNormalized(ReportLevel.done),

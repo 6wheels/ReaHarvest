@@ -21,6 +21,8 @@ final class ProjectFacts {
   const ProjectFacts(
     this.references, {
     this.recordPath,
+    this.renderFile,
+    this.renderPattern,
     this.namedFiles = const {},
     this.versionId,
   });
@@ -31,6 +33,12 @@ final class ProjectFacts {
 
   /// Parameters of its `RECORD_PATH` line; null without one.
   final List<String>? recordPath;
+
+  /// First parameter of its `RENDER_FILE` line; null without one.
+  final String? renderFile;
+
+  /// First parameter of its `RENDER_PATTERN` line; null without one.
+  final String? renderPattern;
 
   /// Names, among the media of the folder of the fix, that appear in the
   /// project outside its `FILE` lines (`namedOutsideSources`): plugin
@@ -117,8 +125,9 @@ final class FixFacts {
 
 /// What a moved or copied file is, for the report: [unsorted] for a file
 /// found outside any title, moved into the `Unsorted/` folder of a title;
-/// [asset] for an other file, moved into the `Assets/` of its title.
-enum FileRole { media, proxy, project, folder, unsorted, asset }
+/// [asset] for an other file, moved into the `Assets/` of its title;
+/// [backup] for a REAPER backup of a project, file or folder, moved with it.
+enum FileRole { media, proxy, project, folder, unsorted, asset, backup }
 
 /// One operation of a [MediaPlan], applied in order.
 sealed class MediaOperation {
@@ -206,13 +215,16 @@ final class SetVersionEntries extends MediaOperation {
 
 /// Rewrites the project at [path]: each media reference of [references]
 /// replaced by its value, its record path replaced by [recordPath] if set,
-/// and [versionId] written if set (adoption), as targeted patches (SPEC
-/// §7.3). Reported as normalized if [reported].
+/// its render folder by [renderFile] and its render pattern by
+/// [renderPattern] if set, and [versionId] written if set (adoption), as
+/// targeted patches (SPEC §7.3). Reported as normalized if [reported].
 final class RewriteProject extends MediaOperation {
   const RewriteProject(
     this.path,
     this.references, {
     this.recordPath,
+    this.renderFile,
+    this.renderPattern,
     this.versionId,
     this.reported = true,
   });
@@ -220,6 +232,8 @@ final class RewriteProject extends MediaOperation {
   final String path;
   final Map<String, String> references;
   final List<String>? recordPath;
+  final List<String>? renderFile;
+  final List<String>? renderPattern;
   final VersionId? versionId;
   final bool reported;
 
@@ -228,6 +242,9 @@ final class RewriteProject extends MediaOperation {
     'rewrite $path',
     for (final MapEntry(:key, :value) in references.entries) '$key -> $value',
     if (recordPath case final record?) 'RECORD_PATH ${record.join(' ')}',
+    if (renderFile case final render?) 'RENDER_FILE ${render.join(' ')}',
+    if (renderPattern case final pattern?)
+      'RENDER_PATTERN ${pattern.join(' ')}',
     if (versionId case final id?) 'VERSIONID $id',
   ].join(', ');
 }
@@ -304,9 +321,18 @@ MediaPlanCounts countPlan(MediaPlan plan) {
 ///   proxy file along; its own references, as those of a subproject
 ///   already in the `Media/` of a version, are rewritten once every file
 ///   is placed.
-///   References are rewritten, the record path set to `Media`, the version
+///   References are rewritten, the record path set to `Media`, the render
+///   folder set to `Renders` unless it already lies there (with the render
+///   pattern `$project` when it has none), the version
 ///   adopted when it has no id, and its label, owner and status set in the
 ///   node file of the title.
+/// - The REAPER backups of a project moving alone into a new folder follow
+///   it, beside it: `<name>.rpp-bak` and `<name>-<date>_<time>.rpp-bak` of
+///   its folder ([isBackupOf]), and each subfolder of its folder holding
+///   only such backups (system files aside, [isSystemFile]), moved as it
+///   is. A reserved or excluded folder ([isReservedFolder],
+///   [isExcludedFolder]) is never one, but `Backups`; a subfolder whose
+///   content is not listed (a fix above the title level) is left as it is.
 /// - A version with a missing media, or an absolute one or outside the
 ///   library, is reported and, unless the fix is forced
 ///   ([MigrationFix.force]: organized anyway, those references left as
@@ -495,11 +521,11 @@ final class _Planner {
     return current;
   }
 
-  void move(String from, String to, FileRole role) {
+  void move(String from, String to, FileRole role, {bool? folder}) {
     operations.add(MoveFile(from, to, role: role));
     moves.add((from, to));
     final key = from.toLowerCase();
-    if (role != FileRole.folder) {
+    if (!(folder ?? role == FileRole.folder)) {
       final origin = _origin.remove(key) ?? key;
       _now[origin] = to;
       _origin[to.toLowerCase()] = origin;
@@ -928,6 +954,7 @@ final class _Planner {
             FileRole.proxy,
           );
         }
+        _moveBackups(source, versionDir);
       }
       if (p.posix.basename(versionDir) != v.folder) {
         report(ReportKind.fileRenamed, ReportItem(versionDir, v.folder));
@@ -957,6 +984,21 @@ final class _Planner {
     final record = recordDir?.toLowerCase() == media.toLowerCase()
         ? null
         : [mediaFolderName, params.elementAtOrNull(1) ?? ''];
+    final renders = joinPath(versionDir, rendersFolderName).toLowerCase();
+    final renderDir = resolveReference(
+      versionDir,
+      project.renderFile ?? '',
+    )?.toLowerCase();
+    // Already in `Renders/` (a folder or a file there): left as written.
+    final render =
+        renderDir != null &&
+            (renderDir == renders || renderDir.startsWith('$renders/'))
+        ? null
+        : [rendersFolderName];
+    // A bare folder: the render named after the project.
+    final pattern = render != null && (project.renderPattern ?? '').isEmpty
+        ? [r'$project']
+        : null;
     final adopted = project.versionId;
     final id = mediaOnly
         ? adopted
@@ -976,12 +1018,17 @@ final class _Planner {
       );
     }
     final path = locate(source);
-    if (references.isNotEmpty || record != null || id != adopted) {
+    if (references.isNotEmpty ||
+        record != null ||
+        render != null ||
+        id != adopted) {
       operations.add(
         RewriteProject(
           path,
           references,
           recordPath: record,
+          renderFile: render,
+          renderPattern: pattern,
           versionId: id != adopted ? id : null,
         ),
       );
@@ -991,6 +1038,59 @@ final class _Planner {
       report(ReportKind.statusFolderUnmatched, ReportItem(path, folder));
     }
     return null;
+  }
+
+  /// Moves the REAPER backups of the project [source], found in its folder,
+  /// into [versionDir], where the project moved alone: its backup files, and
+  /// each subfolder holding only such backups (system files aside).
+  void _moveBackups(String source, String versionDir) {
+    final dir = parentOf(source).toLowerCase();
+    final stem = p.posix.basenameWithoutExtension(source);
+    final found = [
+      for (final e in facts.entries)
+        if (parentOf(e.path).toLowerCase() == dir &&
+            (e.isDirectory
+                ? _onlyBackups(e.path, stem)
+                : isBackupOf(p.posix.basename(e.path), stem)))
+          e,
+    ]..sort((a, b) => a.path.compareTo(b.path));
+    // The version folder is new: their names are free there.
+    for (final e in found) {
+      move(
+        locate(e.path),
+        joinPath(versionDir, p.posix.basename(e.path)),
+        FileRole.backup,
+        folder: e.isDirectory,
+      );
+    }
+  }
+
+  /// Whether the folder [folder] holds at least one backup of the project
+  /// named [stem] and nothing else but system files, no subfolder, and
+  /// does not hold the target title. A reserved or excluded folder is
+  /// never one, but `Backups`.
+  bool _onlyBackups(String folder, String stem) {
+    final name = p.posix.basename(folder);
+    if (name.toLowerCase() != backupsFolderName.toLowerCase() &&
+        (isReservedFolder(name) || isExcludedFolder(name))) {
+      return false;
+    }
+    if (isWithin(target, folder) ||
+        target.toLowerCase() == folder.toLowerCase()) {
+      return false;
+    }
+    var backups = 0;
+    for (final e in facts.entries) {
+      if (!_inside(e.path, folder)) continue;
+      final name = p.posix.basename(e.path);
+      if (e.isDirectory) return false;
+      if (isBackupOf(name, stem)) {
+        backups++;
+      } else if (!isSystemFile(name)) {
+        return false;
+      }
+    }
+    return backups > 0;
   }
 
   /// Leaves the version [v], whose files are [files], as it is, reported
