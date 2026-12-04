@@ -77,6 +77,7 @@ const showcaseLoadingKey = ValueKey('showcase-loading');
 List<Override> showcaseOverrides() => [
   settingsProvider.overrideWith(_ShowcaseSettings.new),
   titlesProvider.overrideWithValue(_titles),
+  visibleTitlesProvider.overrideWithValue(_titles),
   indexedLibrariesProvider.overrideWithValue({_library: _libraryModel}),
   pluginCacheProvider.overrideWith(
     (ref) async => PluginCache.parse(vstIni: const [], jsIni: null),
