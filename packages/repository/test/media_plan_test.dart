@@ -46,14 +46,21 @@ FixFacts facts({
   );
 }
 
-/// Facts of an adopted project referencing [media], record path `Media`.
-ProjectFacts project(List<String> media, {Set<String> named = const {}}) =>
-    ProjectFacts(
-      media,
-      recordPath: const ['Media', ''],
-      namedFiles: named,
-      versionId: const VersionId('01JADOPTED'),
-    );
+/// Facts of an adopted project referencing [media], record path `Media`,
+/// render folder [render].
+ProjectFacts project(
+  List<String> media, {
+  Set<String> named = const {},
+  String? render = 'Renders',
+  String? pattern,
+}) => ProjectFacts(
+  media,
+  recordPath: const ['Media', ''],
+  renderFile: render,
+  renderPattern: pattern,
+  namedFiles: named,
+  versionId: const VersionId('01JADOPTED'),
+);
 
 FixVersion version(String source, String folder) =>
     FixVersion(source, folder: folder, label: folder);
@@ -684,6 +691,221 @@ void main() {
         'version 01JADOPTED in $song: v',
       ]);
     });
+
+    group('render folder and backups (#263)', () {
+      /// Render folder and pattern written by each project rewrite of
+      /// [plan], by path.
+      Map<String, List<String>> renders(MediaPlan plan) => {
+        for (final op in plan.operations)
+          if (op is RewriteProject)
+            op.path: [...?op.renderFile, ...?op.renderPattern],
+      };
+
+      test('the render folder is set to Renders unless it lies there, '
+          r'with the pattern $project when it has none', () {
+        final plan = planFix(
+          organize([
+            version('$song/a.rpp', 'a'),
+            version('$song/b.rpp', 'b'),
+            version('$song/c.rpp', 'c'),
+            version('$song/d.rpp', 'd'),
+            version('$song/e.rpp', 'e'),
+          ]),
+          facts(
+            projects: {
+              // No pattern.
+              '$song/a.rpp': project(const [], render: ''),
+              // In Renders: kept, its empty pattern too.
+              '$song/b.rpp': project(
+                const [],
+                render: r'Renders\Mix.mp3',
+                pattern: '',
+              ),
+              // A pattern: kept.
+              '$song/c.rpp': project(
+                const [],
+                render: r'D:\Export',
+                pattern: r'mix-$region',
+              ),
+              // An empty pattern.
+              '$song/d.rpp': project(const [], render: null, pattern: ''),
+              '$song/e.rpp': project(const [], render: r'.\renders'),
+            },
+          ),
+        );
+
+        expect(renders(plan), {
+          '$song/a/a.rpp': ['Renders', r'$project'],
+          '$song/b/b.rpp': <String>[],
+          '$song/c/c.rpp': ['Renders'],
+          '$song/d/d.rpp': ['Renders', r'$project'],
+          '$song/e/e.rpp': <String>[],
+        });
+      });
+
+      test('in place, the render folder is set too', () {
+        final plan = planFix(
+          OrganizeVersionMedia(version('$song/v/v.rpp', 'v')),
+          facts(
+            root: '$song/v',
+            dirs: {'$song/v/Media', '$song/v/Renders'},
+            projects: {'$song/v/v.rpp': project(const [], render: '')},
+          ),
+        );
+
+        expect(plan.operations.map((op) => '$op'), [
+          'rewrite $song/v/v.rpp, RENDER_FILE Renders, '
+              r'RENDER_PATTERN $project',
+        ]);
+      });
+
+      test('the backups of a project moved alone follow it', () {
+        final plan = planFix(
+          organize([version('$song/a.rpp', 'a')]),
+          facts(
+            files: {
+              '$song/a.rpp-bak',
+              '$song/A-2024-01-02_1230.RPP-BAK',
+              '$song/a-2024-01-02_123045.rpp-bak',
+              // Not a backup of this project.
+              '$song/b.rpp-bak',
+              '$song/a-old.rpp-bak',
+              '$song/a-2024-01-02_1230 (1).rpp-bak',
+              // Only its backups, and a system file.
+              '$song/auto-save/a-2024-01-02_1230.rpp-bak',
+              '$song/auto-save/desktop.ini',
+              // Mixed: left as it is.
+              '$song/Backups/a-2024-01-02_1230.rpp-bak',
+              '$song/Backups/b-2024-01-02_1230.rpp-bak',
+              '$song/nested/x/a.rpp-bak',
+              '$song/empty/desktop.ini',
+            },
+            dirs: {
+              '$song/auto-save',
+              '$song/Backups',
+              '$song/nested',
+              '$song/nested/x',
+              '$song/empty',
+            },
+            projects: {'$song/a.rpp': project(const [])},
+          ),
+        );
+
+        expect(files(plan), [
+          'move $song/a.rpp -> $song/a/a.rpp',
+          'move $song/A-2024-01-02_1230.RPP-BAK '
+              '-> $song/a/A-2024-01-02_1230.RPP-BAK',
+          'move $song/a-2024-01-02_123045.rpp-bak '
+              '-> $song/a/a-2024-01-02_123045.rpp-bak',
+          'move $song/a.rpp-bak -> $song/a/a.rpp-bak',
+          'move $song/auto-save -> $song/a/auto-save',
+        ]);
+        expect(
+          plan.operations
+              .whereType<MoveFile>()
+              .where((op) => op.role == FileRole.backup)
+              .length,
+          4,
+        );
+      });
+
+      test('a reserved or excluded folder is never a backup folder', () {
+        final plan = planFix(
+          organize([version('$song/a.rpp', 'a')]),
+          facts(
+            files: {
+              '$song/Renders/a.rpp-bak',
+              '$song/.trash/a.rpp-bak',
+              '$song/backups/a-2024-01-02_1230.rpp-bak',
+            },
+            dirs: {'$song/Renders', '$song/.trash', '$song/backups'},
+            projects: {'$song/a.rpp': project(const [])},
+          ),
+        );
+
+        // But REAPER's own backup folder, in any case.
+        expect(files(plan), [
+          'move $song/a.rpp -> $song/a/a.rpp',
+          'move $song/backups -> $song/a/backups',
+        ]);
+      });
+
+      test('a project moving with its folder takes its backups along', () {
+        final plan = planFix(
+          organize([version('$song/v1/a.rpp', 'Verse')]),
+          facts(
+            files: {'$song/v1/a.rpp-bak'},
+            dirs: {'$song/v1'},
+            projects: {'$song/v1/a.rpp': project(const [])},
+          ),
+        );
+
+        expect(files(plan), ['move $song/v1 -> $song/Verse']);
+      });
+
+      test('a project moved to another title takes its backups', () {
+        final plan = planFix(
+          MoveProject(
+            version('Loose/v1/v1.rpp', 'Take'),
+            'Loose/v1/New',
+            level: 'title',
+          ),
+          facts(
+            root: 'Loose',
+            files: {'Loose/v1/v1.rpp-bak', 'Loose/v1/other.txt'},
+            projects: {'Loose/v1/v1.rpp': project(const [])},
+          ),
+        );
+
+        expect(files(plan), [
+          'move Loose/v1/v1.rpp -> Loose/v1/New/Take/v1.rpp',
+          'move Loose/v1/v1.rpp-bak -> Loose/v1/New/Take/v1.rpp-bak',
+        ]);
+      });
+
+      test('above the title level, an unlisted subfolder stays', () {
+        final plan = planFix(
+          OrganizeTitle(
+            'Band',
+            'Band/_Unassigned/a',
+            [version('Band/a.rpp', 'a')],
+            level: 'title',
+            titleFolder: false,
+          ),
+          facts(
+            root: 'Band',
+            files: {'Band/a.rpp-bak'},
+            dirs: {'Band/auto-save'},
+            projects: {'Band/a.rpp': project(const [])},
+          ),
+        );
+
+        expect(files(plan), [
+          'move Band/a.rpp -> Band/_Unassigned/a/a/a.rpp',
+          'move Band/a.rpp-bak -> Band/_Unassigned/a/a/a.rpp-bak',
+        ]);
+      });
+
+      test('a folder holding the target title is not moved', () {
+        final plan = planFix(
+          OrganizeTitle(
+            'Band',
+            'Band/auto-save/T',
+            [version('Band/a.rpp', 'a')],
+            level: 'title',
+            titleFolder: false,
+          ),
+          facts(
+            root: 'Band',
+            files: {'Band/auto-save/a.rpp-bak'},
+            dirs: {'Band/auto-save'},
+            projects: {'Band/a.rpp': project(const [])},
+          ),
+        );
+
+        expect(files(plan), ['move Band/a.rpp -> Band/auto-save/T/a/a.rpp']);
+      });
+    });
   });
 
   group('gather', () {
@@ -965,6 +1187,32 @@ void main() {
         // before it is made.
         expect(m.journal.unfinishedFix, isNotNull, reason: 'change $k');
       }
+    });
+
+    test('reports the backups moved and sets the render folder', () async {
+      storage
+        ..put('$song/.node.json', '{"nodeId":"${newUlid()}","level":"title"}')
+        ..put('$song/a.rpp', rpp(const []))
+        ..put('$song/a.rpp-bak', 'backup')
+        ..put('$song/Backups/a-2024-01-02_1230.rpp-bak', 'timed');
+      final fix = organize([version('$song/a.rpp', 'a')]);
+
+      final report = await applyPlan(
+        storage,
+        planFix(fix, await gatherFix(storage, fix)),
+      );
+
+      expect(report.items[ReportKind.backupMoved], [
+        const ReportItem('$song/a/Backups', '$song/Backups'),
+        const ReportItem('$song/a/a.rpp-bak', '$song/a.rpp-bak'),
+      ]);
+      expect(
+        storage.text('$song/a/Backups/a-2024-01-02_1230.rpp-bak'),
+        'timed',
+      );
+      final written = RppProject.parse(storage.text('$song/a/a.rpp'));
+      expect(written.renderFile, 'Renders');
+      expect(written.renderPattern, r'$project');
     });
 
     test('a project rewrite fails without writing it', () async {

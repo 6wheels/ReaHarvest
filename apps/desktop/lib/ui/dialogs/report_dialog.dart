@@ -65,6 +65,7 @@ String reportKindLabel(AppLocalizations l10n, ReportKind kind) =>
       ReportKind.projectUnreadable => l10n.reportProjectUnreadable,
       ReportKind.libraryUnavailable => l10n.reportLibraryUnavailable,
       ReportKind.projectMoved => l10n.reportProjectMoved,
+      ReportKind.backupMoved => l10n.reportBackupMoved,
       ReportKind.mediaMoved => l10n.reportMediaMoved,
       ReportKind.mediaCopied => l10n.reportMediaCopied,
       ReportKind.mediaNormalized => l10n.reportMediaNormalized,

@@ -11,6 +11,7 @@ const _pathDetails = {
   ReportKind.targetExists,
   ReportKind.folderMoved,
   ReportKind.projectMoved,
+  ReportKind.backupMoved,
   ReportKind.mediaMoved,
   ReportKind.mediaCopied,
   ReportKind.referencedByPlugin,

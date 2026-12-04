@@ -276,6 +276,8 @@ Future<ProjectFacts> _readFacts(
   return ProjectFacts(
     project.mediaFiles,
     recordPath: project.document.root.line('RECORD_PATH')?.params,
+    renderFile: project.renderFile,
+    renderPattern: project.renderPattern,
     namedFiles: namedOutsideSources(text, names),
     versionId: VersionMetadata.fromExtState(
       project.extState(VersionMetadata.section),
@@ -308,6 +310,8 @@ Future<Report> applyPlan(RepositoryStorage storage, MediaPlan plan) async {
             add(ReportKind.fileUnsorted, ReportItem(to, from));
           case FileRole.asset:
             add(ReportKind.fileMovedToAssets, ReportItem(to, from));
+          case FileRole.backup:
+            add(ReportKind.backupMoved, ReportItem(to, from));
           case FileRole.proxy:
             break;
         }
@@ -346,6 +350,12 @@ Future<bool> _rewrite(RepositoryStorage storage, RewriteProject op) async {
   var patched = rewriteMediaPaths(text, (ref) => op.references[ref] ?? ref);
   if (op.recordPath case final record?) {
     patched = setRootAttribute(patched, 'RECORD_PATH', record);
+  }
+  if (op.renderFile case final render?) {
+    patched = setRootAttribute(patched, 'RENDER_FILE', render);
+  }
+  if (op.renderPattern case final pattern?) {
+    patched = setRootAttribute(patched, 'RENDER_PATTERN', pattern);
   }
   if (op.versionId case final id?) {
     patched = setExtState(

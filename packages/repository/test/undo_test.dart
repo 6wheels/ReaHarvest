@@ -65,6 +65,9 @@ void main() {
   void library() => storage
     ..put('$song/.node.json', node('01JC0000000000000000000001'))
     ..put('$song/a.rpp', rpp([r'audio\x.wav', r'.\sub.rpp']))
+    // Its REAPER backups (#263).
+    ..put('$song/a.rpp-bak', 'backup')
+    ..put('$song/auto-save/a-2024-01-02_1230.rpp-bak', 'timed')
     ..put('$song/b.rpp', rpp([r'audio\x.wav', r'old\bass.wav']))
     ..put('$song/sub.rpp', rpp([r'audio\y.wav'], record: 'Media'))
     ..put('$song/sub.rpp-PROX', 'proxy')
@@ -132,6 +135,8 @@ void main() {
         '$song/take/Media/t.wav',
         'Band/Moved/Song/a/a.rpp',
         '$song/a/a.rpp',
+        '$song/a/a.rpp-bak',
+        '$song/a/auto-save/a-2024-01-02_1230.rpp-bak',
         'Band/New/loose/loose.rpp',
         '$song/Unsorted/notes.txt',
       ]),
@@ -315,6 +320,25 @@ void main() {
       expect(tree(), before);
       break;
     }
+  });
+
+  test('the backups and render folder set by a fix are undone', () async {
+    final before = tree();
+    final m = await migration();
+
+    await applyFixes(m, [fixes['organization']!]);
+    expect(storage.text('$song/a/a.rpp-bak'), 'backup');
+    expect(
+      storage.text('$song/a/auto-save/a-2024-01-02_1230.rpp-bak'),
+      'timed',
+    );
+    expect(
+      storage.text('$song/a/a.rpp'),
+      contains(RegExp(r'RENDER_FILE "?Renders"?')),
+    );
+
+    await undoFix(storage, m, m.journal.lastFix!);
+    expect(tree(), before);
   });
 
   group('a move', () {

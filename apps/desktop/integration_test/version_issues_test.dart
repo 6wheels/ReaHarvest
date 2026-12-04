@@ -106,6 +106,25 @@ void main() {
     expect(find.text('../wave/kick.wav'), findsWidgets);
     expect(find.text('Projects directly in the title folder'), findsOne);
 
+    // The render target first (the media fix would set it too, #263):
+    // only its line changes, the date is kept.
+    final other = project().replaceAll('RENDER_FILE "D:/Export"', '');
+    await tapText(tester, 'Render into Renders');
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.widgetWithText(FilledButton, 'Render into Renders'),
+      ),
+    );
+    await waitFor(
+      tester,
+      () => find.text('Render into Renders').evaluate().isEmpty,
+      reason: 'render target set',
+    );
+    expect(project(), contains('RENDER_FILE Renders'));
+    expect(project().replaceAll('RENDER_FILE Renders', ''), other);
+    expect(File(h.path('$song/v1/v1.rpp')).lastModifiedSync(), date);
+
     // The media of the version: previewed, then brought into its Media.
     await tapText(tester, 'Organize the media of this version…');
     final confirm = find.descendant(
@@ -134,7 +153,7 @@ void main() {
     expect(File(h.path('$song/v1/Media/kick.wav')).existsSync(), isTrue);
     expect(File(h.path('$song/wave/kick.wav')).existsSync(), isFalse);
     expect(project(), contains('RECORD_PATH Media'));
-    expect(project(), contains('RENDER_FILE "D:/Export"'));
+    expect(project(), contains('RENDER_FILE Renders'));
     await waitFor(
       tester,
       () => find.text('Media outside the version folder').evaluate().isEmpty,
@@ -142,23 +161,6 @@ void main() {
     );
     expect(find.text('Organize the media of this version…'), findsNothing);
 
-    // The render target: only its line changes, the date is kept.
-    final other = project().replaceAll('RENDER_FILE "D:/Export"', '');
-    await tapText(tester, 'Render into Renders');
-    await tester.tap(
-      find.descendant(
-        of: find.byType(AlertDialog),
-        matching: find.widgetWithText(FilledButton, 'Render into Renders'),
-      ),
-    );
-    await waitFor(
-      tester,
-      () => find.text('Render into Renders').evaluate().isEmpty,
-      reason: 'render target set',
-    );
-    expect(project(), contains('RENDER_FILE Renders'));
-    expect(project().replaceAll('RENDER_FILE Renders', ''), other);
-    expect(File(h.path('$song/v1/v1.rpp')).lastModifiedSync(), date);
     expect(find.text('ISSUES'), findsNothing);
 
     // The issue of the title itself: opens its card in To sort.

@@ -334,6 +334,7 @@
   "taskUndoFix": "Annulation de la correction interrompue",
   "reportLibraryUnavailable": "Bibliothèques indisponibles",
   "reportProjectMoved": "Projets rangés dans leur dossier de version",
+  "reportBackupMoved": "Sauvegardes REAPER déplacées avec leur projet",
   "reportMediaMoved": "Médias déplacés",
   "reportMediaCopied": "Médias copiés, partagés avec d'autres projets",
   "reportFileLost": "Fichiers manquants ou modifiés depuis l'inventaire",
