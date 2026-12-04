@@ -384,6 +384,19 @@ final preparingLibrariesProvider = Provider<Set<LibraryId>>((ref) {
 bool canFixRepository(Library library, MemberId me) =>
     library.collab?.createdBy == null || library.collab!.createdBy == me;
 
+/// Whether the member of this installation may trash or delete the
+/// unsorted files of the titles of library [id] (#180): always without a
+/// repository; with one, only the member allowed to fix it
+/// ([canFixRepository]), whatever its `ready` state.
+final canHandleUnsortedProvider = Provider.family<bool, LibraryId>((ref, id) {
+  final entry = ref.watch(settingsProvider.select((s) => s.library(id)));
+  final library = ref.watch(indexedLibrariesProvider)[id];
+  final me = ref.watch(settingsProvider.select((s) => s.identity.memberId));
+  if (entry == null) return false;
+  if (entry.repositoryRoot == null) return true;
+  return library != null && canFixRepository(library, me);
+});
+
 /// Versions without metadata in layout libraries ("To adopt", SPEC §4.2);
 /// none of a title of a repository, read only (#181).
 final toAdoptProvider = Provider<List<(Title, Version)>>((ref) {
