@@ -154,7 +154,7 @@ class _VersionFieldsState extends State<VersionFields> {
                 SizedBox(
                   width: _choiceWidth,
                   child: Dropdown<MemberId?>(
-                    label: l10n.toSortVersionMember,
+                    label: l10n.filterOwner,
                     value: v.owner,
                     options: {
                       null: l10n.noMember,
