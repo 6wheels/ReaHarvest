@@ -187,6 +187,10 @@ class _OrganizeWizardState extends ConsumerState<OrganizeWizard> {
     }
   }
 
+  /// What the primary button of the step does, null when it is disabled.
+  VoidCallback? get _primary =>
+      _canContinue ? (_step == _steps - 1 ? _organize : _next) : null;
+
   /// Whether the current step can be left forward.
   bool get _canContinue => switch (_step) {
     0 => _name.text.trim().isNotEmpty,
@@ -231,6 +235,7 @@ class _OrganizeWizardState extends ConsumerState<OrganizeWizard> {
           controller: _name,
           autofocus: true,
           onChanged: (_) => setState(() {}),
+          onSubmitted: (_) => _primary?.call(),
           decoration: InputDecoration(labelText: l10n.libraryName),
         ),
       ),
@@ -264,6 +269,7 @@ class _OrganizeWizardState extends ConsumerState<OrganizeWizard> {
           initial: _members,
           lockedId: ref.read(settingsProvider).identity.memberId,
           onChanged: (members) => setState(() => _members = members),
+          onSubmitted: () => _primary?.call(),
         ),
       ),
       3 => (
@@ -355,9 +361,7 @@ class _OrganizeWizardState extends ConsumerState<OrganizeWizard> {
           children: [
             TextButton(onPressed: _busy ? null : _back, child: Text(l10n.back)),
             FilledButton(
-              onPressed: _canContinue
-                  ? (_step == _steps - 1 ? _organize : _next)
-                  : null,
+              onPressed: _primary,
               child: Text(
                 _step == _steps - 1 ? l10n.organizeAction : l10n.continueAction,
               ),

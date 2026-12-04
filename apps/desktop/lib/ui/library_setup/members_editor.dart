@@ -42,11 +42,15 @@ class MembersEditor extends StatefulWidget {
     super.key,
     required this.initial,
     required this.onChanged,
+    this.onSubmitted,
     this.lockedId,
   });
 
   final List<Member> initial;
   final ValueChanged<List<Member>> onChanged;
+
+  /// Called on Enter in a name field; null when there is nothing to go on.
+  final VoidCallback? onSubmitted;
   final MemberId? lockedId;
 
   @override
@@ -54,6 +58,9 @@ class MembersEditor extends StatefulWidget {
 }
 
 class _MembersEditorState extends State<MembersEditor> {
+  /// Members added by the user: their name field takes the focus.
+  final _added = <MemberId>{};
+
   late final List<(MemberId, TextEditingController)> _members = [
     for (final m in widget.initial) (m.id, TextEditingController(text: m.name)),
   ];
@@ -76,12 +83,16 @@ class _MembersEditorState extends State<MembersEditor> {
   }
 
   void _add() {
-    _members.add((MemberId.generate(), TextEditingController()));
+    final id = MemberId.generate();
+    _added.add(id);
+    _members.add((id, TextEditingController()));
     _changed();
   }
 
   void _remove(int i) {
-    _members.removeAt(i).$2.dispose();
+    final (id, name) = _members.removeAt(i);
+    _added.remove(id);
+    name.dispose();
     _changed();
   }
 
@@ -106,7 +117,9 @@ class _MembersEditorState extends State<MembersEditor> {
                 Expanded(
                   child: TextField(
                     controller: name,
+                    autofocus: _added.contains(id),
                     onChanged: (_) => _changed(),
+                    onSubmitted: (_) => widget.onSubmitted?.call(),
                     decoration: InputDecoration(
                       labelText: l10n.memberName,
                       errorText: switch (_nameProblem(current, i)) {
@@ -185,6 +198,9 @@ class _MembersDialogState extends ConsumerState<_MembersDialog> {
                 child: MembersEditor(
                   initial: members,
                   onChanged: (m) => setState(() => _members = m),
+                  onSubmitted: () {
+                    if (_members case final m? when membersValid(m)) _save();
+                  },
                 ),
               ),
       ),

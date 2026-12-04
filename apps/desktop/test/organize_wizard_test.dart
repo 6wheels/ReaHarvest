@@ -175,6 +175,20 @@ void main() {
     expect(cancelled, 1);
   });
 
+  testWidgets('Enter in the name goes on only when Continue is enabled', (
+    tester,
+  ) async {
+    await pumpWizard(tester);
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(find.text('STEP 1 OF 5'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), 'Band');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(find.text('STEP 2 OF 5'), findsOneWidget);
+  });
+
   testWidgets('the workspace can be chosen before the repository', (
     tester,
   ) async {
@@ -289,6 +303,33 @@ void main() {
     // Back keeps what was entered.
     expect(find.widgetWithText(TextField, 'Alice B'), findsOneWidget);
     expect(find.widgetWithText(TextField, 'Bob'), findsOneWidget);
+  });
+
+  testWidgets('a member just added has the focus', (tester) async {
+    await pumpWizard(tester);
+    await toMembers(tester);
+    await tapText(tester, 'Add a member');
+    final editable = find.descendant(
+      of: find.byType(TextField).last,
+      matching: find.byType(EditableText),
+    );
+    expect(tester.widget<EditableText>(editable).focusNode.hasFocus, isTrue);
+    expect(
+      tester
+          .widget<EditableText>(
+            find.descendant(
+              of: find.byType(TextField).first,
+              matching: find.byType(EditableText),
+            ),
+          )
+          .focusNode
+          .hasFocus,
+      isFalse,
+    );
+    await tester.enterText(find.byType(TextField).last, 'Bob');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(find.text('STEP 4 OF 5'), findsOneWidget);
   });
 
   testWidgets('the layout and the known values are chosen, then organized', (

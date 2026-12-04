@@ -112,7 +112,13 @@ class _FixPreviewState extends ConsumerState<FixPreview> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [for (final (fix, plan) in plans) _PlanTile(fix, plan)],
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(bottom: Space.s),
+                  child: Text(l10n.fixPreviewHeading, style: muted),
+                ),
+                for (final (fix, plan) in plans) _PlanTile(fix, plan),
+              ],
             ),
           ),
         },

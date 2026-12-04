@@ -23,6 +23,7 @@ import 'package:reaharvest/state/version_actions.dart';
 import 'package:reaharvest/ui/shell/aurora.dart';
 import 'package:reaharvest/ui/library_setup/first_run_wizard.dart';
 import 'package:reaharvest/ui/kit/kit.dart';
+import 'package:reaharvest/ui/library_setup/library_form.dart';
 import 'package:reaharvest/ui/library_setup/known_values_editor.dart';
 import 'package:reaharvest/ui/library/library_page.dart';
 import 'package:reaharvest/ui/common/labels.dart';
@@ -949,6 +950,41 @@ void main() {
     expect(find.text('/music/Band'), findsOneWidget);
   });
 
+  testWidgets('Enter in the name of a library adds it when it can', (
+    tester,
+  ) async {
+    await pumpApp(tester, configured: const []);
+    await tester.tap(find.text('Later'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Settings'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Libraries'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Add a library'));
+    await tester.tap(find.text('Add a library'));
+    await tester.pumpAndSettle();
+    final name = find.descendant(
+      of: find.byType(LibraryForm),
+      matching: find.byType(TextField),
+    );
+
+    // No folder yet: nothing happens.
+    await tester.enterText(name.first, 'Band');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(find.byType(LibraryForm), findsOneWidget);
+    expect(find.text('Choose…'), findsWidgets);
+
+    await tester.tap(find.text('Choose…').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Free tree'));
+    await tester.enterText(name.first, 'Band');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(catalog.added, hasLength(1));
+    expect(find.byType(LibraryForm), findsNothing);
+  });
+
   testWidgets('an existing library keeps or changes its layout', (
     tester,
   ) async {
@@ -1378,6 +1414,11 @@ void main() {
     await tester.enterText(field().last, 'alice ');
     await tester.pumpAndSettle();
     expect(find.text('Name already used'), findsOneWidget);
+    // Enter saves nothing while a name is wrong.
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(find.text('Members · Band'), findsOneWidget);
+    expect(catalog.members, isEmpty);
     await tester.enterText(field().last, 'Bob');
     await tester.tap(find.text('Add a member'));
     await tester.pumpAndSettle();
@@ -1385,7 +1426,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(field(), findsNWidgets(2));
 
-    await tester.tap(find.text('Save'));
+    // Enter in a name field saves, as the button does.
+    await tester.enterText(field().first, 'Alice');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(find.text('Members · Band'), findsNothing);
     await tester.pumpAndSettle();
     expect(catalog.members, [
       const Member(MemberId('M'), 'Alice'),

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
@@ -213,6 +215,9 @@ class _LibraryFormState extends ConsumerState<LibraryForm> {
           label: l10n.libraryName,
           child: TextField(
             controller: _name,
+            onSubmitted: (_) {
+              if (canSubmit) unawaited(_submit());
+            },
             decoration: const InputDecoration(isDense: true),
           ),
         ),

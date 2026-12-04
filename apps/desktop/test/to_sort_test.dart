@@ -296,6 +296,8 @@ void main() {
     expect(find.text('Copy'), findsOne);
     expect(find.text('Titles placed too high · 1'), findsOne);
     expect(find.text('Member subfolders · 1'), findsOne);
+    expect(find.text('Owner'), findsWidgets);
+    expect(find.text('Member'), findsNothing);
     expect(
       find.text('Organize into version folders at Rock/_Unassigned/Song'),
       findsOne,
@@ -544,7 +546,7 @@ organizeTitle Jazz/Song -> Jazz/_Unassigned/Song, forced
     await tester.tap(find.text('Artist/Album/Song').last);
     await tester.pumpAndSettle();
     for (final dir in ['Artist/Album/Song', 'Artist', 'Artist/Album']) {
-      expect(find.text('Node file created: $dir/.node.json'), findsOne);
+      expect(find.text('Node file to create: $dir/.node.json'), findsOne);
     }
     expect(find.text('Nothing to change'), findsNothing);
   });
@@ -579,9 +581,10 @@ organizeTitle Jazz/Song -> Jazz/_Unassigned/Song, forced
 
     expect(find.text('Move Jazz/Song → Rock/_Unassigned/Song'), findsOne);
     expect(
-      find.text('1 moved · 1 copied · 1 project rewritten · 1 left intact'),
+      find.text('1 to move · 1 to copy · 1 project to rewrite · 1 left as is'),
       findsOne,
     );
+    expect(find.text('Preview: what will be done'), findsOne);
     await tester.tap(find.text('Move Jazz/Song → Rock/_Unassigned/Song'));
     await tester.pumpAndSettle();
     expect(
