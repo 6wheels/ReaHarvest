@@ -49,24 +49,6 @@ class _VersionFieldsState extends State<VersionFields> {
   late final _label = TextEditingController(text: widget.version.label);
   late final _folder = TextEditingController(text: widget.version.folder);
 
-  /// The "Move a project" button, built once: a button rebuilt restarts a
-  /// theme animation (its `AnimatedTheme` gets a new `ThemeData` on every
-  /// build), and a keystroke would rebuild it. Dropped when the language
-  /// changes or the button appears or goes.
-  Widget? _move;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _move = null;
-  }
-
-  @override
-  void didUpdateWidget(VersionFields old) {
-    super.didUpdateWidget(old);
-    if ((old.onMove == null) != (widget.onMove == null)) _move = null;
-  }
-
   @override
   void dispose() {
     _label.dispose();
@@ -109,7 +91,7 @@ class _VersionFieldsState extends State<VersionFields> {
                 ),
               ),
               if (widget.onMove != null)
-                _move ??= IconAction(
+                IconAction(
                   icon: const Icon(Icons.drive_file_move_outline),
                   tooltip: l10n.toSortMoveProject,
                   onPressed: () => widget.onMove?.call(),

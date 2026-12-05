@@ -480,6 +480,14 @@ ThemeData buildTheme(
 
 final _themes = <(Brightness, AccentPreference), ThemeData>{};
 
+/// Theme animation of the buttons of the theme: none. A button animates its
+/// own theme (an `AnimatedTheme`) towards each theme it is given; during a
+/// theme change of the app it is given a new interpolated theme on every
+/// frame, and would restart from its own interpolated theme each time,
+/// nesting the interpolations (#231). The buttons follow the app's theme
+/// animation instead; a state change (hover) is instant.
+const _buttonAnimation = Duration.zero;
+
 /// Forgets the themes built so far, so that the next [buildTheme] builds them
 /// again. For hot reload: a changed token shows only in a new theme.
 void clearThemeCache() => _themes.clear();
@@ -663,6 +671,7 @@ ThemeData _buildTheme(Brightness brightness, AccentPreference accent) {
     // Cancel: discreet, lit only by the hover.
     textButtonTheme: TextButtonThemeData(
       style: ButtonStyle(
+        animationDuration: _buttonAnimation,
         shape: WidgetStatePropertyAll(square),
         textStyle: WidgetStatePropertyAll(buttonText),
         foregroundColor: litOnHover,
@@ -673,6 +682,7 @@ ThemeData _buildTheme(Brightness brightness, AccentPreference accent) {
     // Small square actions (28): a glyph glowing on hover.
     iconButtonTheme: IconButtonThemeData(
       style: _glowStyle(c).copyWith(
+        animationDuration: _buttonAnimation,
         shape: WidgetStatePropertyAll(square),
         minimumSize: const WidgetStatePropertyAll(Size.zero),
         padding: const WidgetStatePropertyAll(EdgeInsets.zero),
@@ -695,6 +705,7 @@ ThemeData _buildTheme(Brightness brightness, AccentPreference accent) {
     // Menu entries: compact rows lit with the accent on hover.
     menuButtonTheme: MenuButtonThemeData(
       style: ButtonStyle(
+        animationDuration: _buttonAnimation,
         minimumSize: const WidgetStatePropertyAll(Size(160, 30)),
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
         visualDensity: VisualDensity.compact,
@@ -823,6 +834,7 @@ ThemeData _buildTheme(Brightness brightness, AccentPreference accent) {
       // label: never by the hue alone. The frame is one hairline: Flutter
       // resolves it once for the whole group.
       style: ButtonStyle(
+        animationDuration: _buttonAnimation,
         side: WidgetStatePropertyAll(hairline),
         shape: WidgetStatePropertyAll(square),
         visualDensity: VisualDensity.compact,
@@ -1083,6 +1095,7 @@ final class _Key {
     required Size minimumSize,
     required EdgeInsets padding,
   }) => ButtonStyle(
+    animationDuration: _buttonAnimation,
     shape: WidgetStatePropertyAll(
       RoundedRectangleBorder(borderRadius: BorderRadius.circular(Radii.xs)),
     ),

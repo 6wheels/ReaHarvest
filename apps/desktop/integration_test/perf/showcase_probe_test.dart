@@ -4,13 +4,20 @@
 // the figures. Run in profile mode (debug timings never count):
 //   flutter drive --profile -d windows --driver=test_driver/perf_driver.dart
 //     --target=integration_test/perf/showcase_probe_test.dart
-//     --dart-define=PROBE=progress|size|sample|session
-//     [--dart-define=ROUNDS=<n>]
+//     --dart-define=PROBE=progress|size|sample|session|theme
+//     [--dart-define=ROUNDS=<n>] [--dart-define=CHANGES=<n>]
+//     [--dart-define=RAPID=true]
 // `session` repeats a mix of interactions (hover, scrolling, clicks, language,
 // theme and accent changes) and prints the memory and the pending tickers of
-// each round.
+// each round, with the live instances of the theme classes.
+// `theme` (#231) makes CHANGES theme changes in a row (dark / light and
+// accents, by turns) and prints the frame times of each one, the animations
+// still running once settled, and the live instances of the theme classes
+// (allocation profile of the VM service, after a garbage collection).
 
+import 'dart:developer' as developer;
 import 'dart:io';
+import 'dart:isolate';
 import 'dart:ui';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -18,9 +25,16 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:reaharvest/main_showcase.dart';
+import 'package:vm_service/vm_service_io.dart';
+import 'package:vm_service/utils.dart';
 
 const _probe = String.fromEnvironment('PROBE', defaultValue: 'progress');
 const _rounds = int.fromEnvironment('ROUNDS', defaultValue: 6);
+const _changes = int.fromEnvironment('CHANGES', defaultValue: 50);
+// `theme` only: a change every 100 ms, before the previous one has settled;
+// the frame times are those of the whole run, the live instances are counted
+// every 10 changes without waiting.
+const _rapid = bool.fromEnvironment('RAPID');
 
 double _ms(Duration d) => d.inMicroseconds / 1000;
 
@@ -85,11 +99,19 @@ void main() {
     // they come near the viewport: scroll to it first.
     Future<Finder> sample() async {
       final label = find.textContaining('SLIDER AND SEGMENTEDBUTTON');
-      await tester.scrollUntilVisible(
-        label,
-        500,
-        scrollable: find.byType(Scrollable).first,
-      );
+      // Jumps of the page itself: a drag would land on the lists of the
+      // specimens, which scroll on their own.
+      final page = tester
+          .state<ScrollableState>(find.byType(Scrollable).first)
+          .position;
+      page.jumpTo(0);
+      await tester.pump();
+      while (label.evaluate().isEmpty && page.pixels < page.maxScrollExtent) {
+        page.jumpTo(page.pixels + 500);
+        await tester.pump();
+      }
+      await tester.ensureVisible(label);
+      await tester.pump();
       return find
           .descendant(
             of: find.ancestor(of: label, matching: find.byType(SizedBox)).first,
@@ -150,6 +172,87 @@ void main() {
       await mouse.removePointer();
     }
 
+    // Live instances of the theme classes, after a garbage collection.
+    final info = await developer.Service.getInfo();
+    final vm = await vmServiceConnectUri(
+      convertToWebSocketUrl(serviceProtocolUrl: info.serverUri!).toString(),
+    );
+    final isolateId = developer.Service.getIsolateId(Isolate.current)!;
+    Future<String> live() async {
+      final profile = await vm.getAllocationProfile(isolateId, gc: true);
+      int count(String name) => profile.members!
+          .where((m) => m.classRef?.name == name)
+          .fold(0, (sum, m) => sum + (m.instancesCurrent ?? 0));
+      return [
+        '_LerpProperties',
+        'ThemeData',
+        'ButtonStyle',
+        'TextStyle',
+        'Color',
+      ].map((name) => '$name=${count(name)}').join(' ');
+    }
+
+    addTearDown(vm.dispose);
+
+    if (_probe == 'theme') {
+      // Theme animations still running: the AnimatedTheme of the app and
+      // those of the buttons.
+      int animating() => find
+          .byType(AnimatedTheme)
+          .evaluate()
+          .map((e) => (e as StatefulElement).state)
+          .whereType<ImplicitlyAnimatedWidgetState>()
+          // ignore: invalid_use_of_protected_member
+          .where((s) => s.controller.isAnimating)
+          .length;
+
+      // ignore: avoid_print
+      print(
+        'PROBE theme start animatedThemes='
+        '${find.byType(AnimatedTheme).evaluate().length} '
+        'tickers=${tester.binding.transientCallbackCount} ${await live()}',
+      );
+      const accents = ['Orange', 'Teal', 'Violet', 'Neutral'];
+      await settle();
+      timings = [];
+      for (var n = 1; n <= _changes; n++) {
+        if (!_rapid) {
+          await settle();
+          timings = [];
+        }
+        await tester.tap(
+          n.isOdd
+              ? find.byTooltip('Light / dark')
+              : find.text(accents[(n ~/ 2) % accents.length]).first,
+          warnIfMissed: false,
+        );
+        var during = 0;
+        for (var i = 0; i < (_rapid ? 6 : 40); i++) {
+          await tester.pump(const Duration(milliseconds: 16));
+          if (i == 5) during = animating();
+        }
+        if (_rapid && n % 10 != 0) continue;
+        if (!_rapid || n == _changes) await settle();
+        final build = timings.map((t) => _ms(t.buildDuration)).toList();
+        final raster = timings.map((t) => _ms(t.rasterDuration)).toList();
+        double sum(List<double> v) => v.fold(0, (a, b) => a + b);
+        final memory = n == 1 || n % 10 == 0 ? ' ${await live()}' : '';
+        // ignore: avoid_print
+        print(
+          'PROBE theme change=$n frames=${timings.length} '
+          'buildSum=${sum(build).toStringAsFixed(1)} '
+          'buildP90=${_percentile(build, .9).toStringAsFixed(1)} '
+          'buildMax=${_percentile(build, 1).toStringAsFixed(1)} '
+          'rasterSum=${sum(raster).toStringAsFixed(1)} '
+          'animatingDuring=$during animatingAfter=${animating()} '
+          'tickers=${tester.binding.transientCallbackCount} '
+          'rssMB=${(ProcessInfo.currentRss / 1048576).toStringAsFixed(0)}'
+          '$memory',
+        );
+      }
+      return;
+    }
+
     for (var round = 0; round < _rounds; round++) {
       timings = [];
       if (_probe == 'session') {
@@ -180,7 +283,8 @@ void main() {
         'max=${_percentile(frames, 1).toStringAsFixed(1)} '
         'buildP90=${_percentile(build, .9).toStringAsFixed(1)} '
         'tickers=${tester.binding.transientCallbackCount} '
-        'rssMB=${(ProcessInfo.currentRss / 1048576).toStringAsFixed(0)}',
+        'rssMB=${(ProcessInfo.currentRss / 1048576).toStringAsFixed(0)}'
+        '${_probe == 'session' ? ' ${await live()}' : ''}',
       );
     }
   });
