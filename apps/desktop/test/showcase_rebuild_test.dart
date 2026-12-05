@@ -143,18 +143,25 @@ void main() {
       ),
     );
     await tester.pump(const Duration(seconds: 2));
-    // A button rebuilt gives its AnimatedTheme a new ThemeData: it restarts
-    // an animation, which nests a lerp in the buttons' styles.
-    var animatedThemes = 0;
-    debugOnRebuildDirtyWidget = (element, builtOnce) {
-      if (element.widget is AnimatedTheme) animatedThemes++;
-    };
-    addTearDown(() => debugOnRebuildDirtyWidget = null);
+    // A button rebuilt gives its AnimatedTheme a new ThemeData: it must not
+    // animate towards it (an animation would nest a lerp in its styles).
+    int animating() => find
+        .byType(AnimatedTheme)
+        .evaluate()
+        .map((e) => (e as StatefulElement).state)
+        .whereType<ImplicitlyAnimatedWidgetState>()
+        // ignore: invalid_use_of_protected_member
+        .where((s) => s.controller.isAnimating)
+        .length;
     await tester.enterText(find.byType(TextField).first, 'abc');
+    await tester.pump();
+    expect(animating(), 0);
     await tester.pump(const Duration(milliseconds: 50));
     await tester.tap(find.byType(LightSwitch).first);
+    await tester.pump();
+    expect(animating(), 0);
     await tester.pump(const Duration(milliseconds: 50));
-    expect(animatedThemes, 0);
+    expect(animating(), 0);
   });
 
   testWidgets('what grows with use stays bounded', (tester) async {
