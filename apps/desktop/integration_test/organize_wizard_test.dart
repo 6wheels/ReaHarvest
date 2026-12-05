@@ -49,18 +49,19 @@ void main() {
     h.copyCleanProject('Drive/Band/Artist/Album/Song/v1/v1.rpp');
     h.copyCleanProject('Drive/Band/Artist/Album/Tune/v1/v1.rpp');
 
-    // First run: name, then the library step offers the wizard.
+    // First run: name, then the choice step offers the wizard.
     await h.start(tester);
     expect(find.byType(FirstRunWizard), findsOne);
     await tester.enterText(find.byType(TextField), 'Alice');
     await tapText(tester, 'Continue');
     await tapText(tester, 'Organize a collaboration folder');
+    await tapText(tester, 'Continue');
     expect(find.text('STEP 1 OF 5'), findsOne);
 
-    // Back to the library step, then in again: the wizard starts afresh.
+    // Back to the choice step, then in again: the wizard starts afresh.
     await tapText(tester, 'Back');
     expect(find.text('Your first library'), findsOne);
-    await tapText(tester, 'Organize a collaboration folder');
+    await tapText(tester, 'Continue');
 
     // 1. Name: required.
     expect(

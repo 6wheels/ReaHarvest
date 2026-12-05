@@ -56,6 +56,8 @@ void main() {
     // First library, scanned as soon as it is created. The name is saved
     // first, in a file write that the frames do not wait for.
     await waitForText(tester, 'Your first library');
+    await tapText(tester, 'Create a new library');
+    await tapText(tester, 'Continue');
     h.picks.add(band);
     await tapText(tester, 'Choose…');
     expect(find.text(band), findsOne);

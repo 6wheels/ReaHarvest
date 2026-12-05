@@ -345,6 +345,14 @@ class FakeReaperActions extends ReaperActions {
   }
 }
 
+Future<void> choose(WidgetTester tester, String label) async {
+  await tester.ensureVisible(find.text(label));
+  await tester.tap(find.text(label));
+  await tester.pump();
+  await tester.tap(find.widgetWithText(FilledButton, 'Continue'));
+  await tester.pumpAndSettle();
+}
+
 void main() {
   /// A button label hidden behind its busy light.
   final busyLabel = find.byWidgetPredicate((w) => w is BusyLabel && w.busy);
@@ -795,6 +803,7 @@ void main() {
     await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();
     expect(settings.saved.last.identity.displayName, 'Bob');
+    await choose(tester, 'Create a new library');
     expect(find.text('Your first library'), findsOneWidget);
     expect(find.text('Artist / Album / Title'), findsOneWidget);
 
@@ -831,9 +840,7 @@ void main() {
     await pumpApp(tester, configured: const []);
     await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Organize a collaboration folder'));
-    await tester.tap(find.text('Organize a collaboration folder'));
-    await tester.pumpAndSettle();
+    await choose(tester, 'Organize a collaboration folder');
     expect(find.text('Name of the library'), findsOneWidget);
     expect(find.text('STEP 1 OF 5'), findsOneWidget);
 
@@ -842,15 +849,81 @@ void main() {
     expect(find.text('Your first library'), findsOneWidget);
   });
 
+  testWidgets('first run wizard choice step keeps its choice with Back', (
+    tester,
+  ) async {
+    await pumpApp(tester, configured: const []);
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+    expect(find.text('STEP 2 OF 3'), findsOneWidget);
+    // Joining is shown but disabled; nothing is chosen at first.
+    expect(find.textContaining('Coming soon'), findsOneWidget);
+    Finder continueButton() => find.widgetWithText(FilledButton, 'Continue');
+    expect(tester.widget<FilledButton>(continueButton()).onPressed, isNull);
+    await tester.tap(find.text("Join my band's library"));
+    await tester.pumpAndSettle();
+    expect(tester.widget<FilledButton>(continueButton()).onPressed, isNull);
+
+    await tester.tap(find.text('Create a new library'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<FilledButton>(continueButton()).onPressed, isNotNull);
+    await tester.tap(continueButton());
+    await tester.pumpAndSettle();
+    expect(find.byType(LibraryForm), findsOneWidget);
+
+    // Back returns to the choice, still checked.
+    await tester.ensureVisible(find.text('Back'));
+    await tester.tap(find.text('Back'));
+    await tester.pumpAndSettle();
+    expect(find.byType(LibraryForm), findsNothing);
+    expect(tester.widget<FilledButton>(continueButton()).onPressed, isNotNull);
+
+    await tester.tap(find.text('Organize a collaboration folder'));
+    await tester.pumpAndSettle();
+    await tester.tap(continueButton());
+    await tester.pumpAndSettle();
+    expect(find.text('Name of the library'), findsOneWidget);
+    await tester.tap(find.text('Back'));
+    await tester.pumpAndSettle();
+    expect(find.text('Name of the library'), findsNothing);
+    expect(tester.widget<FilledButton>(continueButton()).onPressed, isNotNull);
+
+    // Back from the choice returns to the name.
+    await tester.tap(find.text('Back'));
+    await tester.pumpAndSettle();
+    expect(find.text('STEP 1 OF 3'), findsOneWidget);
+  });
+
+  testWidgets('settings choice leads to the form, Back returns to it', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    await tester.tap(find.byTooltip('Settings'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Libraries'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Add a library'));
+    await tester.tap(find.text('Add a library'));
+    await tester.pumpAndSettle();
+    expect(find.byType(LibraryForm), findsNothing);
+    final continueButton = find.widgetWithText(FilledButton, 'Continue');
+    expect(tester.widget<FilledButton>(continueButton).onPressed, isNull);
+
+    await choose(tester, 'Create a new library');
+    expect(find.byType(LibraryForm), findsOneWidget);
+    await tester.tap(find.text('Back'));
+    await tester.pumpAndSettle();
+    expect(find.byType(LibraryForm), findsNothing);
+    expect(tester.widget<FilledButton>(continueButton).onPressed, isNotNull);
+  });
+
   testWidgets('first run wizard goes on to REAPER, then opens To sort', (
     tester,
   ) async {
     await pumpApp(tester, configured: const []);
     await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Organize a collaboration folder'));
-    await tester.tap(find.text('Organize a collaboration folder'));
-    await tester.pumpAndSettle();
+    await choose(tester, 'Organize a collaboration folder');
     await tester.enterText(find.byType(TextField), 'Band');
     await tester.pump();
     await tester.tap(find.text('Continue'));
@@ -886,8 +959,7 @@ void main() {
     await tester.ensureVisible(find.text('Add a library'));
     await tester.tap(find.text('Add a library'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Organize a collaboration folder'));
-    await tester.pumpAndSettle();
+    await choose(tester, 'Organize a collaboration folder');
     // The dialogs are closed: the wizard is a page over the library.
     expect(find.text('Name of the library'), findsOneWidget);
     expect(find.text('Add a library'), findsNothing);
@@ -940,6 +1012,7 @@ void main() {
     await tester.ensureVisible(find.text('Add a library'));
     await tester.tap(find.text('Add a library'));
     await tester.pumpAndSettle();
+    await choose(tester, 'Create a new library');
 
     await tester.tap(find.text('Choose…').last);
     await tester.pumpAndSettle();
@@ -963,6 +1036,7 @@ void main() {
     await tester.ensureVisible(find.text('Add a library'));
     await tester.tap(find.text('Add a library'));
     await tester.pumpAndSettle();
+    await choose(tester, 'Create a new library');
     final name = find.descendant(
       of: find.byType(LibraryForm),
       matching: find.byType(TextField),
@@ -991,6 +1065,7 @@ void main() {
     await pumpApp(tester, configured: const []);
     await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();
+    await choose(tester, 'Create a new library');
     final custom = Layout(const [LayoutLevel('client'), LayoutLevel('spot')]);
     existingLibrary = Library(
       id: LibraryId.generate(),
@@ -1012,6 +1087,7 @@ void main() {
     await pumpApp(tester, configured: const []);
     await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();
+    await choose(tester, 'Create a new library');
     existingLibrary = Library(
       id: LibraryId.generate(),
       mode: LibraryMode.local,
@@ -1030,6 +1106,7 @@ void main() {
     await pumpApp(tester, configured: const []);
     await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();
+    await choose(tester, 'Create a new library');
     existingLibrary = Library(
       id: LibraryId.generate(),
       mode: LibraryMode.local,
@@ -1055,6 +1132,7 @@ void main() {
     await pumpApp(tester, configured: const []);
     await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();
+    await choose(tester, 'Create a new library');
     existingProjects = true;
     await tester.tap(find.text('Choose…'));
     await tester.pumpAndSettle();
@@ -1119,6 +1197,7 @@ void main() {
     await pumpApp(tester, configured: const []);
     await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();
+    await choose(tester, 'Create a new library');
     existingProjects = true;
     await tester.tap(find.text('Choose…'));
     await tester.pumpAndSettle();
@@ -1150,6 +1229,7 @@ void main() {
     await pumpApp(tester, configured: const []);
     await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();
+    await choose(tester, 'Create a new library');
     existingProjects = true;
     discovery = Completer<void>();
     await tester.tap(find.text('Choose…'));
@@ -1174,6 +1254,7 @@ void main() {
     await pumpApp(tester, configured: const []);
     await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();
+    await choose(tester, 'Create a new library');
     existingProjects = true;
     discovery = Completer<void>();
     await tester.tap(find.text('Choose…'));
@@ -1199,6 +1280,7 @@ void main() {
     await pumpApp(tester, configured: const []);
     await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();
+    await choose(tester, 'Create a new library');
     existingLibrary = Library(
       id: LibraryId.generate(),
       mode: LibraryMode.local,
@@ -1227,6 +1309,7 @@ void main() {
     await pumpApp(tester, configured: const []);
     await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();
+    await choose(tester, 'Create a new library');
     existingProjects = true;
     await tester.tap(find.text('Choose…'));
     await tester.pumpAndSettle();

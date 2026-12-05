@@ -27,6 +27,7 @@ import 'theme/app_theme.dart';
 import 'ui/shell/aurora.dart';
 import 'ui/kit/kit.dart';
 import 'ui/library_setup/known_values_editor.dart';
+import 'ui/library_setup/library_choice.dart';
 import 'ui/library/library_search_field.dart';
 import 'ui/library/overview.dart';
 import 'ui/common/path_row.dart';
@@ -234,6 +235,7 @@ class _UiShowcaseAppState extends State<UiShowcaseApp> {
   bool _filterActive = true;
   String _choice = 'b';
   String _row = 'a';
+  LibraryChoiceKind? _libraryChoice;
   String? _owner;
   final _levelController = TextEditingController(text: 'Sample');
   final _emptyLevelController = TextEditingController();
@@ -1199,6 +1201,13 @@ class _UiShowcaseAppState extends State<UiShowcaseApp> {
                   onChoose: () {},
                 ),
               ],
+            ),
+          ),
+          _Specimen(
+            'LibraryChoice — first-run step, "Join" disabled until M2',
+            child: LibraryChoice(
+              value: _libraryChoice,
+              onChanged: (v) => setState(() => _libraryChoice = v),
             ),
           ),
           _Specimen(

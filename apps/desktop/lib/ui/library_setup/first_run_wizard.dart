@@ -5,6 +5,7 @@ import '../../l10n/app_localizations.dart';
 import '../../state/providers.dart';
 import '../../theme/app_theme.dart';
 import '../kit/kit.dart';
+import 'library_choice.dart';
 import 'library_form.dart';
 import 'organize_wizard.dart';
 import '../shell/over_library.dart';
@@ -47,8 +48,11 @@ class _FirstRunWizardState extends ConsumerState<FirstRunWizard> {
   );
   var _step = 0;
 
-  /// The wizard "Organize a collaboration folder" replaces the library step.
-  var _organizing = false;
+  /// Checked choice of the library step, kept when coming back to it.
+  LibraryChoiceKind? _choice;
+
+  /// The library step went on from the choice to its steps.
+  var _chosen = false;
 
   /// A collaboration folder was organized: "To sort" opens at the end.
   var _organized = false;
@@ -106,27 +110,33 @@ class _FirstRunWizardState extends ConsumerState<FirstRunWizard> {
       1 => (
         l10n.libraryStepTitle,
         l10n.libraryStepHint,
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            LibraryForm(
-              submitLabel: l10n.createLibrary,
-              onAdded: () => setState(() => _step = 2),
-            ),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton(
-                onPressed: () => setState(() => _organizing = true),
-                child: Text(l10n.organizeFolder),
+        _chosen && _choice == LibraryChoiceKind.create
+            ? LibraryForm(
+                submitLabel: l10n.createLibrary,
+                onAdded: () => setState(() => _step = 2),
+              )
+            : LibraryChoice(
+                value: _choice,
+                onChanged: (choice) => setState(() => _choice = choice),
               ),
-            ),
-          ],
-        ),
         [
           TextButton(
-            onPressed: () => setState(() => _step = 0),
+            onPressed: () => setState(() {
+              if (_chosen) {
+                _chosen = false;
+              } else {
+                _step = 0;
+              }
+            }),
             child: Text(l10n.back),
           ),
+          if (!_chosen)
+            FilledButton(
+              onPressed: _choice == null
+                  ? null
+                  : () => setState(() => _chosen = true),
+              child: Text(l10n.continueAction),
+            ),
         ],
       ),
       _ => (
@@ -166,13 +176,15 @@ class _FirstRunWizardState extends ConsumerState<FirstRunWizard> {
                             child: child,
                           ),
                         ),
-                        child: _organizing && _step == 1
+                        child:
+                            _chosen &&
+                                _choice == LibraryChoiceKind.organize &&
+                                _step == 1
                             ? OrganizeWizard(
                                 key: const ValueKey('organize'),
-                                onCancel: () =>
-                                    setState(() => _organizing = false),
+                                onCancel: () => setState(() => _chosen = false),
                                 onDone: (_) => setState(() {
-                                  _organizing = false;
+                                  _chosen = false;
                                   _organized = true;
                                   _step = 2;
                                 }),
