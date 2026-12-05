@@ -11,6 +11,7 @@ import 'package:reaharvest_index/reaharvest_index.dart';
 import 'package:reaharvest_library/reaharvest_library.dart';
 import 'package:reaharvest_repository/reaharvest_repository.dart';
 
+import 'background_inventory.dart';
 import 'library_scans.dart';
 import 'navigation.dart';
 import 'providers.dart';
@@ -47,7 +48,7 @@ enum FinishProblem {
   /// of the gaps is in [FinishRefused.report].
   inventoryGap,
 
-  /// The latest inventory is not complete.
+  /// The latest inventory is not complete: its completion was cancelled.
   inventoryIncomplete,
 }
 
@@ -299,13 +300,16 @@ class LibraryCatalog {
     unawaited(
       ref.read(libraryScansProvider).scanTask(entry, openReport: false),
     );
+    ref.read(backgroundInventoriesProvider).start(entry);
     return entry;
   }
 
   /// Finishes the organization of the collab library [id] (SPEC §5.8 step
-  /// 6), as a foreground task in the turn of the library: refused
-  /// ([FinishRefused]) while a fix is left to undo or the inventory check
-  /// of the latest migration shows a gap; otherwise writes `ready: true` in
+  /// 6), as a foreground task in the turn of the library: an incomplete
+  /// latest inventory (the first one, taken in the background) is first
+  /// completed, its background task stopped; refused ([FinishRefused])
+  /// while a fix is left to undo, the inventory is still incomplete
+  /// (cancelled) or its check shows a gap; otherwise writes `ready: true` in
   /// the `.library.json` of the repository, then rescans.
   Future<void> finish(LibraryId id) async {
     final entry = ref.libraryEntry(id);
@@ -320,10 +324,22 @@ class LibraryCatalog {
             if (library == null || !canFixRepository(library, me)) {
               throw const FinishRefused(FinishProblem.notCreator);
             }
+            // The first inventory, taken in the background, is completed in
+            // the foreground before its check (SPEC §5.8 step 2).
+            await ref.read(backgroundInventoriesProvider).stop(id);
             if (await unfinishedFixOn(root) != null) {
               throw const FinishRefused(FinishProblem.fixToUndo);
             }
-            final report = await _checkInventoryIsolated(root);
+            var report = await _checkInventoryIsolated(root);
+            if (report == null) {
+              task.step((l10n) => l10n.taskStepInventory);
+              final complete = await takeInventoryOn(
+                root,
+                hasherOf: xxh3Hasher,
+                reporter: MigrationTaskReporter(task, entry.displayName),
+              );
+              if (complete) report = await _checkInventoryIsolated(root);
+            }
             if (report == null) {
               throw const FinishRefused(FinishProblem.inventoryIncomplete);
             }
@@ -413,10 +429,13 @@ class LibraryCatalog {
         await ref.read(libraryScansProvider).scan(entry);
       });
 
-  /// Forgets [id]: settings and index only, files are left untouched. The
-  /// index is cleared in the turn of the library, after a scan of it still
-  /// running, which would store it again.
+  /// Forgets [id]: settings and index only, files are left untouched. Its
+  /// inventory running in the background is stopped first (left to resume
+  /// if the library is added again). The index is cleared in the turn of
+  /// the library, after a scan of it still running, which would store it
+  /// again.
   Future<void> remove(LibraryId id) async {
+    await ref.read(backgroundInventoriesProvider).stop(id);
     await ref
         .read(settingsProvider.notifier)
         .change((s) => s.removeLibrary(id));

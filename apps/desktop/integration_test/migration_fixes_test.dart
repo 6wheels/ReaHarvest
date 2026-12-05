@@ -1,12 +1,16 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart' hide Title;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:reaharvest/l10n/app_localizations.dart';
 import 'package:reaharvest/state/navigation.dart';
 import 'package:reaharvest/state/providers.dart';
+import 'package:reaharvest/state/tasks.dart';
 import 'package:reaharvest/ui/library/title_card.dart';
+import 'package:reaharvest/ui/library_setup/first_run_wizard.dart';
 import 'package:reaharvest/ui/to_sort/version_fields.dart';
 import 'package:reaharvest_domain/reaharvest_domain.dart';
 import 'package:reaharvest_repository/reaharvest_repository.dart';
@@ -278,5 +282,78 @@ void main() {
     // Rescanned: nothing is left to sort.
     expect(index.issues(kind: ReportKind.renderFileForm), isEmpty);
     expect(h.container.read(toSortCountProvider), 0);
+  });
+
+  testWidgets('the first inventory of an organization runs in the '
+      'background, then a fix reuses it (#264)', (tester) async {
+    final repository = h.path('Drive/Band');
+    Directory(h.path('Work/Band')).createSync(recursive: true);
+    h.copyFixture('render.rpp', 'Drive/Band/Artist/Album/Song/v1.rpp');
+    await h.writeSettings();
+    await h.start(tester);
+    h.container.read(wizardActiveProvider.notifier).close();
+    await tester.pumpAndSettle();
+    final me = h.settings.identity.memberId;
+    final organizing = h.catalog.organize(
+      displayName: 'Band',
+      repository: repository,
+      workspace: h.path('Work/Band'),
+      layout: Layout.classic(),
+      knownValues: const [
+        KnownValue('Artist', [KnownValue('Album')]),
+      ],
+      members: [Member(me, 'Tester')],
+      creator: me,
+    );
+    final entry = (await tester.runAsync(() => organizing))!;
+
+    // A background task, not blocking the interface.
+    final inventory = h.tasks.singleWhere(
+      (t) =>
+          t.label(lookupAppLocalizations(const Locale('en'))) ==
+          'Inventory of the files',
+    );
+    expect(inventory.foreground, isFalse);
+    await waitFor(
+      tester,
+      () => h.tasks.every((t) => t.isFinished),
+      reason: 'scan and inventory done',
+    );
+    expect(
+      h.tasks.firstWhere((t) => t.id == inventory.id).state,
+      TaskState.done,
+    );
+    final storage = MountedFolderStorage(repository);
+    Future<Migration> latest() async => (await tester.runAsync(
+      () async => (await Migration.latest(storage))!,
+    ))!;
+    final first = await latest();
+    expect(first.inventory.isComplete, isTrue);
+    expect(first.journal.length, 0);
+
+    // A fix of the repository: its own inventory, seeded by the first one.
+    final id = entry.id;
+    final library = h.container.read(indexedLibrariesProvider)[id]!;
+    final result = h.container
+        .read(localIndexProvider)
+        .scanResult(id, source: RootKind.repository)!;
+    final fixes = [
+      for (final candidate in result.candidates)
+        if (candidate.root == 'Artist/Album/Song')
+          proposeFix(candidate, library, nodes: result.nodes),
+    ];
+    final before = h.tasks.length;
+    unawaited(h.migration.fix(id, fixes, source: RootKind.repository));
+    await waitFor(
+      tester,
+      () => h.tasks.length > before && h.tasks[before].isFinished,
+      reason: 'batch done',
+    );
+    expect(find.textContaining(lost), findsNothing);
+    await tapText(tester, 'Close');
+    final second = await latest();
+    expect(second.folder, isNot(first.folder));
+    expect(second.inventory.isComplete, isTrue);
+    expect(second.journal.length, isNonZero);
   });
 }

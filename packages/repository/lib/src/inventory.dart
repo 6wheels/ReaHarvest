@@ -121,8 +121,9 @@ final class Inventory {
   /// (resumed inventory) or given to reuse, with the same size and
   /// modification date, is not hashed again. [checkCancelled] is called
   /// between two files and stops the inventory by throwing; every file
-  /// hashed so far is already written. [onProgress] receives the share of
-  /// bytes hashed, from 0 to 1.
+  /// hashed so far is already written. A file gone between the listing and
+  /// its hash is left out. [onProgress] receives the share of bytes hashed,
+  /// from 0 to 1.
   Future<void> take(
     Future<String> Function(String path) hash, {
     void Function()? checkCancelled,
@@ -154,11 +155,17 @@ final class Inventory {
     var done = 0;
     for (final e in pending) {
       checkCancelled?.call();
-      final entry = (
-        size: e.size,
-        modified: e.modified,
-        hash: await hash(e.path),
-      );
+      final String hashed;
+      try {
+        hashed = await hash(e.path);
+      } on Object {
+        // Moved, renamed or deleted since the listing: left out, as it is
+        // from the next listing.
+        if (await _storage.stat(e.path) != null) rethrow;
+        done += e.size;
+        continue;
+      }
+      final entry = (size: e.size, modified: e.modified, hash: hashed);
       await _file.append([_line(e.path, entry)]);
       _files[e.path] = entry;
       done += e.size;

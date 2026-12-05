@@ -301,6 +301,88 @@ void main() {
     });
   });
 
+  group('inventory alone (SPEC §5.8 step 2)', () {
+    Future<bool> take(
+      Reporter reporter, {
+      Future<String> Function(String)? by,
+    }) => takeInventory(
+      storage,
+      hash: by ?? hash,
+      reporter: reporter,
+      now: DateTime(2026, 11, 11),
+    );
+
+    test('taken alone, then reused by a batch', () async {
+      final reporter = Reporter();
+
+      expect(await take(reporter), isTrue);
+
+      expect(reporter.logs, ['I inventory taken']);
+      final first = (await Migration.latest(storage))!;
+      expect(first.inventory.isComplete, isTrue);
+      expect(first.journal.length, 0);
+      expect(hashed, hasLength(3));
+
+      // A batch starts a new inventory seeded by it: only the file changed
+      // since is hashed again.
+      storage.put('Two/two.rpp', 'changed');
+      hashed.clear();
+      final result = await run([moves.first], Reporter());
+
+      expect(result.report.hasErrors, isFalse);
+      expect(migrations(), [
+        '.migration/2026-11-11_000000_000',
+        '.migration/2026-11-12_000000_000',
+      ]);
+      expect(hashed, ['Two/two.rpp']);
+    });
+
+    test('cancelled, then resumed by a batch', () async {
+      final reporter = Reporter();
+
+      final complete = await take(
+        reporter,
+        by: (path) {
+          reporter.cancel();
+          return hash(path);
+        },
+      );
+
+      expect(complete, isFalse);
+      expect(reporter.logs, ['W inventory cancelled, to resume']);
+      expect(hashed, hasLength(1));
+      expect((await Migration.latest(storage))!.inventory.isComplete, isFalse);
+
+      // The batch resumes it, hashing only the files left.
+      final done = hashed.single;
+      hashed.clear();
+      final result = await run(moves, Reporter());
+
+      expect(result.report.hasErrors, isFalse);
+      expect(migrations(), ['.migration/2026-11-11_000000_000']);
+      expect(hashed, isNot(contains(done)));
+      expect(hashed, hasLength(2));
+    });
+
+    test('a complete one is followed by a new one, seeded', () async {
+      expect(await take(Reporter()), isTrue);
+      hashed.clear();
+
+      expect(
+        await takeInventory(
+          storage,
+          hash: hash,
+          reporter: Reporter(),
+          now: DateTime(2026, 11, 12),
+        ),
+        isTrue,
+      );
+
+      expect(migrations(), hasLength(2));
+      expect(hashed, isEmpty);
+    });
+  });
+
   group('in an isolate', () {
     late Directory dir;
 
@@ -369,6 +451,39 @@ void main() {
       expect(result.knownPaths, ['New/One']);
       expect(Directory(p.join(dir.path, 'Two')).existsSync(), isTrue);
       expect(reporter.steps, ['inventory', 'fix 1/2']);
+    });
+
+    test('takes an inventory alone', () async {
+      final reporter = Reporter();
+
+      expect(
+        await takeInventoryOn(
+          dir.path,
+          hasherOf: sizeHasher,
+          reporter: reporter,
+        ),
+        isTrue,
+      );
+
+      expect(reporter.logs, ['I inventory taken']);
+      final migration = await Migration.latest(MountedFolderStorage(dir.path));
+      expect(migration!.inventory.files, hasLength(2));
+    });
+
+    test('an inventory alone is cancelled, resumable', () async {
+      final reporter = Reporter()..cancel();
+
+      expect(
+        await takeInventoryOn(
+          dir.path,
+          hasherOf: sizeHasher,
+          reporter: reporter,
+        ),
+        isFalse,
+      );
+
+      final migration = await Migration.latest(MountedFolderStorage(dir.path));
+      expect(migration!.inventory.isComplete, isFalse);
     });
 
     test('rethrows an error of the batch', () async {

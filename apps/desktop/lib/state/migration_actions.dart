@@ -6,6 +6,7 @@ import 'package:reaharvest_library/reaharvest_library.dart';
 import 'package:reaharvest_repository/reaharvest_repository.dart';
 
 import '../l10n/app_localizations.dart';
+import 'background_inventory.dart';
 import 'library_catalog.dart';
 import 'library_scans.dart';
 import 'library_turns.dart';
@@ -141,6 +142,11 @@ class MigrationActions {
     // of the batch, which can only copy more, never break a reference
     // (SPEC §5.8).
     final usage = _usage(entry.id, source);
+    // The first inventory, taken in the background, is resumed by the
+    // batch in the foreground (SPEC §5.8 step 2).
+    if (root == entry.libraryRoot) {
+      await ref.read(backgroundInventoriesProvider).stop(entry.id);
+    }
     BatchResult? result;
     try {
       result = await runMigrationBatchOn(
@@ -148,7 +154,7 @@ class MigrationActions {
         fixes,
         usage: usage,
         hasherOf: xxh3Hasher,
-        reporter: _TaskReporter(task, entry.displayName),
+        reporter: MigrationTaskReporter(task, entry.displayName),
       );
     } finally {
       // Also after a cancellation: the library shows what was moved.
@@ -210,7 +216,9 @@ class MigrationActions {
   }
 
   /// Scans every library, then offers to undo the fixes left to undo
-  /// ([offerUndo]): what the application does when it starts.
+  /// ([offerUndo]), then resumes the first inventories of the libraries
+  /// being organized ([BackgroundInventories.resume]): what the application
+  /// does when it starts.
   Future<void> startup() async {
     await ref.read(libraryScansProvider).scanAll();
     for (final entry in ref.read(settingsProvider).libraries) {
@@ -220,6 +228,7 @@ class MigrationActions {
         _log.warning('Journal of ${entry.displayName} unreadable', error);
       }
     }
+    await ref.read(backgroundInventoriesProvider).resume();
   }
 
   /// Undoes the fix left to undo in the root [source] of [library] (SPEC
@@ -251,37 +260,6 @@ class MigrationActions {
           library: library,
         );
   }
-}
-
-/// [TaskReporter] of a batch over the [task] of the library [name]: steps
-/// shown with their labels, log lines prefixed with the library.
-final class _TaskReporter implements TaskReporter {
-  _TaskReporter(this.task, this.name);
-
-  final TaskControl task;
-  final String name;
-
-  @override
-  void step(TaskStep step, {int? index, int? total}) => task.step(
-    (l10n) => switch (step) {
-      TaskStep.inventory => l10n.taskStepInventory,
-      TaskStep.fix => l10n.taskStepFix(index!, total!),
-      TaskStep.check => l10n.taskStepCheck,
-    },
-  );
-
-  @override
-  void progress(double value) => task.progress(value);
-
-  @override
-  bool get isCancelled => task.isCancelled;
-
-  @override
-  Future<void> get whenCancelled => task.whenCancelled;
-
-  @override
-  void log(String message, {bool warning = false}) =>
-      _log.log(warning ? Level.WARNING : Level.INFO, '$name: $message');
 }
 
 final migrationActionsProvider = Provider<MigrationActions>(

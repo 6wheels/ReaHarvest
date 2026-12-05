@@ -64,15 +64,7 @@ Future<BatchResult> runMigrationBatch(
 
   if (fixes.isEmpty) return result(cancelled: false);
   try {
-    // A fresh inventory for each batch, unless one was interrupted: files
-    // changed or added since the previous one are covered.
-    final previous = await Migration.latest(storage);
-    if (previous?.journal.unfinishedFix case final fix?) {
-      throw FixToUndo(previous!.journal.pathOf(fix) ?? '');
-    }
-    var migration = previous != null && !previous.inventory.isComplete
-        ? previous
-        : Migration.start(storage, now: now, previous: previous);
+    var migration = await _nextInventory(storage, now);
     reporter.step(TaskStep.inventory);
     await migration.inventory.take(
       hash,
@@ -143,6 +135,68 @@ Future<BatchResult> runMigrationBatch(
   return result(cancelled: false);
 }
 
+/// The migration whose inventory comes next on [storage]: a fresh one for
+/// each batch, seeded by the latest one, unless the latest one was
+/// interrupted (resumed): files changed or added since the previous one are
+/// covered. Throws [FixToUndo] while a fix of the library is left to undo.
+Future<Migration> _nextInventory(
+  RepositoryStorage storage,
+  DateTime? now,
+) async {
+  final previous = await Migration.latest(storage);
+  if (previous?.journal.unfinishedFix case final fix?) {
+    throw FixToUndo(previous!.journal.pathOf(fix) ?? '');
+  }
+  return previous != null && !previous.inventory.isComplete
+      ? previous
+      : Migration.start(storage, now: now, previous: previous);
+}
+
+/// Takes an inventory of [storage] alone, with no fix (SPEC §5.8 step 2:
+/// the first inventory of an organization, in the background): the
+/// interrupted one resumed, or a new one seeded by the latest one, as a
+/// batch does. Returns whether it is complete: cancelled ([reporter])
+/// between two files, it is resumed by the next inventory. Throws
+/// [FixToUndo] while a fix of the library is left to undo.
+Future<bool> takeInventory(
+  RepositoryStorage storage, {
+  required Future<String> Function(String path) hash,
+  required TaskReporter reporter,
+  DateTime? now,
+}) async {
+  final migration = await _nextInventory(storage, now);
+  try {
+    await migration.inventory.take(
+      hash,
+      checkCancelled: () {
+        if (reporter.isCancelled) throw const _Cancelled();
+      },
+      onProgress: reporter.progress,
+    );
+  } on _Cancelled {
+    reporter.log('inventory cancelled, to resume', warning: true);
+    return false;
+  }
+  reporter.log('inventory taken');
+  return true;
+}
+
+/// Runs [takeInventory] on the library folder [root], in one isolate, as
+/// [runMigrationBatchOn] does.
+Future<bool> takeInventoryOn(
+  String root, {
+  required Future<String> Function(String) Function(RepositoryStorage) hasherOf,
+  required TaskReporter reporter,
+}) => _runOn(root, reporter, _inventoryJob(hasherOf));
+
+/// The job of [takeInventoryOn] (a separate function: the closure must
+/// capture nothing else).
+_Job<bool> _inventoryJob(
+  Future<String> Function(String) Function(RepositoryStorage) hasherOf,
+) =>
+    (storage, reporter) =>
+        takeInventory(storage, hash: hasherOf(storage), reporter: reporter);
+
 /// Runs [runMigrationBatch] on the library folder [root], in one isolate,
 /// hashing with `hasherOf(storage)` ([hasherOf] must be a top-level
 /// function). The steps, progress and log lines of the isolate are given to
@@ -154,9 +208,43 @@ Future<BatchResult> runMigrationBatchOn(
   required Map<String, List<String>> usage,
   required Future<String> Function(String) Function(RepositoryStorage) hasherOf,
   required TaskReporter reporter,
-}) async {
+}) => _runOn(root, reporter, _batchJob(fixes, usage, hasherOf));
+
+/// The job of [runMigrationBatchOn] (a separate function: the closure must
+/// capture nothing else).
+_Job<BatchResult> _batchJob(
+  List<MigrationFix> fixes,
+  Map<String, List<String>> usage,
+  Future<String> Function(String) Function(RepositoryStorage) hasherOf,
+) =>
+    (storage, reporter) => runMigrationBatch(
+      storage,
+      fixes,
+      usage: usage,
+      hash: hasherOf(storage),
+      reporter: reporter,
+    );
+
+/// A job run in an isolate on the storage of a library folder.
+typedef _Job<T> = Future<T> Function(
+  RepositoryStorage storage,
+  TaskReporter reporter,
+);
+
+/// The result of a job, sent last by its isolate.
+final class _Done<T> {
+  const _Done(this.value);
+
+  final T value;
+}
+
+/// Runs [job] on the library folder [root] in one isolate. The steps,
+/// progress and log lines of the isolate are given to [reporter]; its
+/// cancellation is sent to the isolate as a message. Rethrows an error of
+/// the job.
+Future<T> _runOn<T>(String root, TaskReporter reporter, _Job<T> job) async {
   final events = ReceivePort();
-  final done = Completer<BatchResult>();
+  final done = Completer<T>();
   SendPort? control;
   var cancelled = false;
   // Pushed to the isolate as soon as the reporter is cancelled; before the
@@ -178,12 +266,12 @@ Future<BatchResult> runMigrationBatchOn(
         reporter.progress(value);
       case (final String text, final bool warning):
         reporter.log(text, warning: warning);
-      case final BatchResult result:
-        done.complete(result);
+      case _Done(:final value):
+        done.complete(value as T);
     }
   });
   try {
-    await _spawn(root, fixes, usage, hasherOf, events.sendPort);
+    await _spawn(root, job, events.sendPort);
     // Sent last on the same port: every event before it was given.
     return await done.future;
   } finally {
@@ -191,34 +279,20 @@ Future<BatchResult> runMigrationBatchOn(
   }
 }
 
-/// Runs the batch in a new isolate (a separate function: the closure must
+/// Runs [job] in a new isolate (a separate function: the closure must
 /// capture nothing else).
-Future<void> _spawn(
-  String root,
-  List<MigrationFix> fixes,
-  Map<String, List<String>> usage,
-  Future<String> Function(String) Function(RepositoryStorage) hasherOf,
-  SendPort events,
-) => Isolate.run(() async {
-  final control = ReceivePort();
-  final reporter = _PortReporter(events);
-  control.listen((_) => reporter.cancel());
-  events.send(control.sendPort);
-  try {
-    final storage = MountedFolderStorage(root);
-    events.send(
-      await runMigrationBatch(
-        storage,
-        fixes,
-        usage: usage,
-        hash: hasherOf(storage),
-        reporter: reporter,
-      ),
-    );
-  } finally {
-    control.close();
-  }
-});
+Future<void> _spawn<T>(String root, _Job<T> job, SendPort events) =>
+    Isolate.run(() async {
+      final control = ReceivePort();
+      final reporter = _PortReporter(events);
+      control.listen((_) => reporter.cancel());
+      events.send(control.sendPort);
+      try {
+        events.send(_Done(await job(MountedFolderStorage(root), reporter)));
+      } finally {
+        control.close();
+      }
+    });
 
 /// [TaskReporter] of the isolate: sends the events to [_events].
 final class _PortReporter implements TaskReporter {

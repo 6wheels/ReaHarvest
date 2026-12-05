@@ -209,12 +209,45 @@ void main() {
         );
       });
 
-      test('is refused when the inventory is not complete', () async {
-        final folder = '$migrationFolderName/2026-01-01_000000_000';
+      /// Writes an incomplete inventory, later than the one taken in the
+      /// background.
+      String incompleteInventory() {
+        final folder = '$migrationFolderName/2099-01-01_000000_000';
         Directory(p.join(repository, folder)).createSync(recursive: true);
         File(p.join(repository, folder, Inventory.fileName)).writeAsStringSync(
           '{"path":"a.rpp","size":1,"modified":1,"hash":"00"}\n',
         );
+        return folder;
+      }
+
+      test(
+        'completes an incomplete inventory first (SPEC §5.8 step 2)',
+        () async {
+          final folder = incompleteInventory();
+
+          await catalog.finish(entry.id);
+
+          expect((await readLibrary(storage))!.collab!.ready, isTrue);
+          final inventory = (await Inventory.read(storage, folder))!;
+          expect(inventory.isComplete, isTrue);
+          expect(inventory.files.keys, contains('Artist/Album/Song/v1.rpp'));
+        },
+      );
+
+      test('is refused when the inventory is not completed', () async {
+        incompleteInventory();
+        // Cancelled as soon as it runs: the inventory is not completed.
+        final sub = container.listen(tasksProvider, (_, tasks) {
+          for (final t in tasks) {
+            if (t.foreground && t.isRunning && !t.cancelling) {
+              scheduleMicrotask(
+                () => container.read(tasksProvider.notifier).cancel(t.id),
+              );
+            }
+          }
+        });
+        addTearDown(sub.close);
+
         expect((await refused()).problem, FinishProblem.inventoryIncomplete);
       });
     });
