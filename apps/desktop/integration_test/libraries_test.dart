@@ -35,6 +35,8 @@ void main() {
   /// Opens the "Add a library" dialog of the open settings.
   Future<void> openForm(WidgetTester tester) async {
     await tapText(tester, 'Add a library');
+    await tapText(tester, 'Create a new library');
+    await tapText(tester, 'Continue');
     expect(submit(), findsOne);
   }
 

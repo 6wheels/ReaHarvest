@@ -8,6 +8,7 @@ import '../../state/providers.dart';
 import '../../theme/app_theme.dart';
 import '../kit/kit.dart';
 import '../library_setup/known_values_editor.dart';
+import '../library_setup/library_choice.dart';
 import '../library_setup/library_form.dart';
 import '../library_setup/members_editor.dart';
 import '../library_setup/organize_wizard_page.dart';
@@ -124,37 +125,72 @@ class _Libraries extends ConsumerWidget {
   }
 
   Future<void> _add(BuildContext context) =>
-      showGlassDialog<void>(context, (context) {
-        final l10n = AppLocalizations.of(context);
-        return AlertDialog(
-          title: Text(l10n.addLibrary),
-          content: SizedBox(
-            width: _width,
-            child: SingleChildScrollView(
-              child: LibraryForm(
-                submitLabel: l10n.addLibrary,
-                // The report of the scan is already open over this dialog:
-                // close this dialog, not the top route.
-                onAdded: () =>
-                    Navigator.of(context).removeRoute(ModalRoute.of(context)!),
-              ),
-            ),
+      showGlassDialog<void>(context, (context) => const _AddLibraryDialog());
+}
+
+/// "Add a library": the choice, then the library form or the wizard
+/// "Organize a collaboration folder".
+class _AddLibraryDialog extends StatefulWidget {
+  const _AddLibraryDialog();
+
+  @override
+  State<_AddLibraryDialog> createState() => _AddLibraryDialogState();
+}
+
+class _AddLibraryDialogState extends State<_AddLibraryDialog> {
+  LibraryChoiceKind? _choice;
+  var _form = false;
+
+  void _continue() {
+    if (_choice == LibraryChoiceKind.organize) {
+      // Leaves the dialogs: the wizard is a page over the library.
+      final navigator = Navigator.of(context)
+        ..popUntil((route) => route.isFirst);
+      openOrganizeWizard(navigator);
+    } else {
+      setState(() => _form = true);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return AlertDialog(
+      title: Text(l10n.addLibrary),
+      content: SizedBox(
+        width: _width,
+        child: SingleChildScrollView(
+          child: _form
+              ? LibraryForm(
+                  submitLabel: l10n.addLibrary,
+                  // The report of the scan is already open over this dialog:
+                  // close this dialog, not the top route.
+                  onAdded: () =>
+                      Navigator.of(context)
+                          .removeRoute(ModalRoute.of(context)!),
+                )
+              : LibraryChoice(
+                  value: _choice,
+                  onChanged: (choice) => setState(() => _choice = choice),
+                ),
+        ),
+      ),
+      actions: [
+        if (_form)
+          TextButton(
+            onPressed: () => setState(() => _form = false),
+            child: Text(l10n.back),
           ),
-          actions: [
-            TextButton(
-              // Leaves the dialogs: the wizard is a page over the library.
-              onPressed: () {
-                final navigator = Navigator.of(context)
-                  ..popUntil((route) => route.isFirst);
-                openOrganizeWizard(navigator);
-              },
-              child: Text(l10n.organizeFolder),
-            ),
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: Text(l10n.cancel),
-            ),
-          ],
-        );
-      });
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(l10n.cancel),
+        ),
+        if (!_form)
+          FilledButton(
+            onPressed: _choice == null ? null : _continue,
+            child: Text(l10n.continueAction),
+          ),
+      ],
+    );
+  }
 }
