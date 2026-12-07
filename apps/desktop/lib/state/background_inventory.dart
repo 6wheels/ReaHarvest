@@ -42,7 +42,7 @@ class BackgroundInventories {
     final stop = Completer<void>();
     final done = ref
         .read(tasksProvider.notifier)
-        .run((l10n) => l10n.taskStepInventory, (task) async {
+        .run((l10n) => l10n.taskInventory(entry.displayName), (task) async {
           final complete = await takeInventoryOn(
             entry.libraryRoot,
             hasherOf: hasherOf,

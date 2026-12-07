@@ -311,7 +311,7 @@ void main() {
     final inventory = h.tasks.singleWhere(
       (t) =>
           t.label(lookupAppLocalizations(const Locale('en'))) ==
-          'Inventory of the files',
+          'Inventory of “Band”',
     );
     expect(inventory.foreground, isFalse);
     await waitFor(

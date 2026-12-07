@@ -67,7 +67,7 @@ void main() {
   /// The inventory tasks, oldest first.
   List<BackgroundTask> inventories() => [
     for (final t in container.read(tasksProvider))
-      if (t.label(en) == en.taskStepInventory) t,
+      if (t.label(en) == en.taskInventory('Band')) t,
   ];
 
   /// Waits until every task has ended.
