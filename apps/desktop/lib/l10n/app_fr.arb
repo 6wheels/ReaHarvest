@@ -284,6 +284,7 @@
   "fullScan": "Analyse complète",
   "fullScanTooltip": "Relire tous les projets, modifiés ou non",
   "taskScan": "Analyse de « {library} »",
+  "taskInventory": "Inventaire de « {library} »",
   "taskCancelled": "Annulé",
   "taskCancelling": "Annulation…",
   "taskCancelTitle": "Annuler cette action ?",

@@ -64,6 +64,31 @@ void main() {
     expect(read.files, inventory.files);
   });
 
+  test('a file gone before its hash is left out', () async {
+    storage
+      ..put('a.wav', 'A')
+      ..put('b.wav', 'B');
+    final inventory = Inventory(storage, folder);
+
+    await inventory.take((path) async {
+      // Moved away between the listing and its hash.
+      if (path == 'a.wav') storage.files.remove(path);
+      return hash(path);
+    });
+
+    expect(inventory.isComplete, isTrue);
+    expect(inventory.files.keys, ['b.wav']);
+  });
+
+  test('a hash failing on a file still there fails the inventory', () async {
+    storage.put('a.wav', 'A');
+
+    await expectLater(
+      Inventory(storage, folder).take((_) async => throw StateError('read')),
+      throwsStateError,
+    );
+  });
+
   test('an empty library gives a complete, empty inventory', () async {
     final inventory = Inventory(storage, folder);
     await inventory.take(hash);
