@@ -23,6 +23,8 @@ env:
 jobs:
   analyze:
     runs-on: ubuntu-latest
+    # ~1.5 min usually; twice that, so a hung run fails fast.
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
@@ -41,6 +43,8 @@ jobs:
     # Skipped while the repository is private (paid minutes); runs on demand.
     if: ${{ !github.event.repository.private || github.event_name == 'workflow_dispatch' }}
     runs-on: windows-latest
+    # ~3 min usually; twice that, so a hung run fails fast.
+    timeout-minutes: 8
     defaults:
       run:
         shell: pwsh
@@ -57,6 +61,8 @@ jobs:
 
   widget:
     runs-on: ubuntu-latest
+    # ~3 min usually; twice that, so a hung run fails fast.
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
       # cnativeapi (window_manager, tray_manager) compiles its C++ core on Linux.
@@ -84,6 +90,8 @@ jobs:
     # Linux. Skipped while the repository is private (paid minutes); runs on demand.
     if: ${{ !github.event.repository.private || github.event_name == 'workflow_dispatch' }}
     runs-on: windows-latest
+    # ~5 min usually; twice that, so a hung run fails fast.
+    timeout-minutes: 10
     defaults:
       run:
         shell: pwsh
@@ -117,6 +125,8 @@ jobs:
     # Skipped while the repository is private (paid minutes); runs on demand.
     if: ${{ !github.event.repository.private || github.event_name == 'workflow_dispatch' }}
     runs-on: windows-latest
+    # 5-9 min usually; twice that, so a hung run fails fast.
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -153,6 +163,8 @@ jobs:
   coverage:
     needs: [widget, integration]
     runs-on: ubuntu-latest
+    # ~1 min usually; twice that, so a hung run fails fast.
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
@@ -172,6 +184,8 @@ jobs:
     # Skipped while the repository is private (paid minutes); runs on demand.
     if: ${{ !github.event.repository.private || github.event_name == 'workflow_dispatch' }}
     runs-on: windows-latest
+    # 3.5-5 min usually; twice that, so a hung run fails fast.
+    timeout-minutes: 12
     defaults:
       run:
         shell: pwsh
@@ -193,6 +207,8 @@ jobs:
     # Main only (and on demand): free runners, but long macOS builds.
     if: ${{ github.event_name == 'push' || github.event_name == 'workflow_dispatch' }}
     runs-on: ${{ matrix.os }}
+    # linux ~3 min usually, macOS not measured yet (never green); 15 leaves room for macOS, to adjust once measured.
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
