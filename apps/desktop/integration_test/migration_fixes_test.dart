@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
@@ -16,6 +17,11 @@ import 'package:reaharvest_domain/reaharvest_domain.dart';
 import 'package:reaharvest_repository/reaharvest_repository.dart';
 
 import 'harness.dart';
+
+/// [text] as UTF-16LE bytes.
+List<int> utf16le(String text) => [
+  for (final unit in text.codeUnits) ...[unit & 0xff, unit >> 8],
+];
 
 /// Migration fixes proposed per title candidate by the scan and run as a
 /// batch, the inventory check passing (SPEC §5.8 step 4, #148): a title
@@ -185,11 +191,33 @@ void main() {
     tester,
   ) async {
     const song = 'Band/Artist/Album/Song';
-    h.copyCleanProject('$song/v1/v1.rpp');
+    final project = File(h.copyCleanProject('$song/v1/v1.rpp'));
     for (final path in ['$song/score.pdf', '$song/v1/notes/lyrics.txt']) {
       File(h.path(path))
         ..createSync(recursive: true)
         ..writeAsStringSync(path);
+    }
+    // Two files named only by a plugin state of the project (#96), once as
+    // UTF-8 and once as UTF-16LE: the state is built here, no fixture holds
+    // a plugin storing a path.
+    final eol = project.readAsStringSync().contains('\r\n') ? '\r\n' : '\n';
+    final state = [
+      '    <FXCHAIN',
+      '      <VST "VST: Sampler" sampler.dll 0 "" 1 ""',
+      '        ${base64.encode(utf8.encode('hall.ir'))}',
+      '        ${base64.encode(utf16le('verb.ir'))}',
+      '      >',
+      '    >',
+    ].map((line) => '$line$eol').join();
+    project.writeAsStringSync(
+      project.readAsStringSync().replaceFirstMapped(
+        RegExp('^  <TRACK .*\r?\n', multiLine: true),
+        (m) => '${m[0]}$state',
+      ),
+    );
+    const plugin = ['hall.ir', 'verb.ir'];
+    for (final name in plugin) {
+      File(h.path('$song/$name')).writeAsStringSync(name);
     }
     await h.writeSettings();
     await h.start(tester);
@@ -206,7 +234,7 @@ void main() {
     final library = h.container.read(indexedLibrariesProvider)[id]!;
     final result = h.container.read(localIndexProvider).scanResult(id)!;
     final index = h.container.read(localIndexProvider);
-    expect(index.issues(kind: ReportKind.otherFile), hasLength(2));
+    expect(index.issues(kind: ReportKind.otherFile), hasLength(4));
 
     await runFixes(tester, h, id, [
       for (final candidate in result.candidates)
@@ -214,6 +242,8 @@ void main() {
           proposeFix(candidate, library, nodes: result.nodes),
     ]);
     expect(find.text('Moved to Assets · 2'), findsOne);
+    // The files named by a plugin are reported, not moved.
+    expect(find.text('Named by a plugin · 2'), findsOne);
     expect(find.textContaining(lost), findsNothing);
     await tapText(tester, 'Close');
 
@@ -221,9 +251,39 @@ void main() {
       expect(File(h.path('$song/Assets/$name')).existsSync(), isTrue);
     }
     expect(File(h.path('$song/score.pdf')).existsSync(), isFalse);
-    // The empty folder left behind stays; nothing is left to sort.
+    // The empty folder left behind stays; only the files named by a plugin
+    // are left to sort.
     expect(Directory(h.path('$song/v1/notes')).existsSync(), isTrue);
-    expect(index.issues(kind: ReportKind.otherFile), isEmpty);
+    expect(
+      index.issues(kind: ReportKind.otherFile).map((i) => i.item.path),
+      unorderedEquals(plugin.map((name) => 'Artist/Album/Song/$name')),
+    );
+    for (final name in plugin) {
+      expect(File(h.path('$song/$name')).existsSync(), isTrue, reason: name);
+      expect(File(h.path('$song/Assets/$name')).existsSync(), isFalse);
+    }
+
+    // The trash emptied: the files named by a plugin are still in place.
+    File(h.path('$song/.trash/old.txt'))
+      ..createSync(recursive: true)
+      ..writeAsStringSync('old');
+    final card = find.widgetWithText(TitleCard, 'Song');
+    await tester.tap(card);
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(of: card, matching: find.byTooltip('Open detail')),
+    );
+    await tester.pumpAndSettle();
+    await tapText(tester, 'TRASH');
+    await waitForText(tester, 'old.txt');
+    await tapText(tester, 'Empty the trash');
+    expect(find.text('Delete 1 item permanently?'), findsOne);
+    await tapText(tester, 'Empty the trash');
+    await waitForText(tester, 'The trash is empty.');
+    expect(File(h.path('$song/.trash/old.txt')).existsSync(), isFalse);
+    for (final name in plugin) {
+      expect(File(h.path('$song/$name')).existsSync(), isTrue, reason: name);
+    }
   });
 
   testWidgets('organizing a title sets its render folder and moves its '

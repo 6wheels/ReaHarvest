@@ -1,5 +1,9 @@
+import 'dart:async';
+import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:path/path.dart' as p;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:reaharvest/state/navigation.dart';
@@ -55,10 +59,38 @@ void main() {
     await h.writeSettings();
     await h.start(tester);
     await tapText(tester, 'Later');
+    // The scan creates no folder, and writes no file but node files (#97).
+    ({Set<String> folders, Set<String> files}) tree() {
+      final entries = [
+        for (final name in ['Band', 'Duo', 'Movie', 'Sketches'])
+          ...Directory(h.path(name)).listSync(recursive: true),
+      ];
+      return (
+        folders: {for (final e in entries.whereType<Directory>()) e.path},
+        files: {for (final e in entries.whereType<File>()) e.path},
+      );
+    }
+
+    final before = tree();
     await h.addLibrary(tester, 'Band', Layout.classic());
     await h.addLibrary(tester, 'Duo', Layout.projectOriented());
     await h.addLibrary(tester, 'Movie', Layout.film());
     await h.addLibrary(tester, 'Sketches', null);
+    final after = tree();
+    expect(after.folders, before.folders);
+    final added = after.files.difference(before.files);
+    // `.library.json` marks each library, written when it is added.
+    expect(added.map(p.basename).toSet(), {'.node.json', '.library.json'});
+    expect(before.files.difference(after.files), isEmpty);
+    // Scanned again: nothing is written at all.
+    var rescanned = false;
+    unawaited(h.scans.scanAll(full: true).then((_) => rescanned = true));
+    await waitFor(tester, () => rescanned, reason: 'full scan');
+    final again = tree();
+    expect(again.folders.difference(after.folders), isEmpty);
+    expect(after.folders.difference(again.folders), isEmpty);
+    expect(again.files.difference(after.files), isEmpty);
+    expect(after.files.difference(again.files), isEmpty);
 
     // Titles at the leaf level only.
     expect(cards(tester), {

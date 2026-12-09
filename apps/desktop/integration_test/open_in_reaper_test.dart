@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:path/path.dart' as p;
 import 'package:reaharvest/state/reaper.dart';
 import 'package:reaharvest/ui/library/overview.dart';
 import 'package:reaharvest/ui/library/title_card.dart';
@@ -47,6 +48,34 @@ void main() {
     await waitFor(tester, () => h.launched.length == 1, reason: 'card');
     expect(h.launched.last, (reaper, latest));
 
+    // "…" menu of the card (#60): the folder of the title in the file
+    // explorer, the new version dialog, a backup point of the version that
+    // "Open in REAPER" picks.
+    final more = find.descendant(
+      of: card,
+      matching: find.byTooltip('More actions'),
+    );
+    await tester.tap(more);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Show in file explorer'));
+    await tester.pumpAndSettle();
+    expect(h.openedFolders, [h.path('Band/Artist/Album/Song')]);
+    await tester.tap(more);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('New version'));
+    await tester.pumpAndSettle();
+    expect(dialogField('Label'), findsOne);
+    await tapText(tester, 'Cancel');
+    expect(find.byType(AlertDialog), findsNothing);
+    await tester.tap(more);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Create a backup point'));
+    await waitForText(tester, 'Backup point created');
+    expect(
+      Directory(p.join(p.dirname(latest), '.history')).listSync(),
+      hasLength(1),
+    );
+
     // Recent versions of the overview, the latest first.
     final recent = find.descendant(
       of: find.byType(Overview),
@@ -66,6 +95,22 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.byType(TitleDetailPage), findsOne);
+
+    // Assets tab (#106): a short text without the folder, then a button
+    // opening it in the file explorer.
+    final assets = h.path('Band/Artist/Album/Song/Assets');
+    await tapText(tester, 'ASSETS');
+    await waitForText(tester, 'No assets yet.');
+    expect(find.text('Open the Assets folder'), findsNothing);
+    Directory(assets).createSync();
+    await tapText(tester, 'VERSIONS');
+    await tapText(tester, 'ASSETS');
+    await waitForText(tester, 'Open the Assets folder');
+    h.openedFolders.clear();
+    await tapText(tester, 'Open the Assets folder');
+    expect(h.openedFolders, [assets]);
+    await tapText(tester, 'VERSIONS');
+
     final open = find.widgetWithText(FilledButton, 'Open in REAPER');
     await tester.tap(open);
     await waitFor(tester, () => h.launched.length == 3, reason: 'detail');
@@ -90,14 +135,22 @@ void main() {
     final adopt = find.widgetWithText(FilledButton, 'Adopt');
     await tester.tap(adopt);
     await waitForText(tester, 'REAPER is open');
+    // Retry with REAPER still running: the warning stays, and says so (#88).
+    expect(find.text('REAPER is still running.'), findsNothing);
+    await tapText(tester, 'Retry');
+    expect(find.text('REAPER is open'), findsOne);
+    expect(find.text('REAPER is still running.'), findsOne);
+    expect(File(latest).readAsStringSync(), before);
     await tapText(tester, 'Cancel');
     expect(find.text('REAPER is open'), findsNothing);
     expect(File(latest).readAsStringSync(), before);
     expect(adopt, findsOne);
 
-    // REAPER closed: the change goes through.
-    h.reaperRunning = false;
+    // Retry once REAPER is closed: the warning closes and the change runs.
     await tester.tap(adopt);
+    await waitForText(tester, 'REAPER is open');
+    h.reaperRunning = false;
+    await tapText(tester, 'Retry');
     await waitFor(tester, () => adopt.evaluate().isEmpty, reason: 'adopted');
     expect(find.text('REAPER is open'), findsNothing);
     expect(File(latest).readAsStringSync(), contains('VERSIONID'));

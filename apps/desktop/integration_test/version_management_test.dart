@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -166,6 +167,12 @@ void main() {
     // A version not adopted is headed by its file name.
     expect(find.text('v1/v1.rpp'), findsOne);
 
+    // A title added on disk meanwhile: only a full scan indexes it.
+    const other = 'Artist/Album/Other';
+    final otherDir = p.joinAll([root.path, 'Band', ...other.split('/'), 'v1']);
+    Directory(otherDir).createSync(recursive: true);
+    File(fixture('tracks.rpp')).copySync(p.join(otherDir, 'v1.rpp'));
+
     // New version from a template, with the suggested name of its folder
     // and project.
     await tapText(tester, 'New version');
@@ -183,6 +190,15 @@ void main() {
       () => find.text('bridge').evaluate().isNotEmpty,
       reason: 'version created',
     );
+    // The action rescanned its own title (#102): the new version is
+    // indexed, the other title is not, until a full scan.
+    List<String> paths() => [
+      for (final t in container.read(titlesProvider)) t.path,
+    ];
+    expect(paths(), contains('Artist/Album/Song'));
+    expect(paths(), isNot(contains(other)));
+    unawaited(container.read(libraryScansProvider).scanAll(full: true));
+    await waitFor(tester, () => paths().contains(other), reason: 'full scan');
     // A folder with its project, Media/ and Renders/. The project holds
     // its id only; the label is in the node file.
     const bridgeFile = 'Song - bridge/Song - bridge.RPP';
