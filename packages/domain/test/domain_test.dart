@@ -496,6 +496,56 @@ void main() {
       );
     });
 
+    group('summary', () {
+      List<ReportItem> items(int n) => [
+        for (var i = 1; i <= n; i++) ReportItem('/p$i'),
+      ];
+
+      String lines(int from, int to) =>
+          [for (var i = from; i <= to; i++) '  /p$i'].join('\n');
+
+      test('lists fewer than 10 items in full, like toString', () {
+        final report = Report({ReportKind.orphanNode: items(3)});
+        expect(report.summary(), 'orphanNode (3)\n${lines(1, 3)}');
+        expect(report.summary(), report.toString());
+      });
+
+      test('lists exactly 10 items without a "more" line', () {
+        final report = Report({ReportKind.orphanNode: items(10)});
+        expect(report.summary(), 'orphanNode (10)\n${lines(1, 10)}');
+      });
+
+      test('cuts after 10 items and counts the others', () {
+        final report = Report({ReportKind.orphanNode: items(13)});
+        expect(
+          report.summary(),
+          'orphanNode (13)\n${lines(1, 10)}\n  … 3 more',
+        );
+        expect(
+          report.summary(perKind: 2),
+          'orphanNode (13)\n${lines(1, 2)}\n  … 11 more',
+        );
+      });
+
+      test('cuts each kind on its own', () {
+        final report = Report({
+          ReportKind.folderMoved: items(11),
+          ReportKind.scanFailed: [const ReportItem('/b', 'boom')],
+          ReportKind.orphanNode: items(12),
+        });
+        expect(
+          report.summary(),
+          'scanFailed (1)\n  /b: boom\n'
+          'orphanNode (12)\n${lines(1, 10)}\n  … 2 more\n'
+          'folderMoved (11)\n${lines(1, 10)}\n  … 1 more',
+        );
+      });
+
+      test('is empty for an empty report', () {
+        expect(const Report().summary(), '');
+      });
+    });
+
     test('items of misplaced folders name their level and target', () {
       const item = ReportItem.misplaced(
         'Song',

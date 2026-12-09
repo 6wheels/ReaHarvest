@@ -550,6 +550,33 @@ void main() {
     },
   );
 
+  test(
+    'a scan logs the summary of its report, an action the full one',
+    () async {
+      final records = <String>[];
+      final sub = Logger.root.onRecord.listen((r) => records.add(r.message));
+      addTearDown(sub.cancel);
+      final report = Report({
+        ReportKind.projectTooShallow: [
+          for (var i = 1; i <= 12; i++) ReportItem('/p$i'),
+        ],
+      });
+      await tasks().run((l10n) => 'Scan', (task) async {
+        // The flag must survive the updates of the task.
+        task.step((l10n) => l10n.taskStepCheck);
+        task.progress(0.5);
+        return report;
+      }, briefLog: true);
+      await tasks().run((l10n) => 'Fix', (_) async => report);
+      final summary = records.singleWhere((m) => m.startsWith('Scan: done'));
+      final full = records.singleWhere((m) => m.startsWith('Fix: done'));
+      expect(summary, 'Scan: done\n${report.summary()}');
+      expect(summary, endsWith('  … 2 more'));
+      expect(full, 'Fix: done\n$report');
+      expect(full, contains('  /p12'));
+    },
+  );
+
   var pageTaps = 0;
 
   /// The application shell: the tasks zone behind the lock, and the host.

@@ -56,6 +56,7 @@ class LibraryScans {
     await ref.read(tasksProvider.notifier).run(
       (l10n) => full ? l10n.taskFullScan : l10n.taskScanAll,
       subject: entries.map(scanSubject).join('\n'),
+      briefLog: true,
       (task) async {
         var report = const Report();
         for (final (i, entry) in entries.indexed) {
@@ -149,6 +150,7 @@ class LibraryScans {
         openReport: openReport,
         library: entry.id,
         subject: scanSubject(entry),
+        briefLog: true,
       );
 
   /// Scans each root of [entry] in an isolate that writes the index

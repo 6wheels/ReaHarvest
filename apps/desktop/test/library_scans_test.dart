@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/widgets.dart' show Locale;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:logging/logging.dart';
 import 'package:path/path.dart' as p;
 import 'package:reaharvest/l10n/app_localizations.dart';
 import 'package:reaharvest/state/library_catalog.dart';
@@ -107,6 +108,52 @@ void main() {
       ),
     ]);
     expect(report.items.keys, isNot(contains(ReportKind.unknownValue)));
+  });
+
+  /// Adds 12 loose projects at the artist level of [song]'s library: more
+  /// than 10 items of one kind in the report of a scan.
+  void addLooseProjects(String song) {
+    final artist = p.dirname(p.dirname(song));
+    for (var i = 1; i <= 12; i++) {
+      File('../../test/fixtures/tracks.rpp')
+          .copySync(p.join(artist, 'loose$i.rpp'));
+    }
+  }
+
+  /// Runs [scan] and returns the logged end of the scan task and its report.
+  Future<(String, Report)> scanLog(Future<void> Function() scan) async {
+    final records = <String>[];
+    final sub = Logger.root.onRecord.listen((r) => records.add(r.message));
+    addTearDown(sub.cancel);
+    await scan();
+    final report = container.read(tasksProvider).last.report!;
+    return (records.singleWhere((m) => m.contains(': done')), report);
+  }
+
+  void expectSummary(String logged, Report report) {
+    expect(
+      report.sections.any((s) => s.$2.length > 10),
+      isTrue,
+      reason: 'a kind with more than 10 items',
+    );
+    expect(logged, endsWith(report.summary()));
+    expect(logged, isNot(endsWith('$report')));
+    expect(logged, contains(' more'));
+  }
+
+  test('the scan of the libraries logs the summary of its report', () async {
+    addLooseProjects(await bandWithSong());
+    container.read(tasksProvider.notifier).clearFinished();
+    final (logged, report) = await scanLog(scans.scanAll);
+    expectSummary(logged, report);
+  });
+
+  test('the scan of a library logs the summary of its report', () async {
+    addLooseProjects(await bandWithSong());
+    container.read(tasksProvider.notifier).clearFinished();
+    final entry = container.read(settingsProvider).libraries.single;
+    final (logged, report) = await scanLog(() => scans.scanTask(entry));
+    expectSummary(logged, report);
   });
 
   test('rescans only the title changed by a version action', () async {
