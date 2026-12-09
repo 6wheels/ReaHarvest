@@ -1,3 +1,7 @@
+import 'dart:async';
+import 'dart:math';
+
+import 'package:flutter/rendering.dart' show RenderSliver;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Title;
@@ -442,6 +446,277 @@ organizeTitle Jazz/Song -> Jazz/_Unassigned/Song, forced
     );
   });
 
+  group('scroll extent (#234)', () {
+    /// A card of uneven height: 1 to 4 versions, a move for one in three.
+    /// One in [long] cards has a long folder: its fix and its move wrap,
+    /// a height the estimate misses (one line each).
+    ScanCandidate uneven(int i, {int extra = 0, int long = 30}) {
+      final high = i % 3 == 0;
+      final folder = high && i % long == 0 ? 'Jazz/${'Long' * 20}' : 'Jazz';
+      final root = high ? '$folder/T$i' : 'Artist/Album/T$i';
+      return ScanCandidate(
+        root: root,
+        versions: [
+          for (var v = 0; v <= i % 4 + extra; v++) _version('v$v/v$v.rpp'),
+        ],
+        issues: Report({
+          if (high)
+            ReportKind.titleTooHigh: [
+              ReportItem.misplaced(
+                root,
+                level: _title,
+                target: '$folder/_Unassigned/T$i',
+              ),
+            ]
+          else
+            ReportKind.memberFolder: [ReportItem('$root/Alice', 'Alice')],
+        }),
+      );
+    }
+
+    ScrollPosition position(WidgetTester tester) =>
+        tester.state<ScrollableState>(find.byType(Scrollable).first).position;
+
+    /// The top of each card laid out, by title.
+    Map<String, double> tops(WidgetTester tester) => {
+      for (final e
+          in find.byType(CandidateCard, skipOffstage: false).evaluate())
+        (e.widget as CandidateCard).title: (e.renderObject! as RenderBox)
+            .localToGlobal(Offset.zero)
+            .dy,
+    };
+
+    /// The first card visible (the bottom of its entry of the list in
+    /// view): its title and its top.
+    (String, double) firstVisible(WidgetTester tester) {
+      RenderBox entry(RenderObject card) {
+        var box = card;
+        while (box.parent is! RenderSliver) {
+          box = box.parent!;
+        }
+        return box as RenderBox;
+      }
+
+      final cards = [
+        for (final e
+            in find.byType(CandidateCard, skipOffstage: false).evaluate())
+          (
+            (e.widget as CandidateCard).title,
+            entry(e.renderObject!).localToGlobal(Offset.zero).dy,
+            entry(e.renderObject!).size.height,
+          ),
+      ]..sort((a, b) => a.$2.compareTo(b.$2));
+      final (title, top, _) = cards.firstWhere((c) => c.$2 + c.$3 > 0);
+      return (title, top);
+    }
+
+    /// Jumps to the bottom, until the cards there are measured.
+    Future<void> toBottom(WidgetTester tester) async {
+      final scroll = position(tester);
+      while (scroll.pixels < scroll.maxScrollExtent) {
+        scroll.jumpTo(scroll.maxScrollExtent);
+        await tester.pump();
+        await tester.pump();
+      }
+    }
+
+    testWidgets('stays stable from top to bottom with 1,000 cards', (
+      tester,
+    ) async {
+      await pump(tester, [
+        band(candidates: [for (var i = 0; i < 1000; i++) uneven(i)]),
+      ]);
+      final scroll = position(tester);
+      final extents = [scroll.maxScrollExtent];
+      while (scroll.pixels < scroll.maxScrollExtent) {
+        scroll.jumpTo(
+          min(scroll.pixels + scroll.viewportDimension, scroll.maxScrollExtent),
+        );
+        await tester.pump();
+        await tester.pump();
+        extents.add(scroll.maxScrollExtent);
+      }
+      final variation =
+          (extents.reduce(max) - extents.reduce(min)) / extents.last;
+      expect(variation, lessThan(0.02));
+      expect(find.text('T999'), findsOne);
+    });
+
+    testWidgets('keeps the first visible card on the way back up', (
+      tester,
+    ) async {
+      await pump(tester, [
+        band(candidates: [for (var i = 0; i < 1000; i++) uneven(i, long: 6)]),
+      ]);
+      await toBottom(tester);
+      final scroll = position(tester);
+      while (scroll.pixels > 0) {
+        scroll.jumpTo(max(scroll.pixels - scroll.viewportDimension, 0));
+        // Lays out the cards come near the view, then applies their
+        // heights.
+        await tester.pump();
+        final (title, top) = firstVisible(tester);
+        await tester.pump();
+        expect(tops(tester)[title], closeTo(top, 0.5), reason: title);
+      }
+    });
+
+    testWidgets('an animated scroll does not jump', (tester) async {
+      await pump(tester, [
+        band(candidates: [for (var i = 0; i < 60; i++) uneven(i, long: 3)]),
+      ]);
+      await toBottom(tester);
+      final scroll = position(tester);
+      const frame = Duration(milliseconds: 16);
+      const step = 30.0;
+      final frames = scroll.pixels ~/ step;
+      unawaited(
+        scroll.animateTo(0, duration: frame * frames, curve: Curves.linear),
+      );
+      await tester.pump();
+      for (var i = 0; i < frames; i++) {
+        final (title, top) = firstVisible(tester);
+        await tester.pump(frame);
+        if (tops(tester)[title] case final now?) {
+          expect(now - top, inInclusiveRange(-0.5, step + 0.5), reason: title);
+        }
+      }
+    });
+
+    testWidgets('a rescan during an animated scroll does not jump', (
+      tester,
+    ) async {
+      final cards = [for (var i = 0; i < 60; i++) uneven(i)];
+      await pump(tester, [band(candidates: cards)]);
+      await toBottom(tester);
+      final scroll = position(tester);
+      const frame = Duration(milliseconds: 16);
+      const step = 30.0;
+      final frames = scroll.pixels ~/ step;
+      unawaited(
+        scroll.animateTo(0, duration: frame * frames, curve: Curves.linear),
+      );
+      await tester.pump();
+      await tester.pump(frame);
+      final (title, _) = firstVisible(tester);
+      final first = int.parse(title.substring(1));
+
+      // The card above the first visible one gone.
+      toSort.rescan([
+        band(
+          candidates: [
+            for (var i = 0; i < cards.length; i++)
+              if (i != first - 1) cards[i],
+          ],
+        ),
+      ]);
+      for (var i = 0; i < 5; i++) {
+        final (title, top) = firstVisible(tester);
+        await tester.pump(frame);
+        if (tops(tester)[title] case final now?) {
+          expect(now - top, inInclusiveRange(-0.5, step + 0.5), reason: title);
+        }
+      }
+    });
+
+    testWidgets('a drag goes on through the corrections', (tester) async {
+      await pump(tester, [
+        band(candidates: [for (var i = 0; i < 60; i++) uneven(i, long: 3)]),
+      ]);
+      await toBottom(tester);
+      const step = 30.0;
+      final gesture = await tester.startGesture(const Offset(500, 1200));
+      await gesture.moveBy(const Offset(0, step));
+      await tester.pump();
+      for (var i = 0; i < 60; i++) {
+        final (title, top) = firstVisible(tester);
+        await gesture.moveBy(const Offset(0, step));
+        await tester.pump();
+        expect(tops(tester)[title], closeTo(top + step, 0.5), reason: title);
+      }
+      await gesture.up();
+    });
+
+    testWidgets('a change of width keeps the first visible card', (
+      tester,
+    ) async {
+      await pump(tester, [
+        band(candidates: [for (var i = 0; i < 40; i++) uneven(i, long: 3)]),
+      ]);
+      position(tester).jumpTo(6000);
+      await tester.pump();
+      await tester.pump();
+      final (title, top) = firstVisible(tester);
+
+      tester.view.physicalSize = const Size(800, 2400);
+      await tester.pump();
+      await tester.pump();
+
+      expect(tops(tester)[title], closeTo(top, 0.5));
+    });
+
+    /// The first card visible after a jump to 3000, and its top: the one
+    /// above it wholly out of view.
+    Future<(int, double)> firstAt3000(
+      WidgetTester tester,
+      List<ScanCandidate> cards,
+    ) async {
+      await pump(tester, [band(candidates: cards)]);
+      position(tester).jumpTo(3000);
+      await tester.pump();
+      await tester.pump();
+      final (title, top) = firstVisible(tester);
+      final first = int.parse(title.substring(1));
+      expect(first, greaterThan(0));
+      return (first, top);
+    }
+
+    testWidgets('a card changing height above keeps the first visible one', (
+      tester,
+    ) async {
+      final cards = [for (var i = 0; i < 40; i++) uneven(i)];
+      final (first, top) = await firstAt3000(tester, cards);
+      final scroll = position(tester);
+      final extent = scroll.maxScrollExtent;
+
+      // Two versions added to the card above.
+      toSort.rescan([
+        band(
+          candidates: [
+            for (var i = 0; i < cards.length; i++)
+              i == first - 1 ? uneven(i, extra: 2) : cards[i],
+          ],
+        ),
+      ]);
+      await tester.pump();
+      await tester.pump();
+
+      expect(scroll.maxScrollExtent, greaterThan(extent));
+      expect(tops(tester)['T$first'], closeTo(top, 0.5));
+    });
+
+    testWidgets('a card gone above keeps the first visible one', (
+      tester,
+    ) async {
+      final cards = [for (var i = 0; i < 40; i++) uneven(i)];
+      final (first, top) = await firstAt3000(tester, cards);
+
+      toSort.rescan([
+        band(
+          candidates: [
+            for (var i = 0; i < cards.length; i++)
+              if (i != first - 1) cards[i],
+          ],
+        ),
+      ]);
+      await tester.pump();
+      await tester.pump();
+
+      expect(find.text('T${first - 1}', skipOffstage: false), findsNothing);
+      expect(tops(tester)['T$first'], closeTo(top, 0.5));
+    });
+  });
+
   testWidgets('keeps the selection through a rescan', (tester) async {
     await pump(tester, [
       band(candidates: [_composed, _copy]),
@@ -782,6 +1057,24 @@ moveProject Jazz/Song/mix.rpp -> Artist/_Unassigned/New song
       '${migration.fixed.single.$2.single}',
       'attachFile Artist/cover.jpg -> Artist/Album/Song',
     );
+  });
+
+  testWidgets('lists once the items of the same kind and path (#234)', (
+    tester,
+  ) async {
+    await pump(tester, [
+      band(
+        issues: const Report({
+          ReportKind.outsideLayout: [
+            ReportItem('Odd'),
+            ReportItem('Odd', 'again'),
+          ],
+        }),
+      ),
+    ]);
+
+    expect(find.text('TO SORT · 1'), findsOne);
+    expect(find.text('Odd'), findsOne);
   });
 
   /// The repository of a collab library created by Alice.

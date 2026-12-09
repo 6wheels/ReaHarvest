@@ -91,7 +91,7 @@ void main() {
   testWidgets('a slider tick rebuilds only what depends on it', (tester) async {
     await _pumpShowcase(tester);
     final progress = _progressSlider();
-    // The sections are built as they come near the viewport.
+    // Every section is built at once: bring the meters into view.
     await _scrollPageUntilVisible(tester, find.text('METER — TALL'), 500);
     final rebuilt = <String, int>{};
     debugOnRebuildDirtyWidget = (element, builtOnce) {
