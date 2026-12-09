@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
@@ -7,6 +8,7 @@ import 'package:integration_test/integration_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:reaharvest/ui/library_setup/first_run_wizard.dart';
 import 'package:reaharvest/ui/library/title_card.dart';
+import 'package:reaharvest/ui/settings/settings_recovery.dart';
 import 'package:reaharvest_library/reaharvest_library.dart';
 
 import 'harness.dart';
@@ -149,6 +151,78 @@ void main() {
     await tapText(tester, 'Profil');
     expect(find.widgetWithText(TextField, 'Alice B'), findsOne);
   });
+
+  testWidgets(
+    'shows a recovery screen when the settings cannot be used (#104)',
+    (tester) async {
+      await Harness.fitWindow(tester);
+      addTearDown(() => Harness.screenshotOnFailure(tester));
+      final opened = <String>[];
+      var quits = 0;
+      late Future<AppSettings> loading;
+      var loaded = false;
+
+      /// Starts the load as `main()` does, and shows the recovery screen.
+      Future<void> recover() async {
+        Widget? screen;
+        loaded = false;
+        loading = loadSettingsOrRecover(
+          SettingsFile(h.settingsPath),
+          show: (app) => screen = app,
+          open: (folder) async => opened.add(folder),
+          quit: () => quits++,
+        );
+        unawaited(loading.then((_) => loaded = true));
+        await waitFor(tester, () => screen != null, reason: 'recovery screen');
+        await tester.pumpWidget(screen!);
+        await tester.pumpAndSettle();
+        expect(find.textContaining(h.settingsPath), findsOne);
+      }
+
+      List<File> aside() => Directory(h.data)
+          .listSync()
+          .whereType<File>()
+          .where((f) => p.basename(f.path).startsWith('settings.json.broken-'))
+          .toList();
+
+      // Written by a newer version: only the folder and quit; the file is
+      // never overwritten.
+      final newer = '{"schemaVersion": ${AppSettings.schemaVersion + 1}}';
+      File(h.settingsPath).writeAsStringSync(newer);
+      await recover();
+      expect(find.text('Settings come from a newer version'), findsOne);
+      expect(find.text('Start with new settings'), findsNothing);
+      await tapText(tester, 'Open folder');
+      expect(opened, [h.data]);
+      await tapText(tester, 'Quit');
+      expect(quits, 1);
+      expect(File(h.settingsPath).readAsStringSync(), newer);
+      expect(aside(), isEmpty);
+      expect(loaded, isFalse);
+      await tester.pumpWidget(const SizedBox());
+
+      // Unreadable (invalid JSON): the file is kept aside, then the first-run
+      // wizard starts with new settings.
+      const broken = '{"schemaVersion": 1, "identity": ';
+      File(h.settingsPath).writeAsStringSync(broken);
+      await recover();
+      expect(find.text('Settings cannot be read'), findsOne);
+      await tapText(tester, 'Open folder');
+      expect(opened, [h.data, h.data]);
+      await tapText(tester, 'Quit');
+      expect(quits, 2);
+      expect(File(h.settingsPath).readAsStringSync(), broken);
+      expect(loaded, isFalse);
+      await tapText(tester, 'Start with new settings');
+      await waitFor(tester, () => loaded, reason: 'new settings');
+      // New settings, written as on a first launch.
+      expect(File(h.settingsPath).readAsStringSync(), isNot(broken));
+      expect(aside().single.readAsStringSync(), broken);
+      await tester.pumpWidget(const SizedBox());
+      await h.start(tester);
+      expect(find.byType(FirstRunWizard), findsOne);
+    },
+  );
 
   testWidgets('first run can be postponed until the next start', (
     tester,
