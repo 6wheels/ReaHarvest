@@ -3,7 +3,7 @@
 > Collaborative REAPER project manager.
 > Technical name: `reaharvest` (repository, Dart packages prefixed `reaharvest_`, application identifier `reaharvest`).
 
-> Reference document for implementation (Claude Code sessions).
+> Reference document for implementation (agent sessions).
 > Code identifiers, technical file names and comments are in English.
 > Items marked **[TO VALIDATE]** must be verified before implementing the related feature.
 > The user interface is in English (default) and French (§8): French UI labels are given as (UI: « … »).

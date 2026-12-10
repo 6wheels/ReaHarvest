@@ -1,11 +1,12 @@
 ---
 name: implement-issue
 description: Implement one `ready` ReaHarvest issue. Without an argument, selects the eligible issue (open, `ready`, current milestone, every blocker closed) by priority and wave, and proposes it. Then writes a plan for the user to validate, implements only the acceptance criteria, runs format, analyze and tests, reviews the diff against the issue, and commits with a message that references the issue. Also run by `orchestrate` in a subagent.
-argument-hint: "[issue number]"
 disable-model-invocation: true
 ---
 
 # Implement an issue
+
+The argument is the issue number the user gives with the request (optional).
 
 **In a subagent** (launched by `orchestrate`): the user does not see this conversation. Each "wait for the user" below means: end with your report and stop; you are resumed with the user's decisions. Report in French, once, and leave no background work running after it. Push, open a pull request, or write to GitHub only when your prompt says so.
 
@@ -38,7 +39,7 @@ Present the plan:
 ## 4. Implement
 
 - Write only what the acceptance criteria need: no refactoring, no feature, no cleanup beyond them.
-- Follow `CLAUDE.md`: Rules, UI, Performance.
+- Follow `AGENTS.md`: Rules, UI, Performance.
 - Deferred or discovered work: ask the user, then write it as a comment on the issue (`gh issue comment`).
 
 ## 5. Verify
@@ -48,7 +49,7 @@ Present the plan:
 - The integration test, when the issue asks for one, and its line ticked in the integration tests issue of the milestone.
 - New texts in both ARB files.
 - Run the `review-against-issue` skill on the diff. Fix the confirmed findings that are inside the scope; report the others to the user, with your verdict on each.
-- In a subagent, do not run `code-review`: `orchestrate` has it run by another agent after your commit, when the user wants it, and resumes you with the findings to fix. Alone, run the `code-review` skill at level `medium` on the branch against `origin/main` (never a level above `medium`), and handle its findings the same way.
+- In a subagent, do not review the quality of your own code: `orchestrate` has it reviewed by another agent after your commit, when the user wants it, and resumes you with the findings to fix. Alone, offer the user that review, run by an `issue-reviewer` subagent as `orchestrate` step 6 describes, and handle its findings the same way.
 
 ## 6. Commit
 
@@ -69,7 +70,7 @@ Present the plan:
 - An eligible issue has no line in `progress/M<n>.md` (no wave, no model): say so and suggest `refine-issue`. Never guess a wave or a model.
 - At commit time, the issue's line is missing from `progress/M<n>.md`, or the diff of `progress/` touches another issue: stop and show it. Never fix another issue's line.
 - An issue that is not `ready`, or that has an open blocker: stop. Never implement it, even when asked by number.
-- A criterion that is ambiguous, contradicts SPEC.md or the code, or needs a decision: stop and ask (CLAUDE.md, "When in doubt").
+- A criterion that is ambiguous, contradicts SPEC.md or the code, or needs a decision: stop and ask (AGENTS.md, "When in doubt").
 - The plan has not been validated: write no code.
 - Analyze, tests or the coverage gate fail and cannot be fixed inside the scope: stop and report the output. Never lower a threshold, never skip a test, never add a coverage exclusion without a written reason.
 - The review finds a criterion not met: do not commit with `Closes`.

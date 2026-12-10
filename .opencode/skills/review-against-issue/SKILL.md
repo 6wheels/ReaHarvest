@@ -1,15 +1,13 @@
 ---
 name: review-against-issue
-description: Review a diff against one ReaHarvest issue, point by point. Gives a verdict for each acceptance criterion, flags every change outside the scope or touching an out-of-scope item, and checks the CLAUDE.md rules. Read-only; runs in a subagent and returns a report. Use before committing an issue's work, or when asked to check a branch against its issue.
-argument-hint: <issue number> [base ref, default origin/main]
-context: fork
-agent: general-purpose
-allowed-tools: Read, Grep, Glob, Bash(gh issue view:*), Bash(git diff:*), Bash(git status:*), Bash(git merge-base:*)
+description: Review a diff against one ReaHarvest issue, point by point. Gives a verdict for each acceptance criterion, flags every change outside the scope or touching an out-of-scope item, and checks the AGENTS.md rules. Read-only; returns a report. Use before committing an issue's work, or when asked to check a branch against its issue.
 ---
 
-# Review the diff against issue $ARGUMENTS
+# Review the diff against an issue
 
-Read-only: change no file, write nothing to GitHub, commit nothing.
+Arguments, from the request: the issue number, and optionally the base ref (default `origin/main`).
+
+Read-only: change no file, write nothing to GitHub, commit nothing. Run only read commands: `gh issue view`, `git diff`, `git status`, `git merge-base`, `git log`.
 
 ## Steps
 
@@ -31,7 +29,7 @@ Read-only: change no file, write nothing to GitHub, commit nothing.
    - Map every hunk to the criterion it serves. A hunk with no criterion is `OUT OF SCOPE`.
    - A hunk that touches an out-of-scope item is a `VIOLATION`.
    - Test files are mapped to the criterion they test.
-5. **Check the cross-cutting rules of `CLAUDE.md`**:
+5. **Check the cross-cutting rules of `AGENTS.md`**:
    - pure Dart in `domain` and `rpp`;
    - adapters wired at the entry point only;
    - RPP targeted patches and atomic writes;

@@ -11,7 +11,7 @@ import 'style_checker.dart';
 // Thin glue to the analysis server: the logic is in [findStyleViolations],
 // tested on its own; the glue is exercised by `flutter analyze`.
 
-/// Reports the hard-coded style values of `apps/desktop/lib/` (CLAUDE.md, UI).
+/// Reports the hard-coded style values of `apps/desktop/lib/` (AGENTS.md, UI).
 class NoHardCodedStyle extends AnalysisRule {
   static const code = LintCode(
     'no_hard_coded_style',

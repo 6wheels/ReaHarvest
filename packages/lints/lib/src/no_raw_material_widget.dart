@@ -14,7 +14,7 @@ import 'material_checker.dart';
 // resolved type is a Material widget. Exercised by `flutter analyze`.
 
 /// Reports the Material widgets outside the kit and the closed list
-/// (CLAUDE.md, UI).
+/// (AGENTS.md, UI).
 class NoRawMaterialWidget extends AnalysisRule {
   static const code = LintCode(
     'no_raw_material_widget',

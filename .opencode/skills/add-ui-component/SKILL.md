@@ -1,10 +1,11 @@
 ---
 name: add-ui-component
 description: Add or rework a ReaHarvest UI component. The component goes into the shared kit and into the showcase first, before any screen uses it. It uses theme tokens only, and gets a golden test in both themes. Use whenever an issue adds or changes a reusable visual component (button, field, panel, row, badge, dialog part…).
-argument-hint: <component name> [issue number]
 ---
 
-# Add a UI component: $ARGUMENTS
+# Add a UI component
+
+Arguments, from the request: the component name, and optionally the issue number.
 
 Order: **kit, then showcase, then golden test, then screens**. A screen never gets a component that the showcase does not show.
 
