@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:material_ui/material_ui.dart' hide Title;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
@@ -13,6 +15,7 @@ import '../../state/tasks.dart';
 import '../../theme/app_theme.dart';
 import '../kit/kit.dart';
 import '../common/labels.dart';
+import '../common/measured_list.dart';
 import '../common/project_actions.dart';
 import '../dialogs/report_dialog.dart';
 import '../versions/version_ui_actions.dart' show confirm;
@@ -157,16 +160,17 @@ class _ToSortListState extends ConsumerState<ToSortList> {
     final me = ref.watch(settingsProvider.select((s) => s.identity.memberId));
     final multiple = libraries.length > 1;
     final statuses = _statuses(l10n);
-    final cards = <Widget>[];
+    final size = _Sizes(context);
+    final cards = <MeasuredItem>[];
     final shown = <ToSortCard, _Choices>{};
     // The cards the member can fix: not those of a repository organized by
     // another member (SPEC §5.8 step 6).
     final fixable = <ToSortCard, _Choices>{};
-    final notices = <Widget>[];
+    final notices = <MeasuredItem>[];
     final finishing = <ToSortLibrary>[];
-    final outside = <Widget>[];
-    final unreadable = <Widget>[];
-    final others = <Widget>[];
+    final outside = <MeasuredItem>[];
+    final unreadable = <MeasuredItem>[];
+    final others = <MeasuredItem>[];
     for (final library in libraries) {
       final id = (library.entry.id, library.source);
       final name = multiple ? _rootName(l10n, library) : null;
@@ -175,7 +179,11 @@ class _ToSortListState extends ConsumerState<ToSortList> {
           library.source == RootKind.repository &&
           !canFixRepository(library.library, me);
       if (locked) {
-        notices.add(_creatorOnly(context, library));
+        notices.add((
+          key: ('creatorOnly', id),
+          estimate: size.caption + Space.m,
+          child: _creatorOnly(context, library),
+        ));
       } else if (library.source == RootKind.repository &&
           library.library.collab?.ready == false) {
         finishing.add(library);
@@ -200,9 +208,11 @@ class _ToSortListState extends ConsumerState<ToSortList> {
           onEdited: () => _edits.value++,
           onMove: (version) => _moveProject(context, choices, version),
         );
-        cards.add(
-          locked ? IgnorePointer(key: ValueKey(key), child: tile) : tile,
-        );
+        cards.add((
+          key: key,
+          estimate: size.card(choices, library: name),
+          child: locked ? IgnorePointer(key: ValueKey(key), child: tile) : tile,
+        ));
       }
       final titles = [for (final t in scan.titles) t.path]..sort();
       for (final path in [
@@ -221,10 +231,18 @@ class _ToSortListState extends ConsumerState<ToSortList> {
             id: [AttachFile(path, title)],
           }),
         );
-        outside.add(locked ? IgnorePointer(child: file) : file);
+        outside.add((
+          key: ('outside', id, path),
+          estimate: size.outside(path, library: name),
+          child: locked ? IgnorePointer(child: file) : file,
+        ));
       }
       for (final path in scan.corrupted) {
-        unreadable.add(_plain(path, name));
+        unreadable.add((
+          key: ('unreadable', id, path),
+          estimate: size.plain(path, library: name),
+          child: _plain(path, name),
+        ));
       }
       // Issues of folders outside any candidate (a node file naming
       // another level).
@@ -233,27 +251,36 @@ class _ToSortListState extends ConsumerState<ToSortList> {
           for (final (kind, items) in c.issues.sections)
             for (final i in items) (kind, i.path),
       };
+      // An item of the same kind and path shows the same: listed once.
+      final listed = <(ReportKind, String)>{};
       for (final (kind, items) in scan.issues.sections) {
         if (kind == ReportKind.fileOutsideTitle) continue;
         for (final item in items) {
-          if (inCards.contains((kind, item.path))) continue;
-          others.add(
-            _plain(item.path, name, detail: reportKindLabel(l10n, kind)),
-          );
+          if (inCards.contains((kind, item.path)) ||
+              !listed.add((kind, item.path))) {
+            continue;
+          }
+          others.add((
+            key: ('other', id, kind, item.path),
+            estimate: size.plain(item.path, library: name, detail: true),
+            child: _plain(item.path, name, detail: reportKindLabel(l10n, kind)),
+          ));
         }
       }
     }
     for (final library in finishing) {
-      notices.add(
-        _finishButton(
+      notices.add((
+        key: ('finish', library.entry.id),
+        estimate: Sizes.field + Space.m,
+        child: _finishButton(
           context,
           library,
           finishing.length > 1 ? library.entry.displayName : null,
         ),
-      );
+      ));
     }
     if (widget.focus case final focus?) {
-      final at = cards.indexWhere((w) => w.key == ValueKey(focus));
+      final at = cards.indexWhere((c) => c.key == focus);
       if (at > 0) cards.insert(0, cards.removeAt(at));
     }
     // A card gone from the scan forgets its choices and its selection.
@@ -264,39 +291,74 @@ class _ToSortListState extends ConsumerState<ToSortList> {
         outside.isEmpty &&
         unreadable.isEmpty &&
         others.isEmpty;
-    return ListView(
+    // The head of a section: its label and its hint.
+    List<MeasuredItem> section(String key, String label, String hint) => [
+      (
+        key: (key, 'gap'),
+        estimate: Space.l,
+        child: const SizedBox(height: Space.l),
+      ),
+      (key: (key, 'label'), estimate: size.legend, child: SectionLabel(label)),
+      (
+        key: (key, 'gapXs'),
+        estimate: Space.xs,
+        child: const SizedBox(height: Space.xs),
+      ),
+      (
+        key: (key, 'hint'),
+        estimate: size.caption,
+        child: Text(hint, style: muted),
+      ),
+    ];
+    return MeasuredList(
       padding: const EdgeInsets.all(Space.l),
-      children: [
+      items: [
         ...notices,
-        if (!empty) Text(l10n.toSortHint, style: muted),
+        if (!empty)
+          (
+            key: 'hint',
+            estimate: size.caption,
+            child: Text(l10n.toSortHint, style: muted),
+          ),
         if (cards.isNotEmpty) ...[
-          const SizedBox(height: Space.m),
+          (
+            key: 'cardsGap',
+            estimate: Space.m,
+            child: const SizedBox(height: Space.m),
+          ),
           if (fixable.isNotEmpty)
-            ValueListenableBuilder(
-              valueListenable: _edits,
-              builder: (context, _, _) => _header(context, fixable),
+            (
+              key: 'header',
+              estimate: Sizes.field,
+              child: ValueListenableBuilder(
+                valueListenable: _edits,
+                builder: (context, _, _) => _header(context, fixable),
+              ),
             ),
           ...cards,
         ],
         if (outside.isNotEmpty) ...[
-          const SizedBox(height: Space.l),
-          SectionLabel('${l10n.outsideFilesTitle} · ${outside.length}'),
-          const SizedBox(height: Space.xs),
-          Text(l10n.outsideFilesHint, style: muted),
+          ...section(
+            'outside',
+            '${l10n.outsideFilesTitle} · ${outside.length}',
+            l10n.outsideFilesHint,
+          ),
           ...outside,
         ],
         if (others.isNotEmpty) ...[
-          const SizedBox(height: Space.l),
-          SectionLabel('${l10n.toSort} · ${others.length}'),
-          const SizedBox(height: Space.xs),
-          Text(l10n.toSortFolderHint, style: muted),
+          ...section(
+            'others',
+            '${l10n.toSort} · ${others.length}',
+            l10n.toSortFolderHint,
+          ),
           ...others,
         ],
         if (unreadable.isNotEmpty) ...[
-          const SizedBox(height: Space.l),
-          SectionLabel('${l10n.corruptedTitle} · ${unreadable.length}'),
-          const SizedBox(height: Space.xs),
-          Text(l10n.corruptedHint, style: muted),
+          ...section(
+            'unreadable',
+            '${l10n.corruptedTitle} · ${unreadable.length}',
+            l10n.corruptedHint,
+          ),
           ...unreadable,
         ],
       ],
@@ -623,6 +685,89 @@ class _CandidateTileState extends State<_CandidateTile> {
             onMove: () => widget.onMove(v),
           ),
       ],
+    );
+  }
+}
+
+/// Heights of the entries of the page from the theme tokens: their extent
+/// until they are laid out ([MeasuredList]).
+final class _Sizes {
+  _Sizes(BuildContext context) {
+    final type = context.type;
+    double line(TextStyle style) => lineHeight(context, style);
+    caption = line(type.caption);
+    legend = line(context.legend);
+    _body = line(type.body);
+    _title = line(type.item);
+    _readout = line(type.readoutSmall);
+    _detail = line(type.caption.copyWith(height: Leading.loose));
+  }
+
+  late final double caption;
+  late final double legend;
+  late final double _body;
+  late final double _title;
+  late final double _readout;
+  late final double _detail;
+
+  /// A [CheckRow]: its light or its label, padded.
+  double get _check => Space.xs * 2 + max(IconSize.ledL, _body);
+
+  /// An [Item] with a subtitle when [subtitle], [details] lines and a
+  /// [body] of that height.
+  double _item({required bool subtitle, int details = 0, double? body}) =>
+      Space.sm +
+      Sizes.hairline * 2 +
+      Space.md * 2 +
+      _title +
+      (subtitle ? Space.xxs + _readout : 0) +
+      (details > 0 ? Space.sm + details * _detail : 0) +
+      (body == null ? 0 : body + Space.md);
+
+  /// An entry with no action ([_ToSortListState._plain]).
+  double plain(String path, {String? library, bool detail = false}) => _item(
+    subtitle: library != null || p.posix.dirname(path) != '.',
+    details: detail ? 1 : 0,
+  );
+
+  /// A file outside any title ([OutsideFile]).
+  double outside(String path, {String? library}) => _item(
+    subtitle: library != null || p.posix.dirname(path) != '.',
+    body: Sizes.field,
+  );
+
+  /// The card of [choices] ([_CandidateTile]): its issues, its fix, its
+  /// moves, its versions and the status row.
+  double card(_Choices choices, {String? library}) {
+    final candidate = choices.candidate;
+    final root = candidate.root;
+    final parent = root.isEmpty ? '' : p.posix.dirname(root);
+    final proposed = choices._proposed();
+    final moves = switch (proposed) {
+      OrganizeTitle(titleFolder: true) => proposedMoves(candidate),
+      _ => const <ReportItem>[],
+    };
+    final composed =
+        moves.any((m) => m.path == root) && moves.any((m) => m.path != root);
+    final moveLines = composed
+        ? moves.where((m) => m.path == root).length
+        : moves.length;
+    final version =
+        Space.s + max(_readout, IconAction.size) + Space.xs + Sizes.field;
+    final status = max(
+      max(_check, choices.sameStatus ? Sizes.field : 0.0),
+      IconSize.ledL + Space.xs * 2,
+    );
+    return _item(
+      subtitle: library != null || (parent != '.' && parent.isNotEmpty),
+      details: candidate.issues.sections.length,
+      body:
+          _body +
+          moveLines * caption +
+          (composed ? _check : 0) +
+          proposed.versions.length * version +
+          Space.s +
+          status,
     );
   }
 }

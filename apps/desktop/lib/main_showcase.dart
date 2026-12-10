@@ -292,8 +292,8 @@ class _UiShowcaseAppState extends State<UiShowcaseApp> {
           ? _alone(context, widget.section!)
           : Scaffold(
               appBar: _windowBar(context),
-              // Lazy: only the sections near the viewport are built and laid
-              // out, so a text scale change costs what is shown.
+              // Every section built at once: the showcase is fixed, so its
+              // scroll extent is exact.
               body: Builder(
                 builder: (context) {
                   final sections = _sections(context);
@@ -304,10 +304,15 @@ class _UiShowcaseAppState extends State<UiShowcaseApp> {
                     (loading) => MediaQuery(
                       data: MediaQuery.of(context)
                           .copyWith(disableAnimations: !loading),
-                      child: ListView.builder(
+                      child: SingleChildScrollView(
                         padding: const EdgeInsets.all(Space.l),
-                        itemCount: sections.length,
-                        itemBuilder: (context, i) => _SectionView(sections[i]),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            for (final section in sections)
+                              _SectionView(section),
+                          ],
+                        ),
                       ),
                     ),
                   );
@@ -1789,26 +1794,14 @@ class _Section {
   final List<Widget> items;
 }
 
-/// A section of the showcase. Kept alive once built, so that scrolling it
-/// out of the viewport does not lose the state of its specimens.
-class _SectionView extends StatefulWidget {
+/// A section of the showcase.
+class _SectionView extends StatelessWidget {
   const _SectionView(this.section);
 
   final _Section section;
 
   @override
-  State<_SectionView> createState() => _SectionViewState();
-}
-
-class _SectionViewState extends State<_SectionView>
-    with AutomaticKeepAliveClientMixin {
-  @override
-  bool get wantKeepAlive => true;
-
-  @override
   Widget build(BuildContext context) {
-    super.build(context);
-    final section = widget.section;
     return Padding(
       padding: const EdgeInsets.only(bottom: Space.xl + Space.m),
       child: Column(
