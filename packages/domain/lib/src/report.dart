@@ -129,4 +129,14 @@ final class Report {
       for (final item in list) '  $item',
     ],
   ].join('\n');
+
+  /// Like [toString], with at most [perKind] items of each kind, then
+  /// `  … N more` when items were left out (for the log of a scan).
+  String summary({int perKind = 10}) => [
+    for (final (kind, list) in sections) ...[
+      '${kind.name} (${list.length})',
+      for (final item in list.take(perKind)) '  $item',
+      if (list.length > perKind) '  … ${list.length - perKind} more',
+    ],
+  ].join('\n');
 }

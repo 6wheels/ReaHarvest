@@ -72,6 +72,7 @@ final class BackgroundTask {
     this.openReport = false,
     this.foreground = false,
     this.quiet = false,
+    this.briefLog = false,
     this.cancellable = true,
     this.step,
     this.subject,
@@ -102,6 +103,9 @@ final class BackgroundTask {
   /// Its caller tells the outcome itself: [TasksNotifier.run] rethrows the
   /// failure and throws [TaskCancelled]. Listed like the others.
   final bool quiet;
+
+  /// Its report is logged as a summary (a scan, SPEC §8), not in full.
+  final bool briefLog;
 
   /// Stops at its steps when asked; otherwise, Cancel only takes it out of
   /// the queue.
@@ -142,6 +146,7 @@ final class BackgroundTask {
     openReport: openReport,
     foreground: foreground,
     quiet: quiet,
+    briefLog: briefLog,
     cancellable: cancellable,
     step: step,
     subject: subject,
@@ -157,6 +162,7 @@ final class BackgroundTask {
         openReport: openReport,
         foreground: foreground,
         quiet: quiet,
+        briefLog: briefLog,
         cancellable: cancellable,
         step: step,
         subject: subject,
@@ -192,13 +198,15 @@ class TasksNotifier extends Notifier<List<BackgroundTask>> {
   /// cancelled while queued, it ends at once and [body] never runs. A
   /// [foreground] task blocks the interface in a popup while it waits and
   /// runs ([ForegroundTaskHost]). A task not [cancellable] can only be
-  /// cancelled while queued. Its report shows [subject] under its title.
+  /// cancelled while queued. Its report shows [subject] under its title. The
+  /// log holds the full report, or with [briefLog] its summary.
   Future<T?> run<T>(
     String Function(AppLocalizations l10n) label,
     Future<T> Function(TaskControl task) body, {
     bool openReport = false,
     bool foreground = false,
     bool quiet = false,
+    bool briefLog = false,
     bool cancellable = true,
     LibraryId? library,
     String? subject,
@@ -214,6 +222,7 @@ class TasksNotifier extends Notifier<List<BackgroundTask>> {
         openReport: openReport,
         foreground: foreground,
         quiet: quiet,
+        briefLog: briefLog,
         cancellable: cancellable,
         subject: subject,
       ),
@@ -277,7 +286,8 @@ class TasksNotifier extends Notifier<List<BackgroundTask>> {
       state == TaskState.done ? Level.INFO : Level.WARNING,
       [
         '${task.label(_english)}: ${state.name}',
-        if (task.report case final report? when !report.isEmpty) '$report',
+        if (task.report case final report? when !report.isEmpty)
+          task.briefLog ? report.summary() : '$report',
       ].join('\n'),
     );
   }
