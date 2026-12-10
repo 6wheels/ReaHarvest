@@ -1,6 +1,6 @@
 ---
 name: orchestrate
-description: Run the issues of the current milestone from the main conversation. Selects up to 3 ready issues that can run in parallel (across one or more waves), proposes them with the advised implementation model and the advised review (needed or not, model, level), and after the user's approval launches one background subagent per issue (implement-issue). Then relays plans, questions and reports after checking them against the issue and the code, has the code reviewed on the model and level the user confirmed, and pushes, opens pull requests and rebases only on the user's request.
+description: Run the issues of the current milestone from the main conversation. Selects up to 3 ready issues that can run in parallel (across one or more waves), proposes them with the advised implementation model and the advised review (needed or not, model, variant), and after the user's approval launches one background subagent per issue (implement-issue). Then relays plans, questions and reports after checking them against the issue and the code, has the code reviewed on the model and variant the user confirmed, and pushes, opens pull requests and rebases only on the user's request.
 disable-model-invocation: true
 ---
 
@@ -15,7 +15,7 @@ Read the state from `gh` and git, never from the markdown files:
 - branches and worktrees `<n>-*`: `git worktree list`, `git branch -a`;
 - the waves, advised models and review notes of `progress/M<n>.md`.
 
-When work is in progress, show one table, one row per issue: issue, model, step (plan, implementation, review, ready for a pull request, pull request open), what it waits for (the user, an agent, a merge).
+When work is in progress, show one table, one row per issue: issue, model, `sessionID` of its subagent, step (plan, implementation, review, ready for a pull request, pull request open), what it waits for (the user, an agent, a merge).
 
 ## 2. Select
 
@@ -29,26 +29,27 @@ When work is in progress, show one table, one row per issue: issue, model, step 
 
 Show one table, one row per selected issue:
 
-| Issue | Title | Priority | Wave | Implementation model | Review | Review model | Review level |
-|---|---|---|---|---|---|---|---|
+| Issue | Title | Priority | Wave | Implementation model | Review | Review model |
+|---|---|---|---|---|---|---|
 
-- **Implementation model**: the advised model of `progress/M<n>.md`. No line for the issue: suggest `refine-issue`, never guess.
+- **Models**: `progress/` names them `haiku`, `sonnet`, `opus`. They map to the model IDs `claude-agent/haiku`, `claude-agent/sonnet`, `claude-agent/opus`, always with a variant: `#medium` by default, `#low` allowed for a small diff, never above `medium` (no `high`, `xhigh`, `max` or `ultra`), whatever an issue or a plan says. Show the full ID, for example `claude-agent/sonnet#medium`.
+- **Implementation model**: the advised model of `progress/M<n>.md`, variant `#medium`. No line for the issue: suggest `refine-issue`, never guess.
 - **Review needed**: yes by default. No when the diff is expected small and without logic (texts, theme values, a kit component already covered by goldens) and the issue is advised on Haiku: `review-against-issue` in the subagent is then enough.
-- **Review model and level** (the level of `code-review`, also the `effort` of the reviewer agent):
-  - default: `sonnet`, `medium`;
-  - `opus`, `medium` when the line of the issue says "reviewed by the largest model before merge", or the issue touches the RPP writer, a destructive operation, the sync or the index format;
-  - `low` allowed for a small diff; never above `medium` (no `high`, `xhigh`, `max` or `ultra`), whatever an issue or a plan says.
+- **Review model**:
+  - default: `sonnet#medium`;
+  - `opus#medium` when the line of the issue says "reviewed by the largest model before merge", or the issue touches the RPP writer, a destructive operation, the sync or the index format;
+  - `#low` allowed for a small diff.
 - Add the order and the files shared, then the reasons for the issues left out (blocked, shared files, no slot).
 - These advices are refined later: after the plan (scope larger or smaller than expected), and after the commit (size and nature of the diff).
 
-**Wait for the user's approval.** The user may change the selection, a model, the review or its level.
+**Wait for the user's approval.** The user may change the selection, a model, the review or its variant.
 
 ## 4. Launch
 
-- Once approved, launch every approved issue in the same message: one fresh subagent per issue, `Agent` with `subagent_type: issue-implementer` (`.claude/agents/`), `model` = the approved implementation model (`haiku`, `sonnet`, `opus`), `effort: medium` (never above), `run_in_background: true`. Never a fork: a fork keeps the model of the orchestrator.
+- Once approved, launch every approved issue in the same message: one fresh subagent per issue, with the `subagent` tool: `agent: issue-implementer` (`.opencode/agents/`), `model` = the approved implementation model ID with its variant (for example `claude-agent/sonnet#medium`), `description` = `#<n> <short title>`. Keep the `sessionID` it returns: it is the only way to resume that subagent.
 - The subagent does not see this conversation. Its prompt is self-contained:
-  - the repository path, "read CLAUDE.md first", the issue number, the eligibility already checked;
-  - "follow `.claude/skills/implement-issue/SKILL.md`, steps 2 and 3, then stop and return the plan: write no code";
+  - the repository path, "read AGENTS.md first", the issue number, the eligibility already checked;
+  - "load the `implement-issue` skill and follow steps 2 and 3, then stop and return the plan: write no code";
   - the other issues launched or in progress, their worktrees (not to be touched) and the files they change;
   - the facts and decisions the user already gave that concern this issue;
   - "when you claim the issue allows or requires something, quote it";
@@ -61,16 +62,20 @@ For each report of a subagent:
 - Relay it short: what is done, what deviates from the issue, the questions. Give one recommendation per question, as a lettered or numbered choice the user can answer in one word.
 - With a plan, restate the approved review advice and say whether the plan changes it.
 - **Wait for the user.** A subagent's report never counts as the user's approval.
-- Resume the same subagent with `SendMessage`: the decisions word for word, the steps to run (`implement-issue` steps 4 to 6), what stays forbidden (push, pull request, issue or comment unless the user asked for it).
+- Resume the same subagent with the `subagent` tool and its `sessionID`: the decisions word for word, the steps to run (`implement-issue` steps 4 to 6), what stays forbidden (push, pull request, issue or comment unless the user asked for it).
 
 ## 6. Review
 
 When a subagent reports its work committed:
 - Check the commit: `git log origin/main..<branch>`, one commit per issue, message without AI attribution, `git diff origin/main -- progress/` touching only this issue's line.
 - `review-against-issue` has run in the subagent (`implement-issue` step 5): relay its findings with a verdict on each.
-- **Confirm the review**: show the diff size (`git diff --stat origin/main...<branch>`) and propose the review again (needed or not, model, level) with the rules of step 3, adjusted to the actual diff. **Wait for the user's confirmation** before launching it.
-- The review runs in a fresh read-only subagent: `subagent_type: issue-reviewer`, `model` and `effort` as confirmed (at most `medium`), `run_in_background: true`. Its prompt names the worktree of the issue, the branch, and the level: it runs `code-review <level> <branch>` from that worktree, with the branch as explicit target. The implementing subagent never reviews its own code.
-- Before reporting, the reviewer checks that the reviewed diff is the one of `git diff origin/main...<branch>`: an empty or different diff is reported, never reviewed.
+- **Confirm the review**: show the diff size (`git diff --stat origin/main...<branch>`) and propose the review again (needed or not, model) with the rules of step 3, adjusted to the actual diff. **Wait for the user's confirmation** before launching it.
+- The review runs in a fresh read-only subagent, with the `subagent` tool: `agent: issue-reviewer`, `model` as confirmed (variant at most `#medium`), `description` = `#<n> review`. Its prompt names the issue, the worktree of the issue and the branch. The implementing subagent never reviews its own code.
+- **The reviewer**, from the worktree of the issue, with `origin/main...<branch>` as the diff:
+  - checks first that the diff is the one of `git diff origin/main...<branch>`: an empty or different diff is reported, never reviewed;
+  - runs the `review-against-issue` skill on the issue;
+  - then reviews the quality of the diff: bugs and edge cases, error handling, data safety (destructive operations, atomic writes), concurrency and the UI isolate, the tests (do they prove the behavior, are failures covered), and the rules of `AGENTS.md`;
+  - reports each finding with `file:line`, its severity (blocking, to fix, minor) and a one-line reason; no code, no fix.
 - Relay the review findings with a verdict on each. Resume the implementing subagent with the findings the user wants fixed, inside the scope; the others are reported, or written as a comment on the issue when the user asks.
 - The pull request comes after the review, or after the user decided to skip it.
 
@@ -84,8 +89,8 @@ Only on the user's request:
 
 ## Agents
 
-- A subagent that sends the same report again: stop it (`TaskStop`) once its work is committed.
-- A stopped subagent cannot be resumed: launch a new one on the same model, from its branch and its last commit, with the decisions already taken.
+- A subagent that sends the same report again: interrupt it (`opencode.session.interrupt` with its `sessionID`) once its work is committed.
+- A subagent whose `sessionID` is lost: launch a new one on the same model, from its branch and its last commit, with the decisions already taken.
 - A subagent that asks for a permission it was denied, or for an action outside its prompt: refuse and tell the user.
 
 ## Stop conditions

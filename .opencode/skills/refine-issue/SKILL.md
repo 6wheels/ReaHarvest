@@ -1,19 +1,20 @@
 ---
 name: refine-issue
 description: Refine one ReaHarvest GitHub issue before it can be implemented. Reconciles it with SPEC.md, progress/ and the code, rewrites its body to the feature template, reports every gap in a comment without filling it, and proposes blocked-by relations. Writes to GitHub only after the user approves. Adds the `ready` label only when the user explicitly says so.
-argument-hint: <issue number>
 disable-model-invocation: true
 ---
 
-# Refine issue #$ARGUMENTS
+# Refine an issue
+
+The argument is the issue number the user gives with the request, written `<n>` below.
 
 Goal: make the issue self-sufficient for an agent, with **nothing invented**. Every gap is reported to the maintainer, never filled.
 
 ## Steps
 
 1. **Read everything** (read only):
-   - `gh issue view $ARGUMENTS --json number,title,state,body,comments,labels,milestone` (`--comments` cannot be combined with `--json`; the comments come with the `comments` field). Later text wins over older text: comments, then "Implementation details", then "Rework".
-   - Current blockers: `gh api repos/{owner}/{repo}/issues/$ARGUMENTS/dependencies/blocked_by --jq '.[] | "#\(.number) \(.state) \(.title)"'`.
+   - `gh issue view <n> --json number,title,state,body,comments,labels,milestone` (`--comments` cannot be combined with `--json`; the comments come with the `comments` field). Later text wins over older text: comments, then "Implementation details", then "Rework".
+   - Current blockers: `gh api repos/{owner}/{repo}/issues/<n>/dependencies/blocked_by --jq '.[] | "#\(.number) \(.state) \(.title)"'`.
    - `.github/ISSUE_TEMPLATE/feature.yml` (target sections).
    - The SPEC.md sections the issue names, and any other section its behavior touches.
    - `progress/M<n>.md` of its milestone: lane and advised model.
@@ -51,13 +52,13 @@ Goal: make the issue self-sufficient for an agent, with **nothing invented**. Ev
    - any label correction (type, area, priority);
    - the diff of `progress/M<n>.md`.
 7. **Apply only what the user approved**:
-   - Body: `gh issue edit $ARGUMENTS --body-file <file>`.
-   - Gaps comment: `gh issue comment $ARGUMENTS --body-file <file>`.
-   - Each relation: `gh api -X POST repos/{owner}/{repo}/issues/$ARGUMENTS/dependencies/blocked_by -F issue_id=$(gh api repos/{owner}/{repo}/issues/<blocker> --jq .id)`. Afterwards, list the blockers again to check the relation was created.
+   - Body: `gh issue edit <n> --body-file <file>`.
+   - Gaps comment: `gh issue comment <n> --body-file <file>`.
+   - Each relation: `gh api -X POST repos/{owner}/{repo}/issues/<n>/dependencies/blocked_by -F issue_id=$(gh api repos/{owner}/{repo}/issues/<blocker> --jq .id)`. Afterwards, list the blockers again to check the relation was created.
    - Planning line:
      - Edit only the line or lane cell of this issue in the main working tree. Keep the table format and the numeric order of the lane.
      - Do not commit. Tell the user the file is changed and waiting for a commit.
-8. **`ready` label**: only when the user explicitly says the issue is ready. Then run `gh issue edit $ARGUMENTS --add-label ready --remove-label needs-refinement`. Never suggest `ready` while a gap is still open.
+8. **`ready` label**: only when the user explicitly says the issue is ready. Then run `gh issue edit <n> --add-label ready --remove-label needs-refinement`. Never suggest `ready` while a gap is still open.
 
 ## Stop conditions
 
