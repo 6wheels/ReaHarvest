@@ -187,15 +187,17 @@ Future<void> _startAndQuit(int runs, Results results) async {
         );
         final exited = DateTime.now();
         final read = parseMarks(marks.readAsStringSync());
-        final first = read['first-frame'];
         final quit = read['quit'];
-        if (hung || first == null || quit == null) {
+        if (hung || quit == null || _startMarks.any((m) => read[m] == null)) {
           throw StateError('The application did not run to its end.');
         }
         // The time counts to the end of the process, whatever its exit code.
         if (code != 0) stdout.writeln('  (exit code $code)');
+        double since(String mark) =>
+            read[mark]!.difference(started).inMicroseconds / 1000;
         return {
-          'B1': first.difference(started).inMicroseconds / 1000,
+          'B1': since('window-visible'),
+          for (final m in _startMarks) 'B1 $m': since(m),
           'B7': exited.difference(quit).inMicroseconds / 1000,
         };
       },
@@ -204,10 +206,21 @@ Future<void> _startAndQuit(int runs, Results results) async {
     _medians(all, medians);
     starts.add(medians['B1']!);
     results[tray ? 'B7 tray' : 'B7 no tray'] = medians['B7'];
+    final steps = [
+      for (final m in _startMarks) '$m ${medians['B1 $m']!.toStringAsFixed(1)}',
+    ];
+    stdout.writeln(
+      'B1 steps, tray ${tray ? 'shown' : 'hidden'} (median, ms since the '
+      'process start): ${steps.join(', ')}',
+    );
   }
   // B1 is the same measure with the icon shown or hidden: the worst counts.
   results['B1'] = starts.reduce((a, b) => a > b ? a : b);
 }
+
+/// Marks of startup written by the application (perf_marks.dart), in order:
+/// B1 ends at `window-visible`.
+const _startMarks = ['main', 'first-frame', 'window-event', 'window-visible'];
 
 /// Runs [executable], returns its output; throws with it on failure.
 Future<String> _run(
