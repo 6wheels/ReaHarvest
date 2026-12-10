@@ -25,6 +25,7 @@ import 'state/window_behavior.dart';
 import 'ui/dialogs/error_dialog.dart';
 import 'ui/shell/quit_dialog.dart';
 import 'ui/settings/settings_recovery.dart';
+import 'window_shown.dart';
 
 const _demo = bool.fromEnvironment('REAHARVEST_DEMO');
 
@@ -34,6 +35,7 @@ const _dataDir = String.fromEnvironment('REAHARVEST_DATA_DIR');
 /// Entry point: the only place where concrete adapters are created and
 /// injected (SPEC §7.2).
 Future<void> main() async {
+  final mainTime = DateTime.now();
   // Each step of startup, timed from here, logged once the window is shown.
   final startup = StepTimes('Startup');
   WidgetsFlutterBinding.ensureInitialized();
@@ -137,12 +139,27 @@ Future<void> main() async {
     startup.mark('first frame');
     firstFrame.complete();
   });
-  unawaited(
-    Future.wait([firstFrame.future, shell.shown])
-        .then((_) => Logger('app').info(startup.line)),
-  );
-  if (perfMode) startPerfMarks(container, appData); // coverage:ignore-line
-  // Indexed titles are shown at once; the scan then refreshes them, then
-  // the fixes left to undo are offered.
-  if (!_demo) unawaited(container.read(migrationActionsProvider).startup());
+  final shown = Future.wait([firstFrame.future, shell.shown]);
+  unawaited(shown.then((_) => Logger('app').info(startup.line)));
+  // Benchmark build only (`REAHARVEST_PERF`), run by tool/perf/bench.dart.
+  // coverage:ignore-start
+  if (perfMode) {
+    startPerfMarks(
+      container,
+      appData,
+      main: mainTime,
+      window: window,
+      shown: shell.shown,
+    );
+  }
+  // coverage:ignore-end
+  // Indexed titles are shown at once; once the window is shown, the scan
+  // refreshes them, then the fixes left to undo are offered. The event of
+  // the window shown may never come: the scan then starts a bit later.
+  if (!_demo) {
+    unawaited(
+      shownOrLate(shown)
+          .then((_) => container.read(migrationActionsProvider).startup()),
+    );
+  }
 }

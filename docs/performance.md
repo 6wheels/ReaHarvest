@@ -32,7 +32,7 @@ targets of SPEC §8 concrete, and the benchmarks below check them.
 
 | # | Measure | From → to | Budget (reference) | Budget (CI) |
 |---|---|---|---|---|
-| B1 | Cold start | process start → first frame with the title list served from the index | < 1 s | < 2 s |
+| B1 | Cold start | process start → window shown with the title list served from the index | < 1 s | < 2 s |
 | B2 | First full scan | scan started → scan done, nothing indexed yet | < 30 s | < 60 s |
 | B3 | Rescan with no change | scan started → scan done, library unchanged since the index | < 2 s | < 4 s |
 | B4 | Scrolling the title list | each frame while scrolling the 1,000 titles from top to bottom | 90 % of frames < 16 ms, none > 50 ms | 90 % < 32 ms, none > 100 ms |
@@ -46,6 +46,8 @@ Rules attached to the budgets:
   files the scan opens (SPEC §8, cloud folders with on-demand files).
 - B4 to B6 are measured on the frame build and raster times reported by the
   engine (`FrameTiming`).
+- B1 measures what the user sees: it stops at the window shown, not at the
+  first frame built by Dart.
 - B7 is measured with the tray icon shown and with it hidden.
 
 ## Benchmarks
@@ -68,7 +70,12 @@ Rules attached to the budgets:
   `--ci` compares with the CI column.
 - B1 and B7 run the release build with `--dart-define=REAHARVEST_PERF=true`:
   the application then writes timestamped marks to `perf-marks.txt` in its
-  data folder and quits itself one second after its first frame.
+  data folder and quits itself one second after its first frame. B1 ends at
+  the mark `window-visible`: the window first seen visible, polled from the
+  first frame on, within 2 ms of the window seen from outside the process
+  (#214). The command also prints the median of each startup mark
+  (`main`, `first-frame`, `window-event`, `window-visible`) since the process
+  start.
 - B2 and B3 run `packages/index/bin/bench_scan.dart`, built ahead of time with
   `dart build cli` (the SQLite library is a build hook, which
   `dart compile exe` does not run), and check that the rescan reads no file
