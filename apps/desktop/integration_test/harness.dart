@@ -196,19 +196,21 @@ class Harness {
   /// Quits the application, then starts it again on the same files.
   Future<void> restart(WidgetTester tester) async {
     await tester.pumpWidget(const SizedBox());
-    _close();
+    await tester.runAsync(_close);
     await start(tester);
   }
 
-  void _close() {
+  /// Waits for the queued settings saves, then disposes the container.
+  Future<void> _close() async {
+    await container.read(settingsProvider.notifier).savesEnded;
     container.dispose();
     _index?.close();
     _index = null;
   }
 
   /// Quits the application and deletes the throwaway folder.
-  void dispose() {
-    _close();
+  Future<void> dispose() async {
+    await _close();
     root.deleteSync(recursive: true);
   }
 
