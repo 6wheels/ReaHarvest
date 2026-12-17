@@ -34,7 +34,11 @@ void main() {
 
   setUp(() {
     storage = MemoryStorage()
-      ..put('$song/v1/v1.RPP', _project(id), modified: DateTime(2026, 1, 2));
+      ..put(
+        '$song/Versions/v1/v1.RPP',
+        _project(id),
+        modified: DateTime(2026, 1, 2),
+      );
   });
 
   group('copyOriginalName', () {
@@ -63,17 +67,18 @@ void main() {
       'v1.sync-conflict-20260101-1200-ABC.RPP',
     ]) {
       test('$name holding the same id is a copy, not a version', () async {
-        storage.put('$song/v1/$name', _project(id));
+        storage.put('$song/Versions/v1/$name', _project(id));
         final result = await scanSong();
 
-        expect(copies(result).map((i) => i.path), ['$song/v1/$name']);
+        expect(copies(result).map((i) => i.path), ['$song/Versions/v1/$name']);
+        final copy = storage.files['$song/Versions/v1/$name']!;
         expect(
           copies(result).single.detail,
           '${'v1.RPP'}\n'
           '${DateTime(2026, 1, 2).toIso8601String()} '
-          '${storage.files['$song/v1/v1.RPP']!.bytes.length} B\n'
-          '${storage.files['$song/v1/$name']!.modified.toIso8601String()} '
-          '${storage.files['$song/v1/$name']!.bytes.length} B',
+          '${storage.files['$song/Versions/v1/v1.RPP']!.bytes.length} B\n'
+          '${copy.modified.toIso8601String()} '
+          '${copy.bytes.length} B',
         );
         expect(
           result.issues.items,
@@ -84,17 +89,17 @@ void main() {
           isNot(contains(ReportKind.severalProjectsInVersion)),
         );
         expect(result.titles.single.versions.map((v) => v.fileName), [
-          'v1/v1.RPP',
+          'Versions/v1/v1.RPP',
         ]);
         expect(result.candidates.single.versions.map((v) => v.fileName), [
-          'v1/v1.RPP',
+          'Versions/v1/v1.RPP',
         ]);
         expect(result.toAdopt, isEmpty);
       });
     }
 
     test('without id is a copy and is not adopted', () async {
-      storage.put('$song/v1/v1 (1).RPP', _project());
+      storage.put('$song/Versions/v1/v1 (1).RPP', _project());
       final result = await scanSong();
 
       expect(copies(result), hasLength(1));
@@ -102,7 +107,10 @@ void main() {
     });
 
     test('with another id is not a copy', () async {
-      storage.put('$song/v1/v1 (1).RPP', _project(VersionId.generate()));
+      storage.put(
+        '$song/Versions/v1/v1 (1).RPP',
+        _project(VersionId.generate()),
+      );
       final result = await scanSong();
 
       expect(copies(result), isEmpty);
@@ -114,7 +122,7 @@ void main() {
     });
 
     test('without its original is not a copy', () async {
-      storage.put('$song/v2/v2 (1).RPP', _project(id));
+      storage.put('$song/Versions/v2/v2 (1).RPP', _project(id));
       final result = await scanSong();
 
       expect(copies(result), isEmpty);
@@ -122,7 +130,7 @@ void main() {
     });
 
     test('is reported on the candidate of its title', () async {
-      storage.put('$song/v1/v1 (1).RPP', _project(id));
+      storage.put('$song/Versions/v1/v1 (1).RPP', _project(id));
       final result = await scanSong();
 
       expect(result.candidates.single.issues.items[ReportKind.projectCopy], [
@@ -139,10 +147,10 @@ void main() {
       'v1.sync-conflict-20260101-1200-ABC',
     ]) {
       test('$name holding the same id stays a version, reported', () async {
-        storage.put('$song/$name/v1.RPP', _project(id));
+        storage.put('$song/Versions/$name/v1.RPP', _project(id));
         final result = await scanSong();
 
-        expect(copies(result).map((i) => i.path), ['$song/$name']);
+        expect(copies(result).map((i) => i.path), ['$song/Versions/$name']);
         expect(copies(result).single.detail, startsWith('v1\n'));
         expect(
           result.issues.items,
@@ -157,15 +165,18 @@ void main() {
     }
 
     test('without id is a copy, never in the candidate versions', () async {
-      storage.put('$song/v1 (1)/v1.RPP', _project());
+      storage.put('$song/Versions/v1 (1)/v1.RPP', _project());
       final result = await scanSong();
 
-      expect(copies(result).map((i) => i.path), ['$song/v1 (1)']);
+      expect(copies(result).map((i) => i.path), ['$song/Versions/v1 (1)']);
       expect(result.candidates.single.versions.map((v) => v.folder), ['v1']);
     });
 
     test('with another id is not a copy (folder named by an attach)', () async {
-      storage.put('$song/v1 (2)/v1.RPP', _project(VersionId.generate()));
+      storage.put(
+        '$song/Versions/v1 (2)/v1.RPP',
+        _project(VersionId.generate()),
+      );
       final result = await scanSong();
 
       expect(copies(result), isEmpty);
@@ -173,7 +184,7 @@ void main() {
     });
 
     test('without its original folder is not a copy', () async {
-      storage.put('$song/v3 (1)/v3.RPP', _project(id));
+      storage.put('$song/Versions/v3 (1)/v3.RPP', _project(id));
       final result = await scanSong();
 
       expect(copies(result), isEmpty);
@@ -186,8 +197,8 @@ void main() {
 
     test('project copy is reported and left out of the versions', () async {
       storage
-        ..put('$stray/v1/v1.RPP', _project(id))
-        ..put('$stray/v1/v1 (1).RPP', _project(id));
+        ..put('$stray/Versions/v1/v1.RPP', _project(id))
+        ..put('$stray/Versions/v1/v1 (1).RPP', _project(id));
       // No node file: a folder that is no title yet.
       final result = await scan(
         storage,
@@ -203,9 +214,9 @@ void main() {
       expect(candidate.title, isNull);
       expect(
         candidate.issues.items[ReportKind.projectCopy]?.map((i) => i.path),
-        ['$stray/v1/v1 (1).RPP'],
+        ['$stray/Versions/v1/v1 (1).RPP'],
       );
-      expect(candidate.versions.map((v) => v.fileName), ['v1/v1.RPP']);
+      expect(candidate.versions.map((v) => v.fileName), ['Versions/v1/v1.RPP']);
       expect(
         result.issues.items,
         isNot(contains(ReportKind.severalProjectsInVersion)),
@@ -214,8 +225,8 @@ void main() {
 
     test('version folder copy is reported and left out', () async {
       storage
-        ..put('$stray/v1/v1.RPP', _project(id))
-        ..put('$stray/v1 (1)/v1.RPP', _project());
+        ..put('$stray/Versions/v1/v1.RPP', _project(id))
+        ..put('$stray/Versions/v1 (1)/v1.RPP', _project());
       // No node file: a folder that is no title yet.
       final result = await scan(
         storage,
@@ -230,20 +241,20 @@ void main() {
       final candidate = result.candidates.singleWhere((c) => c.root == stray);
       expect(
         candidate.issues.items[ReportKind.projectCopy]?.map((i) => i.path),
-        ['$stray/v1 (1)'],
+        ['$stray/Versions/v1 (1)'],
       );
-      expect(candidate.versions.map((v) => v.fileName), ['v1/v1.RPP']);
+      expect(candidate.versions.map((v) => v.fileName), ['Versions/v1/v1.RPP']);
     });
   });
 
   test('the main project of a copied folder is the first by name', () async {
     storage
-      ..put('$song/v1 (1)/b.RPP', _project(VersionId.generate()))
-      ..put('$song/v1 (1)/a.RPP', _project(id));
+      ..put('$song/Versions/v1 (1)/b.RPP', _project(VersionId.generate()))
+      ..put('$song/Versions/v1 (1)/a.RPP', _project(id));
     final result = await scanSong();
 
     // a.RPP (same id as v1) decides, whatever the listing order.
-    expect(copies(result).map((i) => i.path), ['$song/v1 (1)']);
+    expect(copies(result).map((i) => i.path), ['$song/Versions/v1 (1)']);
     expect(copies(result).single.detail, startsWith('v1'));
   });
 }

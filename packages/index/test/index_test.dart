@@ -433,11 +433,11 @@ void main() {
       ]);
       final project = File('$fixtures/tracks.rpp').readAsStringSync();
       for (final path in [
-        'Band/Album/Song/v1/v1.rpp',
+        'Band/Album/Song/Versions/v1/v1.rpp',
         'Band/Album/Song/loose.rpp',
         'Band/Album/x.rpp',
-        'Stranger/Album/One/v/v.rpp',
-        'Stranger/Album/Two/v/v.rpp',
+        'Stranger/Album/One/Versions/v/v.rpp',
+        'Stranger/Album/Two/Versions/v/v.rpp',
       ]) {
         File(p.joinAll([root.path, ...path.split('/')]))
           ..parent.createSync(recursive: true)
@@ -466,7 +466,7 @@ void main() {
       ]);
       // A project of a candidate is not a version of its title.
       expect(index.titles().single.versions.map((v) => v.fileName), [
-        'v1/v1.rpp',
+        'Versions/v1/v1.rpp',
       ]);
       // An unknown folder above two candidates: one row each, shown once.
       expect(
@@ -497,8 +497,9 @@ void main() {
     test('restored scan makes a rescan incremental', () async {
       final root = Directory.systemTemp.createTempSync('reaharvest_scan_');
       addTearDown(() => root.deleteSync(recursive: true));
-      final song = Directory(p.join(root.path, 'Band', 'Album', 'Song', 'v1'))
-        ..createSync(recursive: true);
+      final song = Directory(
+        p.join(root.path, 'Band', 'Album', 'Song', 'Versions', 'v1'),
+      )..createSync(recursive: true);
       File('$fixtures/tracks.rpp').copySync(p.join(song.path, 'v1.rpp'));
       File(p.join(song.path, 'Media', 'kick.wav'))
         ..createSync(recursive: true)
@@ -510,8 +511,8 @@ void main() {
       expect(
         index.files(lib.id).map((f) => f.path),
         containsAll([
-          'Band/Album/Song/v1/v1.rpp',
-          'Band/Album/Song/v1/Media/kick.wav',
+          'Band/Album/Song/Versions/v1/v1.rpp',
+          'Band/Album/Song/Versions/v1/Media/kick.wav',
           'Band/Album/Song/.node.json',
         ]),
       );
@@ -524,7 +525,10 @@ void main() {
         previous: index.scanResult(lib.id),
       );
       expect(storage.reads, isEmpty);
-      expect(again.titles.single.versions.single.fileName, 'v1/v1.rpp');
+      expect(
+        again.titles.single.versions.single.fileName,
+        'Versions/v1/v1.rpp',
+      );
       expect(
         again.titles.single.versions.single.size,
         File('$fixtures/tracks.rpp').lengthSync() + 'audio'.length,
@@ -534,10 +538,11 @@ void main() {
     test('stores statuses and keeps them across a restart', () async {
       final root = Directory.systemTemp.createTempSync('reaharvest_scan_');
       addTearDown(() => root.deleteSync(recursive: true));
-      Directory(p.join(root.path, 'Band', 'Album', 'Song', 'v1'))
+      Directory(p.join(root.path, 'Band', 'Album', 'Song', 'Versions', 'v1'))
           .createSync(recursive: true);
-      File('$fixtures/tracks.rpp')
-          .copySync(p.join(root.path, 'Band', 'Album', 'Song', 'v1', 'v1.rpp'));
+      File('$fixtures/tracks.rpp').copySync(
+        p.join(root.path, 'Band', 'Album', 'Song', 'Versions', 'v1', 'v1.rpp'),
+      );
       final lib = library();
       final storage = MountedFolderStorage(root.path);
       final versionId = (await scan(
@@ -726,7 +731,7 @@ void main() {
       final shared = VersionId.generate();
       for (var i = 0; i < 1000; i++) {
         put(
-          'Artist ${i % 10}/Album ${i % 50}/Title $i/v/v.rpp',
+          'Artist ${i % 10}/Album ${i % 50}/Title $i/Versions/v/v.rpp',
           project(id: i < 2 ? shared : VersionId.generate()),
         );
       }
@@ -736,22 +741,22 @@ void main() {
             .issues(kind: ReportKind.duplicateVersionId)
             .map((i) => i.item.path),
         [
-          'Artist 0/Album 0/Title 0/v/v.rpp',
-          'Artist 1/Album 1/Title 1/v/v.rpp',
+          'Artist 0/Album 0/Title 0/Versions/v/v.rpp',
+          'Artist 1/Album 1/Title 1/Versions/v/v.rpp',
         ],
       );
       const one = 'Artist 1/Album 1/Title 1';
 
       // Separated: the duplicate across titles is gone.
-      put('$one/v/v.rpp', project(id: VersionId.generate()));
-      put('$one/v/Media/a.wav', 'a');
-      put('$one/v/mix/deep.rpp', project());
+      put('$one/Versions/v/v.rpp', project(id: VersionId.generate()));
+      put('$one/Versions/v/Media/a.wav', 'a');
+      put('$one/Versions/v/mix/deep.rpp', project());
       put('$one/loose.rpp', project());
       await rescanAndCompare(lib, one);
       expect(index.issues(kind: ReportKind.duplicateVersionId), isEmpty);
       expect(
         index.issues(kind: ReportKind.projectTooDeep).single.item.path,
-        '$one/v/mix/deep.rpp',
+        '$one/Versions/v/mix/deep.rpp',
       );
 
       // A copy keeping the id of another title: found again.
@@ -762,17 +767,17 @@ void main() {
           .single
           .metadata!
           .id;
-      put('$one/copy/copy.rpp', project(id: copyId));
+      put('$one/Versions/copy/copy.rpp', project(id: copyId));
       await rescanAndCompare(lib, one);
       expect(index.issues(kind: ReportKind.duplicateVersionId), hasLength(2));
 
       // A copy of that version folder is a copy, not a duplicate.
-      put('$one/copy (1)/copy.rpp', project(id: copyId));
+      put('$one/Versions/copy (1)/copy.rpp', project(id: copyId));
       await rescanAndCompare(lib, one);
       expect(index.issues(kind: ReportKind.duplicateVersionId), hasLength(2));
       expect(
         index.issues(kind: ReportKind.projectCopy).single.item.path,
-        '$one/copy (1)',
+        '$one/Versions/copy (1)',
       );
     });
 
@@ -781,11 +786,11 @@ void main() {
         KnownValue('Band', [KnownValue('Album'), KnownValue('Album 2')]),
       ]);
       const song = 'Band/Album/Song';
-      put('$song/v/v.rpp', project(media: [r'Media\a.wav']));
-      put('$song/v/Media/a.wav', 'a');
-      put('$song/v/Media/b.wav', 'b');
-      put('Band/Loose/v/v.rpp', project());
-      put('Band/Album 2/Song/v/v.rpp', project());
+      put('$song/Versions/v/v.rpp', project(media: [r'Media\a.wav']));
+      put('$song/Versions/v/Media/a.wav', 'a');
+      put('$song/Versions/v/Media/b.wav', 'b');
+      put('Band/Loose/Versions/v/v.rpp', project());
+      put('Band/Album 2/Song/Versions/v/v.rpp', project());
       index.update(lib, await scan(storage, lib));
       await index.hashPending(lib.id, (path) async => 'h');
       expect(
@@ -793,15 +798,25 @@ void main() {
         'Band/Loose',
       );
 
-      File(p.join(root.path, 'Band', 'Album', 'Song', 'v', 'Media', 'b.wav'))
-          .deleteSync();
-      put('$song/v/Media/c.wav', 'c');
+      File(
+        p.join(
+          root.path,
+          'Band',
+          'Album',
+          'Song',
+          'Versions',
+          'v',
+          'Media',
+          'b.wav',
+        ),
+      ).deleteSync();
+      put('$song/Versions/v/Media/c.wav', 'c');
       await rescanAndCompare(lib, song);
-      expect(index.hashOf(lib.id, '$song/v/Media/a.wav'), 'h');
-      expect(index.hashOf(lib.id, '$song/v/Media/c.wav'), isNull);
-      expect(index.hashOf(lib.id, 'Band/Album 2/Song/v/v.rpp'), 'h');
+      expect(index.hashOf(lib.id, '$song/Versions/v/Media/a.wav'), 'h');
+      expect(index.hashOf(lib.id, '$song/Versions/v/Media/c.wav'), isNull);
+      expect(index.hashOf(lib.id, 'Band/Album 2/Song/Versions/v/v.rpp'), 'h');
 
-      put('Band/Loose/w/w.rpp', project());
+      put('Band/Loose/Versions/w/w.rpp', project());
       await rescanAndCompare(lib, 'Band/Loose');
       expect(
         index.issues(kind: ReportKind.titleTooHigh).single.item.path,
@@ -812,16 +827,26 @@ void main() {
     test('drops a folder that is no longer a title', () async {
       final lib = library();
       const song = 'Band/Album/Song';
-      put('$song/v/v.rpp', project());
-      put('$song/v/mix/deep.rpp', project());
-      put('Band/Album/Other/v/v.rpp', project());
+      put('$song/Versions/v/v.rpp', project());
+      put('$song/Versions/v/mix/deep.rpp', project());
+      put('Band/Album/Other/Versions/v/v.rpp', project());
       index.update(lib, await scan(storage, lib));
       final previous = index.titles().firstWhere((t) => t.path == song);
 
-      File(p.join(root.path, 'Band', 'Album', 'Song', 'v', 'v.rpp'))
+      File(p.join(root.path, 'Band', 'Album', 'Song', 'Versions', 'v', 'v.rpp'))
           .deleteSync();
-      File(p.join(root.path, 'Band', 'Album', 'Song', 'v', 'mix', 'deep.rpp'))
-          .deleteSync();
+      File(
+        p.join(
+          root.path,
+          'Band',
+          'Album',
+          'Song',
+          'Versions',
+          'v',
+          'mix',
+          'deep.rpp',
+        ),
+      ).deleteSync();
       index.updateTitle(
         lib,
         song,
@@ -840,7 +865,7 @@ void main() {
       ]);
       expect(
         index.files(lib.id).map((f) => f.path),
-        isNot(contains('$song/v/v.rpp')),
+        isNot(contains('$song/Versions/v/v.rpp')),
       );
     });
 
@@ -927,13 +952,20 @@ void main() {
         'Dancing on a line',
         versions: [version('Drums take.rpp', label: 'chorus B', by: alice)],
       ),
-      title(lib, 'Southern Band', 'Second', 'Morning coffee'),
+      title(
+        lib,
+        'Southern Band',
+        'Second',
+        'Morning coffee',
+        versions: [version('beans/roast.rpp')],
+      ),
       title(
         lib,
         'Northern Lights',
         'Second',
         'Late night',
         tags: ['standard C', 'live session'],
+        versions: [version('Versions/Zephyr/Zephyr.rpp', label: 'Zephyr')],
       ),
     ];
     final search = TitleSearch(titles, memberNames: {alice: 'Alice'});
@@ -951,6 +983,10 @@ void main() {
       expect(find('chorus'), ['Dancing on a line']);
       expect(find('alice'), ['Dancing on a line']);
       expect(find('northern'), ['Dancing on a line', 'Late night']);
+      // The whole path of a free tree project, the Versions folder aside.
+      expect(find('beans roast'), ['Morning coffee']);
+      expect(find('zephyr'), ['Late night']);
+      expect(find('versions'), isEmpty);
     });
 
     test('matches the free tags of a title', () {

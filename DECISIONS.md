@@ -116,3 +116,8 @@ SPEC.md and the tickets are updated with every point; each changed ticket has a 
 - B1 (cold start) stops at the window shown, not at the first frame built by Dart: it measures what the user sees (#214).
 - B1 target unchanged: < 1 s on the reference PC, < 2 s on the CI (SPEC §8, `docs/performance.md`). Measured on the reference PC under B1 conditions (release, warm-up run excluded, median of 5): an empty Flutter application (`flutter create`) reaches `main()` in 237 ms and shows its window in 648 ms; ReaHarvest B1 is 825 ms. The ~1.25 s before `main()` reported in #214 was not observed under these conditions, only on a first launch with files not cached (one run, 1,133 ms), which B1 does not measure.
 - The title bar style stays set from Dart: no runner code for each operating system. No splash nor native placeholder (2026-12-04).
+
+## Decisions (2026-12-17, hand validation of M1)
+- The version folders of a title lie in a reserved `Versions/` folder of the title (`<title>/Versions/<version>/`), beside `Assets/`, `Unsorted/` and `.trash/`: a title with many versions stays readable, by hand and in the cloud client (#293, SPEC §3.2).
+- `Versions` is a fixed name, not translated, reserved in any case like `Assets`. The trash stays at the title level (`<title>/.trash/`).
+- No recovery of the former structure: no library in use holds versions at the title level. A version folder left directly in a title is listed in "To sort" like any project outside a version folder; no dedicated fix, no migration of existing libraries. The hand validation of M1 starts again from a fresh copy of the sample.

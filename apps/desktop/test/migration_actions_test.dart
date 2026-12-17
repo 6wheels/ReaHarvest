@@ -34,7 +34,7 @@ void main() {
   test('organizes the media of one version only (#84)', () async {
     final band = folder('Band');
     final song = p.join(band, 'Artist', 'Album', 'Song');
-    final project = File(p.join(song, 'v1', 'v1.rpp'))
+    final project = File(p.join(song, 'Versions', 'v1', 'v1.rpp'))
       ..createSync(recursive: true)
       ..writeAsStringSync(
         [
@@ -43,7 +43,7 @@ void main() {
           '  <TRACK',
           '    <ITEM',
           '      <SOURCE WAVE',
-          '        FILE "../wave/a.wav"',
+          '        FILE "../../wave/a.wav"',
           '      >',
           '    >',
           '  >',
@@ -61,7 +61,7 @@ void main() {
       layout: Layout.classic(),
     );
     final id = container.read(settingsProvider).libraries.single.id;
-    final path = 'Artist/Album/Song/v1/v1.rpp';
+    final path = 'Artist/Album/Song/Versions/v1/v1.rpp';
     final site = (id, RootKind.workspace, path);
     expect(
       container.read(versionIssuesProvider(site)).map((i) => i.kind),
@@ -78,11 +78,14 @@ void main() {
     final fix = MigrationActions.versionMediaFix(title(), version('v1.rpp'));
     expect(
       (fix.path, fix.target),
-      ('Artist/Album/Song/v1', 'Artist/Album/Song'),
+      ('Artist/Album/Song/Versions/v1', 'Artist/Album/Song'),
     );
     await migration.organizeVersionMedia(title(), version('v1.rpp'));
 
-    expect(File(p.join(song, 'v1', 'Media', 'a.wav')).existsSync(), isTrue);
+    expect(
+      File(p.join(song, 'Versions', 'v1', 'Media', 'a.wav')).existsSync(),
+      isTrue,
+    );
     expect(File(p.join(song, 'wave', 'a.wav')).existsSync(), isFalse);
     expect(project.readAsStringSync(), contains('RECORD_PATH Media'));
     // The rest of the title is left alone.
@@ -225,8 +228,17 @@ void main() {
         fixOf(toSort.first),
       ], source: RootKind.workspace);
       expect(
-        File(p.join(workspace, 'Band', 'Album', 'Song', 'song', 'song.rpp'))
-            .existsSync(),
+        File(
+          p.join(
+            workspace,
+            'Band',
+            'Album',
+            'Song',
+            'Versions',
+            'song',
+            'song.rpp',
+          ),
+        ).existsSync(),
         isTrue,
       );
       expect(
@@ -339,7 +351,14 @@ void main() {
       collab: CollabSettings(groupId: GroupId.generate()),
     );
     await writeLibrary(MountedFolderStorage(repository), library);
-    final version = p.join(repository, 'Artist', 'Album', 'Song', 'v1');
+    final version = p.join(
+      repository,
+      'Artist',
+      'Album',
+      'Song',
+      'Versions',
+      'v1',
+    );
     Directory(p.join(version, 'Media')).createSync(recursive: true);
     File(p.join(version, 'v1.rpp')).writeAsStringSync(
       '<REAPER_PROJECT 0.1 "7.0" 0\n  RECORD_PATH "Media" ""\n'
@@ -407,16 +426,19 @@ void main() {
       moveTitle('Artist/Album/Other', 'Artist/Album/Other', 'v.rpp'),
     ]);
 
-    final project = File(p.join(other, 'v', 'v.rpp'));
+    final project = File(p.join(other, 'Versions', 'v', 'v.rpp'));
     expect(project.readAsStringSync(), contains(r'FILE "Media\a.wav"'));
     expect(project.lastModifiedSync(), DateTime(2020, 1, 2));
-    expect(File(p.join(other, 'v', 'Media', 'a.wav')).existsSync(), isTrue);
+    expect(
+      File(p.join(other, 'Versions', 'v', 'Media', 'a.wav')).existsSync(),
+      isTrue,
+    );
     // Read again by the scan: one version, adopted.
     final versions = index
         .titles()
         .firstWhere((t) => t.path == 'Artist/Album/Other')
         .versions;
-    expect(versions.single.fileName, 'v/v.rpp');
+    expect(versions.single.fileName, 'Versions/v/v.rpp');
     expect(versions.single.isAdopted, isTrue);
   });
 
@@ -452,13 +474,13 @@ void main() {
     // Paths in details are absolute too.
     expect(report!.items[ReportKind.projectMoved], [
       ReportItem(
-        p.join(title, 'loose', 'loose.rpp'),
+        p.join(title, 'Versions', 'loose', 'loose.rpp'),
         p.join(root, 'Artist', 'loose.rpp'),
       ),
     ]);
     expect(report.items[ReportKind.mediaMoved], [
       ReportItem(
-        p.join(title, 'loose', 'Media', 'a.wav'),
+        p.join(title, 'Versions', 'loose', 'Media', 'a.wav'),
         p.join(root, 'Artist', 'a.wav'),
       ),
     ]);
@@ -526,7 +548,7 @@ void main() {
     expect(report!.hasErrors, isFalse);
     expect(report.items[ReportKind.projectMoved], [
       ReportItem(
-        p.join(song, 'take', 'take.rpp'),
+        p.join(song, 'Versions', 'take', 'take.rpp'),
         p.join(song, 'Bob', 'mix', 'take.rpp'),
       ),
     ]);
@@ -540,7 +562,7 @@ void main() {
     expect(container.read(tasksProvider).last.label(l10n), 'Fix 2 items');
     final lifted = VersionMetadata.fromExtState(
       RppProject.parse(
-        File(p.join(song, 'take', 'take.rpp')).readAsStringSync(),
+        File(p.join(song, 'Versions', 'take', 'take.rpp')).readAsStringSync(),
       ).extState(VersionMetadata.section),
     )!.id;
     final node = await readNodeFile(

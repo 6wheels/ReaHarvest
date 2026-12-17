@@ -536,7 +536,7 @@ final historyProvider = FutureProvider.autoDispose
         ),
       );
       if (root == null) return const [];
-      final dir = joinPath(title.path, folder);
+      final dir = parentOf(joinPath(title.path, version!.fileName));
       final history = await Isolate.run(
         () => readHistory(MountedFolderStorage(root), dir),
       );

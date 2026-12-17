@@ -523,8 +523,8 @@ final class _Scanner {
 
   /// Records the title of a project kept in the folders [parents]: the
   /// folder holding the trash, for a project in it or in a version folder
-  /// in it (`<title>/.trash/<version>/`); the folder above the version
-  /// holding the history, for a backup (`<title>/<version>/.history/`).
+  /// in it (`<title>/.trash/<version>/`); the title of the version holding
+  /// the history, for a backup (`<title>/Versions/<version>/.history/`).
   void _addTrace(List<String> parents) {
     final i = parents.indexWhere(isExcludedFolder);
     final kept = parents.length - i - 1;
@@ -534,8 +534,10 @@ final class _Scanner {
         traces.add(base);
         trashed[base] = (trashed[base] ?? 0) + 1;
       case historyFolderName when kept == 0 && base.isNotEmpty:
-        traces.add(parentOf(base));
-        backups[parentOf(base)] = (backups[parentOf(base)] ?? 0) + 1;
+        var title = parentOf(base);
+        if (isVersionsFolder(p.posix.basename(title))) title = parentOf(title);
+        traces.add(title);
+        backups[title] = (backups[title] ?? 0) + 1;
     }
   }
 
@@ -786,6 +788,9 @@ final class _Scanner {
     Layout layout,
     List<StorageEntry> projects,
   ) {
+    // A title holds its versions in `Versions/`: the levels end above it.
+    final cut = segments.indexWhere(isVersionsFolder);
+    if (cut > 0) segments = segments.sublist(0, cut);
     final depth = layout.levels.length;
     var titleDepth = depth;
     final found = <(ReportKind, ReportItem)>[];
@@ -818,13 +823,15 @@ final class _Scanner {
   }
 
   /// Reports the folders of the candidate title folder [root] holding its
-  /// [projects]: projects directly in it, member and status subfolders
+  /// [projects]: projects in no version folder (directly in it, in
+  /// `Versions/` or in another subfolder), member and status subfolders
   /// (`<title>/<member>/…`, `<title>/<status>/…`,
   /// `<title>/<member>/<status>/…`), version folders holding several
   /// projects, and projects below a version folder (SPEC §3.2, §5.8 step
-  /// 3). A subfolder is a member folder when named after a declared member,
-  /// a status folder when named after a status; any other one is a version
-  /// folder.
+  /// 3). A subfolder of `Versions/` is a version folder; outside it, a
+  /// subfolder is a member folder when named after a declared member, a
+  /// status folder when named after a status, and a version folder below
+  /// them.
   void _checkFolders(String root, List<StorageEntry> all, Layout layout) {
     final projects = [
       for (final e in all)
@@ -839,7 +846,10 @@ final class _Scanner {
           : folder.substring(root.isEmpty ? 0 : root.length + 1).split('/');
       var base = root;
       var grouped = false;
-      final member = rest.isEmpty ? null : _member(rest.first);
+      // `Versions/` holds the version folders, no member or status folder.
+      final inVersions = rest.isNotEmpty && isVersionsFolder(rest.first);
+      if (inVersions) rest.removeAt(0);
+      final member = rest.isEmpty || inVersions ? null : _member(rest.first);
       if (member != null) {
         base = joinPath(base, rest.removeAt(0));
         _issue(
@@ -849,7 +859,7 @@ final class _Scanner {
         );
         grouped = true;
       }
-      final status = rest.isEmpty ? null : _status(rest.first);
+      final status = rest.isEmpty || inVersions ? null : _status(rest.first);
       if (status != null) {
         base = joinPath(base, rest.removeAt(0));
         _issue(
@@ -860,7 +870,12 @@ final class _Scanner {
         grouped = true;
       }
       switch (rest.length) {
+        // Directly in the title or in `Versions/`, in a subfolder of the
+        // title outside `Versions/`, or in `Versions/Versions/` (reserved,
+        // no version folder): in no version folder.
         case 0 when !grouped:
+        case 1 when !grouped && !inVersions:
+        case 1 when inVersions && isVersionsFolder(rest.first):
           _issue(
             ReportKind.projectInTitleFolder,
             ReportItem(e.path),
@@ -902,11 +917,12 @@ final class _Scanner {
   static String? _status(String folder) =>
       Title.defaultStatuses.where((s) => s == folder.toLowerCase()).firstOrNull;
 
-  /// Whether the folder [dir] is or lies in a reserved folder.
+  /// Whether the folder [dir] is or lies in a reserved folder, `Versions`
+  /// aside: its projects belong to their title.
   bool _inReserved(String dir) {
     final segments = dir.isEmpty ? <String>[] : dir.split('/');
     for (final (i, s) in segments.indexed) {
-      if (!isReservedFolder(s)) continue;
+      if (!isSetAsideFolder(s)) continue;
       // `Unsorted` is reserved only directly in a title (a node of the
       // leaf level, wherever it is placed), not in a level named like it.
       if (isReservedOutsideTitle(s) ||
@@ -1216,17 +1232,38 @@ final class _Scanner {
 
   /// Subfolders of [dir] holding a project, reserved folders aside (a
   /// `Media/` of the former layout is not a version).
-  Iterable<String> _versionFolders(String dir) => [
+  Iterable<String> _subfoldersWithProjects(String dir) => [
     for (final folder in children[dir] ?? const <String>[])
       if (!isReservedFolder(p.posix.basename(folder)) &&
           _projects(folder).isNotEmpty)
         folder,
   ];
 
-  /// Whether [dir] holds a title: projects in it (former layout) or in
-  /// version folders.
+  /// `Versions/` folders of each folder, in the case they have, by path of
+  /// that folder.
+  late final _versionsFolders = () {
+    final found = <String, List<String>>{};
+    for (final dir in dirs) {
+      if (dir.isNotEmpty && isVersionsFolder(p.posix.basename(dir))) {
+        found.putIfAbsent(parentOf(dir), () => []).add(dir);
+      }
+    }
+    return found;
+  }();
+
+  /// Version folders of the title [dir]: the subfolders of its `Versions/`
+  /// holding a project, reserved folders aside (SPEC §3.2).
+  Iterable<String> _versionFolders(String dir) => [
+    for (final versions in _versionsFolders[dir] ?? const <String>[])
+      ..._subfoldersWithProjects(versions),
+  ];
+
+  /// Whether [dir] holds a title: projects in it (former layout), in its
+  /// subfolders or in its version folders.
   bool _holdsTitle(String dir) =>
-      _projects(dir).isNotEmpty || _versionFolders(dir).isNotEmpty;
+      _projects(dir).isNotEmpty ||
+      _subfoldersWithProjects(dir).isNotEmpty ||
+      _versionFolders(dir).isNotEmpty;
 
   /// Whether the intermediate folders [segments] are known values (SPEC
   /// §3.1); always true while the library declares none.
@@ -1284,26 +1321,39 @@ final class _Scanner {
 
     for (final MapEntry(key: dir, value: entries) in files.entries) {
       final segments = dir.isEmpty ? <String>[] : dir.split('/');
-      if (!entries.any(_isProject) || _isReserved(segments, depth)) continue;
-      addWithParents(dir);
+      if (!entries.any(_isProject)) continue;
+      if (_nodeOf(segments, depth) case final node?) addWithParents(node);
     }
     for (final dir in traces) {
       final segments = dir.isEmpty ? <String>[] : dir.split('/');
-      if (segments.length == depth && !_isReserved(segments, depth)) {
+      if (segments.length == depth && _nodeOf(segments, depth) != null) {
         addWithParents(dir);
       }
     }
     return qualified;
   }
 
-  /// Whether the folder [segments] is or lies in a reserved folder: a layout
-  /// level named like one, a reserved folder at the place of a version
-  /// folder (at [depth]) or of a version (one level below).
-  static bool _isReserved(List<String> segments, int depth) =>
-      segments.take(depth).any(isReservedOutsideTitle) ||
-      (segments.length > depth && isReservedFolder(segments[depth])) ||
-      (segments.length > depth + 1 &&
-          isReservedVersionFolder(segments[depth + 1]));
+  /// The folder that a project in the folder [segments] makes a node, with
+  /// its parents: null when it is or lies in a reserved folder (a layout
+  /// level named like one, a reserved folder of the title at [depth],
+  /// `Versions` aside, at the place of a version folder in `Versions/`, or
+  /// of a version one level below). A `Versions` folder below the first
+  /// level is the one of a title, placed too high when above [depth]: the
+  /// title is that node, not the folders below it.
+  static String? _nodeOf(List<String> segments, int depth) {
+    final versions = segments
+        .take(depth + 1)
+        .toList()
+        .indexWhere(isVersionsFolder);
+    final levels = versions > 0 ? versions : depth;
+    if (segments.take(levels).any(isReservedOutsideTitle)) return null;
+    final i = versions > 0 ? versions + 1 : depth;
+    if ((segments.length > i && isReservedFolder(segments[i])) ||
+        (segments.length > i + 1 && isReservedVersionFolder(segments[i + 1]))) {
+      return null;
+    }
+    return segments.take(versions > 0 ? versions : segments.length).join('/');
+  }
 
   /// Version without project data (free tree projects are never read).
   static Version _version(String dir, StorageEntry e) => Version(

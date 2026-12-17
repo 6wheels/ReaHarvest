@@ -230,9 +230,13 @@ final class AttachFile extends MigrationFix {
 /// `Assets/` change.
 final class OrganizeVersionMedia extends MigrationFix {
   OrganizeVersionMedia(FixVersion version)
-    : super(parentOf(version.source), parentOf(parentOf(version.source)), [
-        version,
-      ], level: '');
+    // The title lies above the `Versions/` of the version folder.
+    : super(
+        parentOf(version.source),
+        parentOf(parentOf(parentOf(version.source))),
+        [version],
+        level: '',
+      );
 
   @override
   String get kind => 'organizeVersionMedia';

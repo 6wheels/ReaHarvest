@@ -20,7 +20,7 @@ void main() {
       historyProvider((title().id, version('v1.rpp').fileName)).future,
     )).single;
     expect(saved.versionId, id);
-    final project = File(p.join(song, 'v1', 'v1.rpp'));
+    final project = File(p.join(song, 'Versions', 'v1', 'v1.rpp'));
 
     // REAPER not found.
     expect(await reaper.openVersion(title(), version('v1.rpp')), isFalse);

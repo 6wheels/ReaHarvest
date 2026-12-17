@@ -117,7 +117,10 @@ void main() {
     expect(result.knownPaths, ['New/One', 'New/Two']);
     expect(
       storage.files.keys,
-      containsAll(['New/One/one/one.rpp', 'New/Two/two/two.rpp']),
+      containsAll([
+        'New/One/Versions/one/one.rpp',
+        'New/Two/Versions/two/two.rpp',
+      ]),
     );
     expect(reporter.steps, ['inventory', 'fix 1/2', 'fix 2/2', 'check']);
     expect(reporter.progresses.last, 1);
@@ -220,8 +223,8 @@ void main() {
 
   test('organizes in place a clean title of a repository (#181)', () async {
     storage = MemoryStorage()
-      ..put('Artist/Album/Song/v1/v1.rpp', project)
-      ..put('Artist/Album/Song/v1/Media/a.wav', 'a');
+      ..put('Artist/Album/Song/Versions/v1/v1.rpp', project)
+      ..put('Artist/Album/Song/Versions/v1/Media/a.wav', 'a');
     final library = Library(
       id: LibraryId.generate(),
       mode: LibraryMode.local,
@@ -242,7 +245,10 @@ void main() {
     for (final dir in ['Artist', 'Artist/Album', 'Artist/Album/Song']) {
       expect(storage.files.keys, contains('$dir/$nodeFileName'));
     }
-    expect(storage.files.keys, contains('Artist/Album/Song/v1/Media/a.wav'));
+    expect(
+      storage.files.keys,
+      contains('Artist/Album/Song/Versions/v1/Media/a.wav'),
+    );
     final rescanned = await scan(storage, library, writeNodes: false);
     expect(rescanned.titles.single.path, 'Artist/Album/Song');
   });
@@ -412,7 +418,8 @@ void main() {
       expect(result.report.hasErrors, isFalse);
       expect(result.knownPaths, ['New/One', 'New/Two']);
       expect(
-        File(p.join(dir.path, 'New', 'Two', 'two', 'two.rpp')).existsSync(),
+        File(p.join(dir.path, 'New', 'Two', 'Versions', 'two', 'two.rpp'))
+            .existsSync(),
         isTrue,
       );
       expect(reporter.steps, ['inventory', 'fix 1/2', 'fix 2/2', 'check']);

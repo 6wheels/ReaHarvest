@@ -207,8 +207,10 @@ FixVersion _version(
       nodes.map((n) => values(n)[id]).nonNulls.firstOrNull;
   final stem = p.posix.basenameWithoutExtension(source);
   final label = known((n) => n.versionLabels) ?? stem;
-  // Subfolders between the root and the project.
+  // Subfolders between the root and the project; `Versions/` holds no
+  // member or status folder.
   final rest = version.fileName.split('/')..removeLast();
+  if (rest.isNotEmpty && isVersionsFolder(rest.first)) rest.clear();
   final member = rest.isEmpty
       ? null
       : library.members

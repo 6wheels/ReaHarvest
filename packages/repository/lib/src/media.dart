@@ -128,6 +128,20 @@ Future<FixFacts> _gatherProjects(
       if (parentOf(e.path) == fix.target)
         p.posix.basename(e.path).toLowerCase(),
   };
+  final targetVersions = [
+    for (final e in targetEntries)
+      if (e.isDirectory &&
+          parentOf(e.path) == fix.target &&
+          isVersionsFolder(p.posix.basename(e.path)))
+        e.path,
+  ].firstOrNull;
+  final targetVersionNames = {
+    if (targetVersions != null)
+      for (final e
+          in readIds ? targetEntries : await storage.list(targetVersions))
+        if (parentOf(e.path) == targetVersions)
+          p.posix.basename(e.path).toLowerCase(),
+  };
   final targetIds = <VersionId>{};
   final sources = {for (final v in fix.versions) v.source.toLowerCase()};
   if (readIds) {
@@ -136,7 +150,7 @@ Future<FixFacts> _gatherProjects(
       if (e.isDirectory ||
           !isProjectFile(e.path) ||
           sources.contains(e.path.toLowerCase()) ||
-          rest.any((s) => isExcludedFolder(s) || isReservedFolder(s))) {
+          rest.any((s) => isExcludedFolder(s) || isSetAsideFolder(s))) {
         continue;
       }
       try {
@@ -167,6 +181,8 @@ Future<FixFacts> _gatherProjects(
     files: files,
     target: target,
     targetNames: targetNames,
+    targetVersions: targetVersions,
+    targetVersionNames: targetVersionNames,
     targetIds: targetIds,
     missingParents: missingParents,
   );

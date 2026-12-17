@@ -70,7 +70,7 @@ class VersionPane extends ConsumerWidget {
       children: [
         VersionHeading(
           label: alerts.notAdopted
-              ? version.fileName
+              ? version.displayPath
               : m == null
               ? versionName(version)
               : m.label,
@@ -191,8 +191,8 @@ class VersionPane extends ConsumerWidget {
               [
                 for (final (t, v) in alerts.duplicates)
                   t.id == title.id
-                      ? v.fileName
-                      : '${titleName(t)}/${v.fileName}',
+                      ? v.displayPath
+                      : '${titleName(t)}/${v.displayPath}',
               ].join(', '),
             ),
             style: text.bodyMedium?.copyWith(color: context.colors.ledAmber),

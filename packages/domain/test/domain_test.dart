@@ -303,6 +303,17 @@ void main() {
       expect((v.folder, v.size, v.tempo, v.metadata), ('a', 7, 90.0, m));
       expect(v.sizes[SizeCategory.history], 4);
     });
+
+    test('shows its path below Versions, whole in a free tree', () {
+      Version v(String fileName, String? folder) => Version(
+        fileName: fileName,
+        modified: DateTime(2026),
+        size: 1,
+        folder: folder,
+      );
+      expect(v('Versions/a/a.rpp', 'a').displayPath, 'a/a.rpp');
+      expect(v('sub/b.rpp', null).displayPath, 'sub/b.rpp');
+    });
   });
 
   group('title', () {

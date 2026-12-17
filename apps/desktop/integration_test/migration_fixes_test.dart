@@ -45,12 +45,12 @@ void main() {
 
   testWidgets('organizes the titles as proposed by the scan', (tester) async {
     for (final path in [
-      'Band/Artist/Album/Song/v1/v1.rpp',
+      'Band/Artist/Album/Song/Versions/v1/v1.rpp',
       // A project below a version folder, and one in a status subfolder.
-      'Band/Artist/Album/Song/v1/Alice/take.rpp',
+      'Band/Artist/Album/Song/Versions/v1/Alice/take.rpp',
       'Band/Artist/Album/Song/mixing/final.rpp',
       // A title right under its artist.
-      'Band/Artist/Lonely/v1/v1.rpp',
+      'Band/Artist/Lonely/Versions/v1/v1.rpp',
     ]) {
       h.copyCleanProject(path);
     }
@@ -99,13 +99,13 @@ void main() {
 
     const song = 'Band/Artist/Album/Song';
     for (final path in [
-      '$song/v1/v1.rpp',
-      '$song/v1/Media/01-261108_1921.wav',
-      '$song/take/take.rpp',
-      '$song/take/Media/01-261108_1921.wav',
-      '$song/final/final.rpp',
-      '$song/final/Media/02-261108_1921.wav',
-      'Band/Artist/_Unassigned/Lonely/v1/v1.rpp',
+      '$song/Versions/v1/v1.rpp',
+      '$song/Versions/v1/Media/01-261108_1921.wav',
+      '$song/Versions/take/take.rpp',
+      '$song/Versions/take/Media/01-261108_1921.wav',
+      '$song/Versions/final/final.rpp',
+      '$song/Versions/final/Media/02-261108_1921.wav',
+      'Band/Artist/_Unassigned/Lonely/Versions/v1/v1.rpp',
     ]) {
       expect(File(h.path(path)).existsSync(), isTrue, reason: path);
     }
@@ -168,7 +168,7 @@ void main() {
     expect(find.text('Projects moved into their version folder · 1'), findsOne);
     expect(find.textContaining(lost), findsNothing);
     await tapText(tester, 'Close');
-    expect(File(h.path('$song/loose/loose.rpp')).existsSync(), isTrue);
+    expect(File(h.path('$song/Versions/loose/loose.rpp')).existsSync(), isTrue);
 
     // Rescanned: the projects are versions of their title, none missing a
     // media, nothing left to sort for them.
@@ -193,8 +193,11 @@ void main() {
     tester,
   ) async {
     const song = 'Band/Artist/Album/Song';
-    final project = File(h.copyCleanProject('$song/v1/v1.rpp'));
-    for (final path in ['$song/score.pdf', '$song/v1/notes/lyrics.txt']) {
+    final project = File(h.copyCleanProject('$song/Versions/v1/v1.rpp'));
+    for (final path in [
+      '$song/score.pdf',
+      '$song/Versions/v1/notes/lyrics.txt',
+    ]) {
       File(h.path(path))
         ..createSync(recursive: true)
         ..writeAsStringSync(path);
@@ -255,7 +258,7 @@ void main() {
     expect(File(h.path('$song/score.pdf')).existsSync(), isFalse);
     // The empty folder left behind stays; only the files named by a plugin
     // are left to sort.
-    expect(Directory(h.path('$song/v1/notes')).existsSync(), isTrue);
+    expect(Directory(h.path('$song/Versions/v1/notes')).existsSync(), isTrue);
     expect(
       index.issues(kind: ReportKind.otherFile).map((i) => i.item.path),
       unorderedEquals(plugin.map((name) => 'Artist/Album/Song/$name')),
@@ -329,16 +332,16 @@ void main() {
     await tapText(tester, 'Close');
 
     for (final path in [
-      '$song/song/song.rpp',
-      '$song/song/song.rpp-bak',
-      '$song/song/song-2024-01-02_1230.rpp-bak',
-      '$song/song/auto-save/song-2024-01-02_123045.rpp-bak',
+      '$song/Versions/song/song.rpp',
+      '$song/Versions/song/song.rpp-bak',
+      '$song/Versions/song/song-2024-01-02_1230.rpp-bak',
+      '$song/Versions/song/auto-save/song-2024-01-02_123045.rpp-bak',
     ]) {
       expect(File(h.path(path)).existsSync(), isTrue, reason: path);
     }
     expect(Directory(h.path('$song/auto-save')).existsSync(), isFalse);
     expect(
-      File(h.path('$song/song/song.rpp')).readAsStringSync(),
+      File(h.path('$song/Versions/song/song.rpp')).readAsStringSync(),
       contains(RegExp(r'RENDER_FILE "?Renders"?')),
     );
     // Rescanned: nothing is left to sort.
@@ -421,8 +424,8 @@ void main() {
 
   testWidgets('at launch, the startup scan runs once the window is shown and '
       'an interrupted fix is offered (#298)', (tester) async {
-    const take = 'Artist/Album/Song/v1/Alice/take.rpp';
-    h.copyCleanProject('Band/Artist/Album/Song/v1/v1.rpp');
+    const take = 'Artist/Album/Song/Versions/v1/Alice/take.rpp';
+    h.copyCleanProject('Band/Artist/Album/Song/Versions/v1/v1.rpp');
     h.copyCleanProject('Band/$take');
     await h.writeSettings();
     await h.start(tester);
@@ -441,7 +444,10 @@ void main() {
       final migration = Migration.start(storage);
       await migration.inventory.take(xxh3Hasher(storage));
       await migration.journal.startFix('organizeTitle', take);
-      await migration.storage.move(take, 'Artist/Album/Song/take.rpp');
+      await migration.storage.move(
+        take,
+        'Artist/Album/Song/Versions/take/take.rpp',
+      );
     });
     await h.restart(tester);
     expect(h.tasks, isEmpty);

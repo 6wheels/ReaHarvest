@@ -59,7 +59,7 @@ void main() {
       'Artist/Album/Ballad',
       'Other/Live/Encore',
     ]) {
-      h.copyCleanProject('Band/$title/v1/v1.rpp');
+      h.copyCleanProject('Band/$title/Versions/v1/v1.rpp');
     }
     await h.writeSettings();
     await h.start(tester);
@@ -91,7 +91,7 @@ void main() {
       'Artist/Album/Ballad',
       'Other/Live/Encore',
     ]) {
-      h.copyCleanProject('Band/$title/v1/v1.rpp');
+      h.copyCleanProject('Band/$title/Versions/v1/v1.rpp');
     }
     // A free tag on Song, read from its node file.
     File(h.path('Band/Artist/Album/Song/.node.json')).writeAsStringSync(

@@ -30,8 +30,9 @@ void main() {
     root = Directory.systemTemp.createTempSync('reaharvest_it_');
     final band = p.join(root.path, 'Band');
     song = p.join(band, 'Artist', 'Album', 'Song');
-    Directory(p.join(song, 'v1')).createSync(recursive: true);
-    File(fixture('tracks.rpp')).copySync(p.join(song, 'v1', 'v1.rpp'));
+    Directory(p.join(song, 'Versions', 'v1')).createSync(recursive: true);
+    File(fixture('tracks.rpp'))
+        .copySync(p.join(song, 'Versions', 'v1', 'v1.rpp'));
     for (final (name, content) in [('a.txt', 'aa'), ('b.txt', 'b')]) {
       File(p.join(song, 'Unsorted', name))
         ..createSync(recursive: true)

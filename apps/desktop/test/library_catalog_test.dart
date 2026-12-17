@@ -463,7 +463,7 @@ void main() {
     await writeLibrary(storage, library);
     // A title in each root, its version not adopted.
     for (final (r, artist) in [(repository, 'Artist'), (workspace, 'Band')]) {
-      final version = p.join(r, artist, 'Album', 'Song', 'v1');
+      final version = p.join(r, artist, 'Album', 'Song', 'Versions', 'v1');
       Directory(version).createSync(recursive: true);
       File(p.join(version, 'v1.rpp')).writeAsStringSync(
         '<REAPER_PROJECT 0.1 "7.0" 0\n  RECORD_PATH "Media" ""\n>\n',

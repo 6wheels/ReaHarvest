@@ -37,7 +37,7 @@ void main() {
     final repository = h.path('Drive/Band');
     final workspace = h.path('Work/Band');
     Directory(workspace).createSync(recursive: true);
-    h.copyCleanProject('Drive/Band/Artist/Album/Tune/v1/v1.rpp');
+    h.copyCleanProject('Drive/Band/Artist/Album/Tune/Versions/v1/v1.rpp');
     // A project left in a title folder: stays to sort.
     h.copyFixture('render.rpp', 'Drive/Band/Artist/Album/Song/v1.rpp');
 

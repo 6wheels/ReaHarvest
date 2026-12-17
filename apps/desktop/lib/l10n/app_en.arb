@@ -472,7 +472,7 @@
   "reportProjectTooDeep": "Projects below a version folder",
   "reportProjectTooShallow": "Projects above the title level",
   "reportKnownVersionElsewhere": "Versions of another title, moved by hand",
-  "reportProjectInTitleFolder": "Projects directly in the title folder",
+  "reportProjectInTitleFolder": "Projects outside a version folder",
   "reportSeveralProjectsInVersion": "Version folders holding several projects",
   "reportMemberFolder": "Member subfolders",
   "reportStatusFolder": "Status subfolders",

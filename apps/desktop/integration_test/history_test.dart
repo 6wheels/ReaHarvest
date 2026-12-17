@@ -29,9 +29,11 @@ void main() {
     tester,
   ) async {
     final version = File(
-      h.copyCleanProject('Band/Artist/Album/Song/v1/v1.rpp'),
+      h.copyCleanProject('Band/Artist/Album/Song/Versions/v1/v1.rpp'),
     );
-    final history = Directory(h.path('Band/Artist/Album/Song/v1/.history'));
+    final history = Directory(
+      h.path('Band/Artist/Album/Song/Versions/v1/.history'),
+    );
     List<File> backups() => history.existsSync()
         ? history.listSync().whereType<File>().toList()
         : const [];

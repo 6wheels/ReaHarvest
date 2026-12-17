@@ -15,30 +15,33 @@ void main() {
 
   test('manages the versions of a title', () async {
     final song = await bandWithSong();
-    File(p.join(song, 'v1', 'Media', 'kick.wav'))
+    File(p.join(song, 'Versions', 'v1', 'Media', 'kick.wav'))
       ..createSync(recursive: true)
       ..writeAsStringSync('x');
 
     expect(
       await versions.addVersion(title(), 'Song - a', ' a '),
-      'Song - a/Song - a.RPP',
+      'Versions/Song - a/Song - a.RPP',
     );
     final blank = version('Song - a.RPP').metadata!;
     // No declared members: no owner (SPEC §4.2).
     expect((blank.owner, blank.label), (null, 'a'));
-    expect(Directory(p.join(song, 'Song - a', 'Media')).existsSync(), isTrue);
+    expect(
+      Directory(p.join(song, 'Versions', 'Song - a', 'Media')).existsSync(),
+      isTrue,
+    );
     await versions.addVersion(title(), 'copy', 'b', source: version('v1.rpp'));
     final copy = version('copy.rpp').metadata!;
     expect(copy.id, isNot(blank.id));
     expect(copy.label, 'b');
     expect(
-      File(p.join(song, 'copy', 'Media', 'kick.wav')).existsSync(),
+      File(p.join(song, 'Versions', 'copy', 'Media', 'kick.wav')).existsSync(),
       isTrue,
     );
     // The size of a version is the one of its folder.
     expect(
       version('copy.rpp').size,
-      File(p.join(song, 'copy', 'copy.rpp')).lengthSync() + 1,
+      File(p.join(song, 'Versions', 'copy', 'copy.rpp')).lengthSync() + 1,
     );
 
     expect(
@@ -48,14 +51,14 @@ void main() {
         name: 'Song - c',
         label: 'c',
       ),
-      'Song - c/Song - c.rpp',
+      'Versions/Song - c/Song - c.rpp',
     );
     final edited = version('Song - c.rpp').metadata!;
     expect((edited.id, edited.label), (copy.id, 'c'));
-    expect(Directory(p.join(song, 'copy')).existsSync(), isFalse);
+    expect(Directory(p.join(song, 'Versions', 'copy')).existsSync(), isFalse);
 
     // A label edit leaves the project byte for byte, with its date.
-    final file = File(p.join(song, 'Song - c', 'Song - c.rpp'));
+    final file = File(p.join(song, 'Versions', 'Song - c', 'Song - c.rpp'));
     final bytes = file.readAsBytesSync();
     final date = DateTime(2025, 3, 4);
     file.setLastModifiedSync(date);
@@ -104,12 +107,13 @@ void main() {
 
   test('rescans the title when keeping only a version fails', () async {
     final song = await bandWithSong();
-    Directory(p.join(song, 'v2')).createSync();
-    File(p.join(song, 'v1', 'v1.rpp')).copySync(p.join(song, 'v2', 'v2.rpp'));
+    Directory(p.join(song, 'Versions', 'v2')).createSync();
+    File(p.join(song, 'Versions', 'v1', 'v1.rpp'))
+        .copySync(p.join(song, 'Versions', 'v2', 'v2.rpp'));
     await scans.scanAll();
     final kept = version('v1.rpp');
     // Gone since the last scan: refused, nothing moved.
-    Directory(p.join(song, 'v1')).deleteSync(recursive: true);
+    Directory(p.join(song, 'Versions', 'v1')).deleteSync(recursive: true);
 
     await expectLater(versions.keepOnly(title(), [kept]), throwsStateError);
 
@@ -121,9 +125,9 @@ void main() {
     () async {
       final band = folder('Band');
       final song = p.join(band, 'Artist', 'Album', 'Song');
-      Directory(p.join(song, 'v1')).createSync(recursive: true);
+      Directory(p.join(song, 'Versions', 'v1')).createSync(recursive: true);
       File('../../test/fixtures/tracks.rpp')
-          .copySync(p.join(song, 'v1', 'v1.rpp'));
+          .copySync(p.join(song, 'Versions', 'v1', 'v1.rpp'));
       Directory(p.join(band, 'Artist', 'Other', 'Taken'))
           .createSync(recursive: true);
       await catalog.addLocal(
@@ -141,14 +145,23 @@ void main() {
         versions.moveTo(moved, 'Artist/Other/Taken'),
         throwsA(isA<TitleTargetExistsException>()),
       );
-      expect(Directory(p.join(song, 'v1')).existsSync(), isTrue);
+      expect(Directory(p.join(song, 'Versions', 'v1')).existsSync(), isTrue);
 
       await versions.moveTo(moved, 'New Artist/Single/Song');
 
       expect(Directory(song).existsSync(), isFalse);
       expect(
-        File(p.join(band, 'New Artist', 'Single', 'Song', 'v1', 'v1.rpp'))
-            .existsSync(),
+        File(
+          p.join(
+            band,
+            'New Artist',
+            'Single',
+            'Song',
+            'Versions',
+            'v1',
+            'v1.rpp',
+          ),
+        ).existsSync(),
         isTrue,
       );
       expect(title().path, 'New Artist/Single/Song');
@@ -172,7 +185,7 @@ void main() {
 
   test('sets the render target of a version into its Renders (#84)', () async {
     final song = await bandWithSong();
-    final file = File(p.join(song, 'v1', 'v1.rpp'));
+    final file = File(p.join(song, 'Versions', 'v1', 'v1.rpp'));
     final date = DateTime(2020, 5, 6, 7, 8, 9);
     file.setLastModifiedSync(date);
     final before = file.readAsStringSync();
@@ -198,8 +211,8 @@ void main() {
     final adopted = version('v1.rpp').metadata!;
     expect((adopted.owner, adopted.label), (null, 'main'));
 
-    final dup = File(p.join(song, 'v1', 'v1.rpp'))
-        .copySync(p.join(song, 'v1', 'dup.rpp'));
+    final dup = File(p.join(song, 'Versions', 'v1', 'v1.rpp'))
+        .copySync(p.join(song, 'Versions', 'v1', 'dup.rpp'));
     final date = DateTime(2020, 5, 6, 7, 8, 9);
     dup.setLastModifiedSync(date);
     await scans.scanAll();
@@ -216,8 +229,9 @@ void main() {
 
   test('keeps both changes of one node file asked together', () async {
     final song = await bandWithSong();
-    Directory(p.join(song, 'v2')).createSync();
-    File(p.join(song, 'v1', 'v1.rpp')).copySync(p.join(song, 'v2', 'v2.rpp'));
+    Directory(p.join(song, 'Versions', 'v2')).createSync();
+    File(p.join(song, 'Versions', 'v1', 'v1.rpp'))
+        .copySync(p.join(song, 'Versions', 'v2', 'v2.rpp'));
     await scans.scanAll();
     await versions.adopt(title(), version('v1.rpp'), 'one');
 
@@ -240,7 +254,8 @@ void main() {
 
     await versions.addVersion(title(), 'b', 'b');
     expect(version('b.RPP').metadata!.owner, const MemberId('M'));
-    File(p.join(song, 'b', 'b.RPP')).copySync(p.join(song, 'b', 'c.RPP'));
+    File(p.join(song, 'Versions', 'b', 'b.RPP'))
+        .copySync(p.join(song, 'Versions', 'b', 'c.RPP'));
     await scans.scanAll();
     await versions.separateDuplicate(title(), version('c.RPP'));
     expect(version('c.RPP').metadata!.owner, const MemberId('M'));
@@ -259,8 +274,8 @@ void main() {
       id,
       null,
     );
-    File(p.join(song, 'v1', 'v1.rpp'))
-        .copySync(p.join(song, 'v1', 'v1 copy.rpp'));
+    File(p.join(song, 'Versions', 'v1', 'v1.rpp'))
+        .copySync(p.join(song, 'Versions', 'v1', 'v1 copy.rpp'));
     await scans.scanAll();
     expect(version('v1.rpp').metadata!.label, 'v1');
 
@@ -290,7 +305,7 @@ void main() {
       name: 'final',
       label: 'v1',
     );
-    expect(version('final.rpp').fileName, 'final/final.rpp');
+    expect(version('final.rpp').fileName, 'Versions/final/final.rpp');
     expect(version('final.rpp').metadata!.label, 'v1');
   });
 

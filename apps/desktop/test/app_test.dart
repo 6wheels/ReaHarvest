@@ -236,7 +236,7 @@ class FakeVersionActions extends VersionActions {
   }) async {
     await pending?.future;
     created.add((name, label, source?.fileName));
-    return createdFile ?? '$name/$name.RPP';
+    return createdFile ?? 'Versions/$name/$name.RPP';
   }
 
   @override
@@ -247,7 +247,7 @@ class FakeVersionActions extends VersionActions {
     required String label,
   }) async {
     edited.add((version.fileName, name, label));
-    return '$name/$name.RPP';
+    return 'Versions/$name/$name.RPP';
   }
 
   @override
@@ -1845,7 +1845,7 @@ void main() {
     await open();
     await tester.tap(find.text('Open anyway'));
     await tester.pumpAndSettle();
-    expect(reaper.opened, ['Midnight Ferry v1/Midnight Ferry v1.rpp']);
+    expect(reaper.opened, ['Versions/Midnight Ferry v1/Midnight Ferry v1.rpp']);
   });
 
   testWidgets('opens and restores the backup points of a version', (
@@ -2189,7 +2189,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(reaper.opened, ['Midnight Ferry v1/Midnight Ferry v1.rpp']);
+    expect(reaper.opened, ['Versions/Midnight Ferry v1/Midnight Ferry v1.rpp']);
 
     await tester.tap(
       find.descendant(
@@ -2283,7 +2283,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(busyLabel, findsNothing);
     expect(versions.adopted, [
-      ('Glass Garden v1/Glass Garden v1.rpp', 'intro'),
+      ('Versions/Glass Garden v1/Glass Garden v1.rpp', 'intro'),
     ]);
   });
 
@@ -2317,6 +2317,7 @@ void main() {
           'Sample Artist',
           'Album 1',
           'Glass Garden',
+          'Versions',
           'Glass Garden v1',
           'Glass Garden v1.rpp',
         ]),
@@ -2336,6 +2337,7 @@ void main() {
         'Sample Artist',
         'Album 1',
         'Glass Garden',
+        'Versions',
         'Glass Garden v1',
         'Glass Garden v1.rpp',
       ]),
@@ -2523,7 +2525,7 @@ void main() {
       (
         'Midnight Ferry - bridge',
         'bridge',
-        'Midnight Ferry v1/Midnight Ferry v1.rpp',
+        'Versions/Midnight Ferry v1/Midnight Ferry v1.rpp',
       ),
     ]);
   });
@@ -2565,7 +2567,7 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Rename'));
     await tester.pumpAndSettle();
     expect(versions.edited, [
-      ('Midnight Ferry v1/Midnight Ferry v1.rpp', 'intro', 'first'),
+      ('Versions/Midnight Ferry v1/Midnight Ferry v1.rpp', 'intro', 'first'),
     ]);
   });
 
@@ -2578,7 +2580,7 @@ void main() {
     await tester.tap(find.text('Mixing').last);
     await tester.pumpAndSettle();
     expect(versions.statuses, [
-      ('Midnight Ferry v1/Midnight Ferry v1.rpp', 'mixing'),
+      ('Versions/Midnight Ferry v1/Midnight Ferry v1.rpp', 'mixing'),
     ]);
 
     await tester.tap(find.text('Move to the trash'));
@@ -2590,7 +2592,9 @@ void main() {
     reaperOpen.value = false;
     await tester.tap(find.text('Retry'));
     await tester.pumpAndSettle();
-    expect(versions.trashed, ['Midnight Ferry v1/Midnight Ferry v1.rpp']);
+    expect(versions.trashed, [
+      'Versions/Midnight Ferry v1/Midnight Ferry v1.rpp',
+    ]);
   });
 
   testWidgets('adds and removes the tags of a title', (tester) async {
@@ -2679,7 +2683,7 @@ void main() {
   group('issues of a version and of a title (#84)', () {
     const project =
         'Sample Artist/Album 2/Midnight Ferry/'
-        'Midnight Ferry v1/Midnight Ferry v1.rpp';
+        'Versions/Midnight Ferry v1/Midnight Ferry v1.rpp';
 
     LibraryIssue issue(ReportKind kind, String path, [String? detail]) => (
       library: demoLibrary.id,
@@ -2812,7 +2816,9 @@ void main() {
       reaperOpen.value = false;
       await tester.tap(find.text('Retry'));
       await tester.pumpAndSettle();
-      expect(versions.rendered, ['Midnight Ferry v1/Midnight Ferry v1.rpp']);
+      expect(versions.rendered, [
+        'Versions/Midnight Ferry v1/Midnight Ferry v1.rpp',
+      ]);
     });
 
     testWidgets('the render target is set in the version folder only', (
@@ -2903,7 +2909,7 @@ void main() {
     testWidgets('no fix for a version to adopt', (tester) async {
       const glass =
           'Sample Artist/Album 1/Glass Garden/'
-          'Glass Garden v1/Glass Garden v1.rpp';
+          'Versions/Glass Garden v1/Glass Garden v1.rpp';
       await pumpApp(
         tester,
         titles: demoTitles(),
@@ -2950,7 +2956,7 @@ void main() {
         ],
       );
       await openMidnightFerry(tester);
-      expect(find.text('Projects directly in the title folder'), findsOne);
+      expect(find.text('Projects outside a version folder'), findsOne);
       expect(find.text('Media outside the version folder'), findsNothing);
       await tester.tap(find.text('Open To sort'));
       await tester.pumpAndSettle();
@@ -2973,7 +2979,9 @@ void main() {
     );
     await tester.tap(find.text('Move the others to the trash'));
     await tester.pumpAndSettle();
-    expect(versions.keptOnly, ['Midnight Ferry v1/Midnight Ferry v1.rpp']);
+    expect(versions.keptOnly, [
+      'Versions/Midnight Ferry v1/Midnight Ferry v1.rpp',
+    ]);
     expect(find.text('Other versions moved to the trash'), findsOne);
   });
 
@@ -3025,7 +3033,7 @@ void main() {
     expect(versions.keptOnly, hasLength(4));
     expect(
       versions.keptOnly,
-      isNot(contains('Midnight Ferry v3/Midnight Ferry v3.rpp')),
+      isNot(contains('Versions/Midnight Ferry v3/Midnight Ferry v3.rpp')),
     );
 
     await tester.tap(find.text('Keep only these versions…'));
@@ -3162,7 +3170,7 @@ void main() {
   ) async {
     await pumpApp(tester, titles: demoTitles());
     await openMidnightFerry(tester);
-    createdFile = 'Midnight Ferry v2/Midnight Ferry v2.rpp';
+    createdFile = 'Versions/Midnight Ferry v2/Midnight Ferry v2.rpp';
     addTearDown(() => createdFile = null);
     await tester.tap(find.text('Duplicate…'));
     await tester.pumpAndSettle();
@@ -3175,7 +3183,7 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Duplicate'));
     await tester.pumpAndSettle();
     expect(settings.saved.last.openAfterDuplicate, isTrue);
-    expect(reaper.opened, ['Midnight Ferry v2/Midnight Ferry v2.rpp']);
+    expect(reaper.opened, ['Versions/Midnight Ferry v2/Midnight Ferry v2.rpp']);
 
     // Remembered, and not offered for another source.
     await tester.tap(find.text('New version'));
@@ -3192,7 +3200,7 @@ void main() {
   ) async {
     await pumpApp(tester, titles: demoTitles());
     await openMidnightFerry(tester);
-    createdFile = 'Midnight Ferry v2/Midnight Ferry v2.rpp';
+    createdFile = 'Versions/Midnight Ferry v2/Midnight Ferry v2.rpp';
     addTearDown(() => createdFile = null);
     await tester.tap(find.text('Duplicate…'));
     await tester.pumpAndSettle();
@@ -3204,7 +3212,7 @@ void main() {
     await tester.pumpAndSettle();
     // The duplicate is made and opened, the dialog closed, the failure told.
     expect(versions.created, hasLength(1));
-    expect(reaper.opened, ['Midnight Ferry v2/Midnight Ferry v2.rpp']);
+    expect(reaper.opened, ['Versions/Midnight Ferry v2/Midnight Ferry v2.rpp']);
     expect(find.text('Duplicate the version'), findsNothing);
     expect(find.textContaining('disk full'), findsOne);
   });

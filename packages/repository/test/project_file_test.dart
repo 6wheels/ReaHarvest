@@ -107,8 +107,11 @@ void main() {
   });
 
   test('the scan indexes a Windows-1252 project and finds its media', () async {
-    putBytes('$_title/a/a.rpp', fixtureWithItem(r'audio-files\Café.wav'));
-    file('$_title/a/audio-files/Café.wav')
+    putBytes(
+      '$_title/Versions/a/a.rpp',
+      fixtureWithItem(r'audio-files\Café.wav'),
+    );
+    file('$_title/Versions/a/audio-files/Café.wav')
       ..parent.createSync(recursive: true)
       ..writeAsStringSync('wav');
 
@@ -157,8 +160,8 @@ void main() {
       ]);
 
       expect(report.hasErrors, isFalse);
-      expect(file('$_title/a/Media/Café.wav').existsSync(), isTrue);
-      final after = file('$_title/a/a.rpp').readAsBytesSync();
+      expect(file('$_title/Versions/a/Media/Café.wav').existsSync(), isTrue);
+      final after = file('$_title/Versions/a/a.rpp').readAsBytesSync();
       expect(_isUtf8(after), isFalse);
       final text = latin1.decode(after);
       expect(text, contains(r'FILE "Media\Café.wav"'));

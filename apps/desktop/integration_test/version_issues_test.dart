@@ -27,7 +27,8 @@ void main() {
 
   const song = 'Band/Artist/Album/Song';
 
-  String project() => File(h.path('$song/v1/v1.rpp')).readAsStringSync();
+  String project() =>
+      File(h.path('$song/Versions/v1/v1.rpp')).readAsStringSync();
 
   Future<void> tapText(WidgetTester tester, String text) async {
     // The version pane scrolls: the action may be below the window.
@@ -48,7 +49,7 @@ void main() {
       '  <TRACK',
       '    <ITEM',
       '      <SOURCE WAVE',
-      '        FILE "../wave/kick.wav"',
+      '        FILE "../../wave/kick.wav"',
       '      >',
       '    >',
       '  >',
@@ -56,7 +57,7 @@ void main() {
       '',
     ].join('\n');
     final date = DateTime(2024, 3, 4, 5, 6, 7);
-    File(h.path('$song/v1/v1.rpp'))
+    File(h.path('$song/Versions/v1/v1.rpp'))
       ..createSync(recursive: true)
       ..writeAsStringSync(
         setExtState(
@@ -103,8 +104,8 @@ void main() {
       expect(find.text(line), findsOne, reason: line);
     }
     // The media listed, here and in the details of the version.
-    expect(find.text('../wave/kick.wav'), findsWidgets);
-    expect(find.text('Projects directly in the title folder'), findsOne);
+    expect(find.text('../../wave/kick.wav'), findsWidgets);
+    expect(find.text('Projects outside a version folder'), findsOne);
 
     // The render target first (the media fix would set it too, #263):
     // only its line changes, the date is kept.
@@ -123,7 +124,7 @@ void main() {
     );
     expect(project(), contains('RENDER_FILE Renders'));
     expect(project().replaceAll('RENDER_FILE Renders', ''), other);
-    expect(File(h.path('$song/v1/v1.rpp')).lastModifiedSync(), date);
+    expect(File(h.path('$song/Versions/v1/v1.rpp')).lastModifiedSync(), date);
 
     // The media of the version: previewed, then brought into its Media.
     await tapText(tester, 'Organize the media of this version…');
@@ -150,7 +151,10 @@ void main() {
       reason: 'media organized',
     );
     await tapText(tester, 'Close');
-    expect(File(h.path('$song/v1/Media/kick.wav')).existsSync(), isTrue);
+    expect(
+      File(h.path('$song/Versions/v1/Media/kick.wav')).existsSync(),
+      isTrue,
+    );
     expect(File(h.path('$song/wave/kick.wav')).existsSync(), isFalse);
     expect(project(), contains('RECORD_PATH Media'));
     expect(project(), contains('RENDER_FILE Renders'));

@@ -373,7 +373,7 @@ void main() {
           expect(reported.map((i) => i.path), ['$song/samples/hat.wav']);
           expect(reported.single.detail, '$song/tracks.rpp');
           expect(report.items[ReportKind.mediaMoved]!.map((i) => i.path), [
-            '$song/tracks/Media/loose.wav',
+            '$song/Versions/tracks/Media/loose.wav',
           ]);
         });
       });

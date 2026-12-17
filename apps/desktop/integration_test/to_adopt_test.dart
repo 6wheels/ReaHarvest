@@ -78,9 +78,13 @@ void main() {
   }
 
   testWidgets('adopts versions and separates Save As copies', (tester) async {
-    final song = h.copyCleanProject('Band/Artist/Album/Song/v1/v1.rpp');
-    h.copyCleanProject('Band/Artist/Album/Song/v2/v2.rpp');
-    final ballad = h.copyCleanProject('Band/Artist/Album/Ballad/v1/v1.rpp');
+    final song = h.copyCleanProject(
+      'Band/Artist/Album/Song/Versions/v1/v1.rpp',
+    );
+    h.copyCleanProject('Band/Artist/Album/Song/Versions/v2/v2.rpp');
+    final ballad = h.copyCleanProject(
+      'Band/Artist/Album/Ballad/Versions/v1/v1.rpp',
+    );
     // Adoption keeps the date of the project (SPEC §4.2, #146).
     final date = DateTime(2020, 5, 6, 7, 8, 9);
     File(ballad).setLastModifiedSync(date);
@@ -147,8 +151,9 @@ void main() {
     await adopt(tester, 'intro');
     expect(find.text('intro'), findsWidgets);
     await back(tester);
-    File(song).copySync(h.path('Band/Artist/Album/Song/v1/v1 copy.rpp'));
-    final copy = h.path('Band/Artist/Album/Song/v1/v1 copy.rpp');
+    File(song)
+        .copySync(h.path('Band/Artist/Album/Song/Versions/v1/v1 copy.rpp'));
+    final copy = h.path('Band/Artist/Album/Song/Versions/v1/v1 copy.rpp');
     final before = h.tasks.length;
     final scanning = h.scans.scanAll();
     await waitFor(

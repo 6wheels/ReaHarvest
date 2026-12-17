@@ -174,7 +174,7 @@ final class Version {
   });
 
   /// Path of the `.RPP` relative to the title folder, `/`-separated:
-  /// `<version>/<version>.RPP` in layout libraries, possibly nested in a
+  /// `Versions/<version>/<version>.RPP` in layout libraries, possibly nested in a
   /// free tree (SPEC §3.3). Not part of the identity.
   final String fileName;
 
@@ -225,6 +225,11 @@ final class Version {
   final String? renderFile;
 
   bool get isAdopted => metadata != null;
+
+  /// [fileName] as shown: below the `Versions/` folder of a layout title
+  /// (`<version>/<version>.RPP`), whole in a free tree.
+  String get displayPath =>
+      folder == null ? fileName : fileName.substring(fileName.indexOf('/') + 1);
 
   /// This version with [metadata] instead of its own.
   Version withMetadata(VersionMetadata metadata) => _copy(metadata: metadata);
