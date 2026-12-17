@@ -92,6 +92,8 @@ class WindowBehavior {
         notifier.cancel(t.id);
       }
     }
+    // The last settings change may still be written.
+    await ref.read(settingsProvider.notifier).savesEnded;
     await _shell.destroy();
   }
 

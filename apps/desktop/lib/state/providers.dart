@@ -47,6 +47,10 @@ class SettingsNotifier extends Notifier<AppSettings> {
     return _saving = _saving.then(save, onError: save);
   }
 
+  /// Completes once every queued save has ended; a failed save does not
+  /// block it (its error reaches the caller of [change]).
+  Future<void> get savesEnded => _saving.then((_) {}, onError: (_) {});
+
   @protected
   Future<void> persist(AppSettings settings) =>
       ref.read(settingsFileProvider).save(settings);

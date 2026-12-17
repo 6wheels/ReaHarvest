@@ -18,6 +18,20 @@ import 'package:reaharvest_library/reaharvest_library.dart';
 
 import 'helpers.dart';
 
+/// Settings whose save ends when [until] completes.
+class _SlowSave extends SettingsNotifier {
+  _SlowSave(this.until);
+
+  final Future<void> until;
+  final saved = <AppSettings>[];
+
+  @override
+  Future<void> persist(AppSettings settings) async {
+    await until;
+    saved.add(settings);
+  }
+}
+
 void main() {
   late FakeShell shell;
   late ProviderContainer container;
@@ -89,6 +103,31 @@ void main() {
     await behavior().closeRequested();
     expect(shell.calls, ['hide', 'show', 'destroy']);
     expect(asked, isEmpty);
+  });
+
+  test('quitting waits for a pending settings save', () async {
+    final saving = Completer<void>();
+    final slow = _SlowSave(saving.future);
+    container.dispose();
+    container = ProviderContainer(
+      overrides: [
+        initialSettingsProvider.overrideWithValue(
+          AppSettings(identity: const LocalIdentity(MemberId('M'), 'Alice')),
+        ),
+        settingsProvider.overrideWith(() => slow),
+        windowShellProvider.overrideWithValue(shell),
+      ],
+    );
+    addTearDown(container.dispose);
+    unawaited(change((s) => s.copyWith(textScale: 1.2)));
+    final quitting = behavior().quit();
+    await pumpEventQueue();
+    expect(shell.calls, isNot(contains('destroy')));
+
+    saving.complete();
+    await quitting;
+    expect(shell.calls, ['destroy']);
+    expect(slow.saved, hasLength(1));
   });
 
   test('quitting asks first while a task runs or waits', () async {
