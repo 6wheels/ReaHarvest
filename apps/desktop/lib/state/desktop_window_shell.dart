@@ -92,10 +92,14 @@ class DesktopWindowShell implements WindowShell {
   Future<void> show() async {
     final window = _window;
     if (window == null) return;
-    window.isVisibleInTaskbar = true;
-    if (window.isMinimized) window.restore();
-    window.show();
-    window.focus();
+    // Shown after a frame: else its erased background shows until the next
+    // frame (#224).
+    await showAfterFrame(() {
+      window.isVisibleInTaskbar = true;
+      if (window.isMinimized) window.restore();
+      window.show();
+      window.focus();
+    });
   }
 
   @override

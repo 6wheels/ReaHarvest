@@ -139,6 +139,31 @@ void main() {
     end.complete();
   });
 
+  testWidgets('the window is shown after a frame is drawn', (tester) async {
+    var shown = false;
+    final done = showAfterFrame(() => shown = true);
+    await tester.idle();
+    expect(shown, isFalse);
+    expect(tester.binding.hasScheduledFrame, isTrue);
+
+    await tester.pump();
+    await done;
+    expect(shown, isTrue);
+  });
+
+  testWidgets('the window is shown anyway when no frame comes', (tester) async {
+    var shown = false;
+    final done = showAfterFrame(() => shown = true);
+    await tester.binding.delayed(const Duration(milliseconds: 99));
+    expect(shown, isFalse);
+
+    await tester.binding.delayed(const Duration(milliseconds: 1));
+    await done;
+    expect(shown, isTrue);
+    // The frame asked for is still drawn.
+    await tester.pump();
+  });
+
   testWidgets('the System page sets the tray and the project option', (
     tester,
   ) async {
