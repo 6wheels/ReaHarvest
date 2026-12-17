@@ -1,5 +1,6 @@
 import 'dart:ui' show Locale, PlatformDispatcher;
 
+import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:reaharvest_library/reaharvest_library.dart';
 
@@ -113,3 +114,16 @@ class WindowBehavior {
 }
 
 final windowBehaviorProvider = Provider<WindowBehavior>(WindowBehavior.new);
+
+/// Draws a frame, even while the window is hidden, then runs [show]: the
+/// window shown again shows its content at once, not its background. When no
+/// frame ends within [guard], [show] runs anyway.
+Future<void> showAfterFrame(
+  void Function() show, {
+  Duration guard = const Duration(milliseconds: 100),
+}) async {
+  final binding = SchedulerBinding.instance;
+  binding.scheduleForcedFrame();
+  await binding.endOfFrame.timeout(guard, onTimeout: () {});
+  show();
+}
