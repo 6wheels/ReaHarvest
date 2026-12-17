@@ -13,7 +13,9 @@ import 'package:reaharvest/state/tasks.dart';
 import 'package:reaharvest/ui/library/title_card.dart';
 import 'package:reaharvest/ui/library_setup/first_run_wizard.dart';
 import 'package:reaharvest/ui/to_sort/version_fields.dart';
+import 'package:reaharvest/window_shown.dart';
 import 'package:reaharvest_domain/reaharvest_domain.dart';
+import 'package:reaharvest_index/reaharvest_index.dart' show xxh3Hasher;
 import 'package:reaharvest_repository/reaharvest_repository.dart';
 
 import 'harness.dart';
@@ -415,5 +417,58 @@ void main() {
     expect(second.folder, isNot(first.folder));
     expect(second.inventory.isComplete, isTrue);
     expect(second.journal.length, isNonZero);
+  });
+
+  testWidgets('at launch, the startup scan runs once the window is shown and '
+      'an interrupted fix is offered (#298)', (tester) async {
+    const take = 'Artist/Album/Song/v1/Alice/take.rpp';
+    h.copyCleanProject('Band/Artist/Album/Song/v1/v1.rpp');
+    h.copyCleanProject('Band/$take');
+    await h.writeSettings();
+    await h.start(tester);
+    await tapText(tester, 'Later');
+    await h.addLibrary(
+      tester,
+      'Band',
+      Layout.classic(),
+      knownValues: const [
+        KnownValue('Artist', [KnownValue('Album')]),
+      ],
+    );
+    // The application stops during a lift, right after its move.
+    await tester.runAsync(() async {
+      final storage = MountedFolderStorage(h.path('Band'));
+      final migration = Migration.start(storage);
+      await migration.inventory.take(xxh3Hasher(storage));
+      await migration.journal.startFix('organizeTitle', take);
+      await migration.storage.move(take, 'Artist/Album/Song/take.rpp');
+    });
+    await h.restart(tester);
+    expect(h.tasks, isEmpty);
+
+    // `main()` starts the scan with the same call, on the window shown and
+    // the first frame.
+    final firstFrame = Completer<void>();
+    final windowShown = Completer<void>();
+    final started = startWhenShown(
+      Future.wait([firstFrame.future, windowShown.future]),
+      () => h.migration.startup(),
+    );
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(h.tasks, isEmpty);
+    expect(find.text('A fix was interrupted'), findsNothing);
+
+    firstFrame.complete();
+    windowShown.complete();
+    await waitForText(tester, 'A fix was interrupted');
+    await started;
+    expect(h.tasks, isNotEmpty);
+    expect(
+      find.text(
+        'The fix of $take in Band did not finish. Undo it to put its files '
+        'back; no other fix can run on this library until then.',
+      ),
+      findsOne,
+    );
   });
 }
