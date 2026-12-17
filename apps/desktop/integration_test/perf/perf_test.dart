@@ -21,19 +21,9 @@ import 'package:reaharvest_domain/reaharvest_domain.dart';
 import 'package:reaharvest_library/reaharvest_library.dart';
 
 import '../harness.dart';
+import 'perf_helpers.dart';
 
 const _library = String.fromEnvironment('REAHARVEST_PERF_LIBRARY');
-
-/// Time of a frame: its slowest side, build or raster, in milliseconds.
-double _frameMs(FrameTiming t) =>
-    (t.buildDuration > t.rasterDuration ? t.buildDuration : t.rasterDuration)
-        .inMicroseconds /
-    1000;
-
-double _percentile(List<double> values, double fraction) {
-  final sorted = [...values]..sort();
-  return sorted[(fraction * sorted.length).ceil().clamp(1, sorted.length) - 1];
-}
 
 void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
@@ -46,26 +36,10 @@ void main() {
     await h.start(tester);
     await tapText(tester, 'Later');
 
-    var frames = <double>[];
-    final timed = <FrameTiming>[];
-    void onTimings(List<FrameTiming> timings) {
-      timed.addAll(timings);
-      frames.addAll(timings.map(_frameMs));
-    }
-
-    binding.addTimingsCallback(onTimings);
-    addTearDown(() => binding.removeTimingsCallback(onTimings));
-
-    // The timings reach the callback some time after their frames.
-    Future<List<double>> collect(Future<void> Function() action) async {
-      frames = [];
-      await action();
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(seconds: 2)),
-      );
-      await tester.pump();
-      return frames;
-    }
+    final recorder = FrameRecorder(binding, tester);
+    addTearDown(recorder.dispose);
+    final timed = recorder.timed;
+    final collect = recorder.collect;
 
     // B6: the frames built while the first scan runs, the library having no
     // index yet. The window is on the clock of the engine, like B5.
@@ -93,7 +67,7 @@ void main() {
       for (final t in timed)
         if (t.timestampInMicroseconds(FramePhase.buildStart) >= scanStart &&
             t.timestampInMicroseconds(FramePhase.buildStart) <= scanEnd)
-          _frameMs(t),
+          frameMs(t),
     ];
     await tapText(tester, 'Close');
     expect(h.container.read(titlesProvider), hasLength(1000));
@@ -114,11 +88,7 @@ void main() {
         )
         .position;
     final scrollFrames = await collect(() async {
-      const steps = 200;
-      for (var i = 1; i <= steps; i++) {
-        position.jumpTo(position.maxScrollExtent * i / steps);
-        await tester.pump(const Duration(milliseconds: 16));
-      }
+      await scrollThrough(tester, position);
     });
     position.jumpTo(0);
     await tester.pumpAndSettle();
@@ -163,10 +133,10 @@ void main() {
     expect(scanFrames, isNotEmpty);
     expect(scrollFrames, isNotEmpty);
     binding.reportData = {
-      'B4 p90': _percentile(scrollFrames, 0.9),
-      'B4 max': _percentile(scrollFrames, 1),
+      'B4 p90': percentile(scrollFrames, 0.9),
+      'B4 max': percentile(scrollFrames, 1),
       'B5': typing[typing.length ~/ 2],
-      'B6': _percentile(scanFrames, 1),
+      'B6': percentile(scanFrames, 1),
     };
   });
 }
