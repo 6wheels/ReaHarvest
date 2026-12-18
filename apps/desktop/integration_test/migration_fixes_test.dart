@@ -563,4 +563,51 @@ void main() {
       findsOne,
     );
   });
+
+  testWidgets('organizing a title twice leaves its version folders '
+      'unchanged (#297)', (tester) async {
+    const song = 'Band/Artist/Album/Song';
+    // Two versions with the same label.
+    h.copyCleanProject('$song/a/v1.rpp');
+    h.copyCleanProject('$song/b/v1.rpp');
+    await h.writeSettings();
+    await h.start(tester);
+    await tapText(tester, 'Later');
+    await h.addLibrary(
+      tester,
+      'Band',
+      Layout.classic(),
+      knownValues: const [
+        KnownValue('Artist', [KnownValue('Album')]),
+      ],
+    );
+    final id = h.settings.libraries.single.id;
+    final library = h.container.read(indexedLibrariesProvider)[id]!;
+    Future<void> organize() async {
+      final result = h.container.read(localIndexProvider).scanResult(id)!;
+      await runFixes(tester, h, id, [
+        for (final candidate in result.candidates)
+          proposeFix(candidate, library, nodes: result.nodes),
+      ]);
+      expect(find.textContaining(lost), findsNothing);
+      await tapText(tester, 'Close');
+    }
+
+    final versions = Directory(h.path('$song/Versions'));
+    List<String> names() => [
+      for (final e in versions.listSync())
+        e.path.split(Platform.pathSeparator).last,
+    ]..sort();
+    List<String> tree() =>
+        [for (final e in versions.listSync(recursive: true)) e.path]..sort();
+
+    await organize();
+    expect(names(), ['v1', 'v1 (2)']);
+    final before = tree();
+
+    // Nothing new to organize: nothing moves nor is renamed.
+    await organize();
+    expect(names(), ['v1', 'v1 (2)']);
+    expect(tree(), before);
+  });
 }

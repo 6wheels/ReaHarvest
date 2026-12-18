@@ -759,6 +759,94 @@ void main() {
       ]);
     });
 
+    test('versions with the same label, organized once, planned again: '
+        'they stay where they are (#297)', () {
+      ProjectFacts adopted(String id) => ProjectFacts(
+        const [],
+        recordPath: const ['Media', ''],
+        renderFile: 'Renders',
+        versionId: VersionId(id),
+      );
+      const one = '$song/Versions/v1';
+      const two = '$song/Versions/v1 (2)';
+      List<String> planned(List<FixVersion> versions) => [
+        for (final op in planFix(
+          organize(versions),
+          facts(
+            dirs: {
+              '$song/Versions',
+              for (final dir in [one, two]) ...{
+                dir,
+                '$dir/Media',
+                '$dir/Renders',
+              },
+            },
+            projects: {
+              '$one/v1.rpp': adopted('01JONE'),
+              '$two/v1.rpp': adopted('01JTWO'),
+            },
+          ),
+        ).operations)
+          '$op',
+      ];
+      final first = version('$one/v1.rpp', 'v1');
+      final second = version('$two/v1.rpp', 'v1');
+
+      // Only their node file entries: nothing moved, renamed or created.
+      const entries = [
+        'version 01JONE in $song: v1',
+        'version 01JTWO in $song: v1',
+      ];
+      expect(planned([first, second]), entries);
+      expect(planned([second, first]), entries.reversed);
+    });
+
+    test('a variant in another case stays where it is (#297)', () {
+      final plan = planFix(
+        organize([version('$song/Versions/V1 (2)/a.rpp', 'v1')]),
+        facts(
+          dirs: {'$song/Versions', '$song/Versions/V1 (2)'},
+          projects: {'$song/Versions/V1 (2)/a.rpp': project(const [])},
+        ),
+      );
+
+      expect(files(plan), isEmpty);
+      expect(plan.blocked.items[ReportKind.fileRenamed], isNull);
+    });
+
+    test('a variant of another label is moved (#297)', () {
+      for (final name in ['v10 (2)', 'v1x (2)']) {
+        final plan = planFix(
+          organize([version('$song/Versions/$name/a.rpp', 'v1')]),
+          facts(
+            dirs: {'$song/Versions', '$song/Versions/$name'},
+            projects: {'$song/Versions/$name/a.rpp': project(const [])},
+          ),
+        );
+
+        expect(files(plan), [
+          'move $song/Versions/$name -> $song/Versions/v1',
+        ], reason: name);
+      }
+    });
+
+    test('a folder is a variant of the proposed one only as written by '
+        'the plan (#297)', () {
+      for (final name in ['v1 (1)', 'v1 (02)', 'v1 (+2)', 'v1 ()', 'v1 (2)x']) {
+        final plan = planFix(
+          organize([version('$song/Versions/$name/a.rpp', 'v1')]),
+          facts(
+            dirs: {'$song/Versions', '$song/Versions/$name'},
+            projects: {'$song/Versions/$name/a.rpp': project(const [])},
+          ),
+        );
+
+        expect(files(plan), [
+          'move $song/Versions/$name -> $song/Versions/v1',
+        ], reason: name);
+      }
+    });
+
     group('render folder and backups (#263)', () {
       /// Render folder and pattern written by each project rewrite of
       /// [plan], by path.
