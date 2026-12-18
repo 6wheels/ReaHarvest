@@ -25,7 +25,7 @@ typedef LibraryIssue = ({
 /// ([RootKind.name]).
 typedef _Key = (LibraryId, String);
 
-const _schemaVersion = 19;
+const _schemaVersion = 20;
 
 /// Milliseconds a writing connection waits for another writer: a library
 /// write lasts a few seconds at most.

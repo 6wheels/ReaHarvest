@@ -2015,7 +2015,7 @@ class _CandidateCardSpecimenState extends State<_CandidateCardSpecimen> {
     issues: const [
       'Titles placed too high · 1',
       'Folders at the wrong level · 1',
-      'Member subfolders · 1',
+      'Projects outside a version folder · 1',
     ],
     fix: 'Organize into version folders at Rock/_Unassigned/Paper Boats',
     moves: const ['Move Jazz/Paper Boats → Jazz/_Unassigned/Paper Boats'],

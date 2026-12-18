@@ -55,7 +55,7 @@ Title _indexed(LibraryEntry entry, String path) =>
     Title(id: NodeId(path), libraryId: entry.id, path: path, levels: const {});
 
 /// A title placed too high under a folder at the wrong level: both moves
-/// composed (SPEC §5.8 step 4), a member subfolder.
+/// composed (SPEC §5.8 step 4), a project in a member subfolder.
 final _composed = ScanCandidate(
   root: 'Jazz/Song',
   versions: [_version('Alice/take.rpp'), _version('mix.rpp')],
@@ -74,7 +74,9 @@ final _composed = ScanCandidate(
         target: 'Rock',
       ),
     ],
-    ReportKind.memberFolder: const [ReportItem('Jazz/Song/Alice', 'Alice')],
+    ReportKind.projectInTitleFolder: const [
+      ReportItem('Jazz/Song/Alice/take.rpp'),
+    ],
   }),
 );
 
@@ -299,7 +301,7 @@ void main() {
     expect(find.text('Song'), findsOne);
     expect(find.text('Copy'), findsOne);
     expect(find.text('Titles placed too high · 1'), findsOne);
-    expect(find.text('Member subfolders · 1'), findsOne);
+    expect(find.text('Projects outside a version folder · 1'), findsOne);
     expect(find.text('Owner'), findsWidgets);
     expect(find.text('Member'), findsNothing);
     expect(
@@ -469,7 +471,7 @@ organizeTitle Jazz/Song -> Jazz/_Unassigned/Song, forced
               ),
             ]
           else
-            ReportKind.memberFolder: [ReportItem('$root/Alice', 'Alice')],
+            ReportKind.projectInTitleFolder: [ReportItem('$root/a.rpp')],
         }),
       );
     }

@@ -52,7 +52,7 @@ void main() {
   ) async {
     for (final path in [
       'Band/Artist/Album/Song/Versions/v1/v1.rpp',
-      // Member and status subfolders in a version folder.
+      // Projects below a version folder: in no version folder.
       'Band/Artist/Album/Song/Versions/v1/Alice/take.rpp',
       'Band/Artist/Album/Song/Versions/v1/mix/final.rpp',
       // An album at the artist level.
@@ -102,7 +102,7 @@ void main() {
       'Folders at the wrong level · 1',
       'Organize into version folders at Artist/Album/Ballad',
       'Move Album → Artist/Album',
-      'Projects below a version folder · 2',
+      'Projects outside a version folder · 2',
       'Projects above the title level · 1',
       'Organize into version folders at Artist/_Unassigned/loose',
       'Copies of the same version (Save As) · 2',

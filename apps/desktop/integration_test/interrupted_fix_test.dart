@@ -23,8 +23,9 @@ void main() {
 
   const title = 'A fix was interrupted';
 
-  /// The issue line of the title card in "To sort" (#149).
-  const tooDeep = 'Projects below a version folder · 1';
+  /// The issue line of the title card in "To sort" (#149): `v1/v1.rpp` and
+  /// [take], both outside `Versions/`.
+  const outsideVersions = 'Projects outside a version folder · 2';
   final ballad = OrganizeTitle('Live/Ballad', 'Artist/Live/Ballad', [
     const FixVersion('Live/Ballad/v1/v1.rpp', folder: 'v1', label: 'v1'),
   ], level: 'title');
@@ -116,7 +117,7 @@ void main() {
     // Its item is to sort again, and can be fixed.
     await tester.tap(find.textContaining('TO SORT //'));
     await tester.pumpAndSettle();
-    expect(find.text(tooDeep), findsOne);
+    expect(find.text(outsideVersions), findsOne);
     await runFixes(tester, h, library, [
       OrganizeTitle('Artist/Album/Song', 'Artist/Album/Song', [
         const FixVersion(take, folder: 'take', label: 'take'),

@@ -333,7 +333,7 @@ final class _Scanner {
       await _scanLayout(ordered, layout);
       _group(layout);
       await _readCandidates();
-      _checkGroups(layout);
+      _checkGroups();
       _findDuplicates();
       _findKnownElsewhere(layout);
       _findOutsideFiles();
@@ -399,7 +399,7 @@ final class _Scanner {
       await _readCandidates(statOutside: true);
       _findOtherFiles();
       if (groups[dir] case final projects?) {
-        _checkFolders(dir, projects, layout);
+        _checkFolders(dir, projects);
       }
     }
     final orphanNodes = _orphanNodes();
@@ -772,9 +772,9 @@ final class _Scanner {
   }
 
   /// Checks the folders of every candidate (once its copies are known).
-  void _checkGroups(Layout layout) {
+  void _checkGroups() {
     for (final MapEntry(key: root, value: projects) in groups.entries) {
-      if (!shallow.contains(root)) _checkFolders(root, projects, layout);
+      if (!shallow.contains(root)) _checkFolders(root, projects);
     }
   }
 
@@ -823,16 +823,12 @@ final class _Scanner {
   }
 
   /// Reports the folders of the candidate title folder [root] holding its
-  /// [projects]: projects in no version folder (directly in it, in
-  /// `Versions/` or in another subfolder), member and status subfolders
-  /// (`<title>/<member>/…`, `<title>/<status>/…`,
-  /// `<title>/<member>/<status>/…`), version folders holding several
-  /// projects, and projects below a version folder (SPEC §3.2, §5.8 step
-  /// 3). A subfolder of `Versions/` is a version folder; outside it, a
-  /// subfolder is a member folder when named after a declared member, a
-  /// status folder when named after a status, and a version folder below
-  /// them.
-  void _checkFolders(String root, List<StorageEntry> all, Layout layout) {
+  /// [projects]: projects in no version folder (anywhere in the title but
+  /// directly in a subfolder of its `Versions/`: directly in the title or
+  /// in `Versions/`, in any other subfolder at any depth, whatever its
+  /// name), and version folders holding several projects (SPEC §3.2, §5.8
+  /// step 3).
+  void _checkFolders(String root, List<StorageEntry> all) {
     final projects = [
       for (final e in all)
         if (!projectCopies.contains(e.path) && !folderCopies.contains(e.path))
@@ -844,56 +840,19 @@ final class _Scanner {
       final rest = folder == root
           ? <String>[]
           : folder.substring(root.isEmpty ? 0 : root.length + 1).split('/');
-      var base = root;
-      var grouped = false;
-      // `Versions/` holds the version folders, no member or status folder.
-      final inVersions = rest.isNotEmpty && isVersionsFolder(rest.first);
-      if (inVersions) rest.removeAt(0);
-      final member = rest.isEmpty || inVersions ? null : _member(rest.first);
-      if (member != null) {
-        base = joinPath(base, rest.removeAt(0));
+      // `Versions/<version>/`, `Versions/Versions/` (reserved) aside.
+      if (rest.length == 2 &&
+          isVersionsFolder(rest.first) &&
+          !isVersionsFolder(rest.last)) {
+        versionFolders
+            .putIfAbsent(folder, () => [])
+            .add(p.posix.basename(e.path));
+      } else {
         _issue(
-          ReportKind.memberFolder,
-          ReportItem(base, member.name),
+          ReportKind.projectInTitleFolder,
+          ReportItem(e.path),
           candidate: root,
         );
-        grouped = true;
-      }
-      final status = rest.isEmpty || inVersions ? null : _status(rest.first);
-      if (status != null) {
-        base = joinPath(base, rest.removeAt(0));
-        _issue(
-          ReportKind.statusFolder,
-          ReportItem(base, status),
-          candidate: root,
-        );
-        grouped = true;
-      }
-      switch (rest.length) {
-        // Directly in the title or in `Versions/`, in a subfolder of the
-        // title outside `Versions/`, or in `Versions/Versions/` (reserved,
-        // no version folder): in no version folder.
-        case 0 when !grouped:
-        case 1 when !grouped && !inVersions:
-        case 1 when inVersions && isVersionsFolder(rest.first):
-          _issue(
-            ReportKind.projectInTitleFolder,
-            ReportItem(e.path),
-            candidate: root,
-          );
-        case 0:
-          break;
-        case 1:
-          versionFolders
-              .putIfAbsent(folder, () => [])
-              .add(p.posix.basename(e.path));
-        // Lifted into its title only: no fix for another candidate.
-        case _ when titles.any((t) => t.path == root):
-          _issue(
-            ReportKind.projectTooDeep,
-            ReportItem.misplaced(e.path, level: layout.leaf, target: root),
-            candidate: root,
-          );
       }
     }
     for (final MapEntry(key: folder, value: names) in versionFolders.entries) {
@@ -906,16 +865,6 @@ final class _Scanner {
       }
     }
   }
-
-  /// Declared member named [folder] (ignoring case), if any.
-  Member? _member(String folder) => library.members
-      .where((m) => m.name.toLowerCase() == folder.toLowerCase())
-      .firstOrNull;
-
-  /// Default status named exactly [folder] (ignoring case), if any: a
-  /// shorter name (`Mix`) may be a version.
-  static String? _status(String folder) =>
-      Title.defaultStatuses.where((s) => s == folder.toLowerCase()).firstOrNull;
 
   /// Whether the folder [dir] is or lies in a reserved folder, `Versions`
   /// aside: its projects belong to their title.

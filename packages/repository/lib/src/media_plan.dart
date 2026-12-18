@@ -263,8 +263,9 @@ final class RewriteProject extends MediaOperation {
 /// Operations of a fix, in order, and what is left intact or reported with
 /// its reason ([ReportKind.missingMedia], [ReportKind.externalMedia],
 /// [ReportKind.referencedByPlugin], [ReportKind.referencedByProject],
-/// [ReportKind.projectUnreadable], [ReportKind.statusFolderUnmatched],
-/// [ReportKind.targetExists], [ReportKind.fixFailed]).
+/// [ReportKind.projectUnreadable], [ReportKind.targetExists],
+/// [ReportKind.fixFailed]), and the owners and statuses proposed from a
+/// folder name ([ReportKind.ownerFromFolder], [ReportKind.statusFromFolder]).
 typedef MediaPlan = ({List<MediaOperation> operations, Report blocked});
 
 /// Counts of a [MediaPlan], for its preview.
@@ -338,7 +339,9 @@ MediaPlanCounts countPlan(MediaPlan plan) {
 ///   folder set to `Renders` unless it already lies there (with the render
 ///   pattern `$project` when it has none), the version
 ///   adopted when it has no id, and its label, owner and status set in the
-///   node file of the title.
+///   node file of the title; an owner or a status kept from the name of a
+///   folder is reported with that folder ([ReportKind.ownerFromFolder],
+///   [ReportKind.statusFromFolder]).
 /// - The REAPER backups of a project moving alone into a new folder follow
 ///   it, beside it: `<name>.rpp-bak` and `<name>-<date>_<time>.rpp-bak` of
 ///   its folder ([isBackupOf]), and each subfolder of its folder holding
@@ -1082,8 +1085,13 @@ final class _Planner {
       );
     }
     rewrittenRefs[source.toLowerCase()] = references;
-    if (v.statusFolder case final folder? when v.status == null) {
-      report(ReportKind.statusFolderUnmatched, ReportItem(path, folder));
+    if (!mediaOnly) {
+      if (v.ownerFolder case final folder? when v.owner != null) {
+        report(ReportKind.ownerFromFolder, ReportItem(path, folder));
+      }
+      if (v.statusFolder case final folder? when v.status != null) {
+        report(ReportKind.statusFromFolder, ReportItem(path, folder));
+      }
     }
     return null;
   }

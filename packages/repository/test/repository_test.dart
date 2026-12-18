@@ -251,23 +251,18 @@ void main() {
       expect(song.versions[0].isAdopted, isTrue);
       expect(song.versions[1].isAdopted, isFalse);
       expect(layoutIssues(result), {
-        ReportKind.projectTooDeep: [
-          for (final path in [
-            'Alice/mix/a.rpp',
-            'Versions/v2/old-takes/take.rpp',
-          ])
-            ReportItem.misplaced(
-              'band/album/song/$path',
-              level: lib.layout!.leaf,
-              target: 'band/album/song',
-            ),
-        ],
         ReportKind.projectTooShallow: [
           for (final path in ['band/loose.rpp', 'root.rpp'])
             ReportItem.misplaced(path, level: lib.layout!.leaf),
         ],
+        // At any depth, whatever the folders in between.
         ReportKind.projectInTitleFolder: [
-          const ReportItem('band/album/song/loose.rpp'),
+          for (final path in [
+            'Alice/mix/a.rpp',
+            'Versions/v2/old-takes/take.rpp',
+            'loose.rpp',
+          ])
+            ReportItem('band/album/song/$path'),
         ],
         ReportKind.duplicateVersionId: [
           for (final path in [
@@ -312,7 +307,6 @@ void main() {
       expect(
         result.candidates.last.issues.items.keys,
         unorderedEquals([
-          ReportKind.projectTooDeep,
           ReportKind.projectInTitleFolder,
           ReportKind.duplicateVersionId,
           ReportKind.otherFile,
@@ -891,7 +885,7 @@ void main() {
         put('$song/Alice/v2/v2.rpp', unknown);
         put('$song/Alice/mixing/m1.rpp', unknown);
         put('$song/Alice/mixing/m2.rpp', unknown);
-        // Only the exact name of a status: no status folder.
+        put('$song/Drafting/Alice/v1/x.rpp', unknown);
         put('$song/Mix/Mix.rpp', unknown);
         put('$song/done/d.rpp', unknown);
         put('$song/loose.rpp', unknown);
@@ -914,6 +908,7 @@ void main() {
           'Alice/mixing/m1.rpp',
           'Alice/mixing/m2.rpp',
           'Alice/v2/v2.rpp',
+          'Drafting/Alice/v1/x.rpp',
           'Mix/Mix.rpp',
           'Versions/direct.rpp',
           'Versions/v1/takes/t.rpp',
@@ -929,18 +924,19 @@ void main() {
           'Versions/v3/a.rpp',
           'Versions/v3/b.rpp',
         ]);
+        // Member, status or any other folders, at any depth: projects in no
+        // version folder, the folders in between not reported.
         expect(issuesOf(result, song), {
-          ReportKind.projectTooDeep: [
-            ReportItem.misplaced(
-              '$song/Versions/v1/takes/t.rpp',
-              level: lib.layout!.leaf,
-              target: song,
-            ),
-          ],
           ReportKind.projectInTitleFolder: [
             for (final path in [
+              'Alice/mixing/m1.rpp',
+              'Alice/mixing/m2.rpp',
+              'Alice/v2/v2.rpp',
+              'Drafting/Alice/v1/x.rpp',
               'Mix/Mix.rpp',
               'Versions/direct.rpp',
+              'Versions/v1/takes/t.rpp',
+              'done/d.rpp',
               'loose.rpp',
               'old/old.rpp',
             ])
@@ -948,11 +944,6 @@ void main() {
           ],
           ReportKind.severalProjectsInVersion: [
             const ReportItem('$song/Versions/v3', 'a.rpp\nb.rpp'),
-          ],
-          ReportKind.memberFolder: [const ReportItem('$song/Alice', 'Alice')],
-          ReportKind.statusFolder: [
-            const ReportItem('$song/Alice/mixing', 'mixing'),
-            const ReportItem('$song/done', 'done'),
           ],
         });
         // The issues of the library hold those of its candidates.
@@ -1035,7 +1026,6 @@ void main() {
         issuesOf(result, 'Band/Song').keys,
         unorderedEquals([
           ReportKind.titleTooHigh,
-          ReportKind.projectTooDeep,
           ReportKind.projectInTitleFolder,
         ]),
       );

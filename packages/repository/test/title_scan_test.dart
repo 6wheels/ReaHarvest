@@ -222,7 +222,9 @@ void main() {
       expect(result.corrupted, ['$song/Versions/bad/bad.rpp']);
       expect(result.orphanNodes, ['$song/Versions/v1/mix/.node.json']);
       expect(
-        result.issues.items[ReportKind.projectTooDeep]!.map((i) => i.path),
+        result.issues.items[ReportKind.projectInTitleFolder]!.map(
+          (i) => i.path,
+        ),
         ['$song/Versions/v1/mix/deep.rpp'],
       );
     });
@@ -292,12 +294,8 @@ void main() {
       expect(result.title!.levels, loose.levels);
       expect(result.title!.versions.single.fileName, 'Versions/v/v.rpp');
       expect(result.issues.items, {
-        ReportKind.projectTooDeep: [
-          ReportItem.misplaced(
-            'band/loose/Versions/v/sub/deep.rpp',
-            level: lib.layout!.leaf,
-            target: 'band/loose',
-          ),
+        ReportKind.projectInTitleFolder: [
+          const ReportItem('band/loose/Versions/v/sub/deep.rpp'),
         ],
       });
       expectAsFullScan(result, first, 'band/loose');

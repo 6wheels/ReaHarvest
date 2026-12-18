@@ -32,7 +32,6 @@ String reportKindLabel(AppLocalizations l10n, ReportKind kind) =>
       ReportKind.fileLost => l10n.reportFileLost,
       ReportKind.fixFailed => l10n.reportFixFailed,
       ReportKind.undoFailed => l10n.reportUndoFailed,
-      ReportKind.statusFolderUnmatched => l10n.reportStatusFolderUnmatched,
       ReportKind.targetExists => l10n.reportTargetExists,
       ReportKind.folderMoved => l10n.reportFolderMoved,
       ReportKind.fileRenamed => l10n.reportFileRenamed,
@@ -41,14 +40,11 @@ String reportKindLabel(AppLocalizations l10n, ReportKind kind) =>
       ReportKind.misplacedLevel => l10n.reportMisplacedLevel,
       ReportKind.unknownValue => l10n.reportUnknownValue,
       ReportKind.outsideLayout => l10n.reportOutsideLayout,
-      ReportKind.projectTooDeep => l10n.reportProjectTooDeep,
       ReportKind.projectTooShallow => l10n.reportProjectTooShallow,
       ReportKind.knownVersionElsewhere => l10n.reportKnownVersionElsewhere,
       ReportKind.projectInTitleFolder => l10n.reportProjectInTitleFolder,
       ReportKind.severalProjectsInVersion =>
         l10n.reportSeveralProjectsInVersion,
-      ReportKind.memberFolder => l10n.reportMemberFolder,
-      ReportKind.statusFolder => l10n.reportStatusFolder,
       ReportKind.duplicateVersionId => l10n.reportDuplicateVersionId,
       ReportKind.projectCopy => l10n.reportProjectCopy,
       ReportKind.orphanNode => l10n.orphanNodesTitle,
@@ -69,6 +65,8 @@ String reportKindLabel(AppLocalizations l10n, ReportKind kind) =>
       ReportKind.mediaMoved => l10n.reportMediaMoved,
       ReportKind.mediaCopied => l10n.reportMediaCopied,
       ReportKind.mediaNormalized => l10n.reportMediaNormalized,
+      ReportKind.ownerFromFolder => l10n.reportOwnerFromFolder,
+      ReportKind.statusFromFolder => l10n.reportStatusFromFolder,
       ReportKind.fixUndone => l10n.reportFixUndone,
     };
 

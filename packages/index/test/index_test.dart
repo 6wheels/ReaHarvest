@@ -169,11 +169,11 @@ void main() {
           titles: [song],
           nodes: {'Band': NodeFile(nodeId, 'artist')},
           issues: Report({
-            ReportKind.projectTooDeep: [
+            ReportKind.knownVersionElsewhere: [
               const ReportItem.misplaced(
                 'Band/First Album/Song/mix/x.rpp',
                 level: LayoutLevel('title'),
-                target: 'Band/First Album/Song',
+                target: 'Band/First Album/Other',
               ),
             ],
             ReportKind.projectTooShallow: [
@@ -226,11 +226,11 @@ void main() {
       expect(t.versions.last.recordPath, isNull);
       expect(restored.nodes['Band']!.id, nodeId);
       expect(restored.issues.items, {
-        ReportKind.projectTooDeep: [
+        ReportKind.knownVersionElsewhere: [
           const ReportItem.misplaced(
             'Band/First Album/Song/mix/x.rpp',
             level: LayoutLevel('title'),
-            target: 'Band/First Album/Song',
+            target: 'Band/First Album/Other',
           ),
         ],
         ReportKind.projectTooShallow: [
@@ -255,18 +255,20 @@ void main() {
       final all = index.issues();
       expect(all.map((i) => i.kind), [
         ReportKind.corrupted,
-        ReportKind.projectTooDeep,
         ReportKind.projectTooShallow,
+        ReportKind.knownVersionElsewhere,
         ReportKind.duplicateVersionId,
         ReportKind.duplicateVersionId,
         ReportKind.orphanNode,
       ]);
       expect(
         [for (final i in all) i.item.level?.key],
-        [null, 'title', 'gone', null, null, null],
+        [null, 'gone', 'title', null, null, null],
       );
       // By path, and by title candidate, in one root.
-      final deep = all.firstWhere((i) => i.kind == ReportKind.projectTooDeep);
+      final deep = all.firstWhere(
+        (i) => i.kind == ReportKind.knownVersionElsewhere,
+      );
       expect(index.issuesAt(lib.id, RootKind.workspace, deep.item.path), [
         deep,
       ]);
@@ -755,8 +757,10 @@ void main() {
       await rescanAndCompare(lib, one);
       expect(index.issues(kind: ReportKind.duplicateVersionId), isEmpty);
       expect(
-        index.issues(kind: ReportKind.projectTooDeep).single.item.path,
-        '$one/Versions/v/mix/deep.rpp',
+        index
+            .issues(kind: ReportKind.projectInTitleFolder)
+            .map((i) => i.item.path),
+        unorderedEquals(['$one/Versions/v/mix/deep.rpp', '$one/loose.rpp']),
       );
 
       // A copy keeping the id of another title: found again.
