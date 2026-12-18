@@ -158,8 +158,10 @@ Future<void> main() async {
   // the window shown may never come: the scan then starts a bit later.
   if (!_demo) {
     unawaited(
-      shownOrLate(shown)
-          .then((_) => container.read(migrationActionsProvider).startup()),
+      startWhenShown(
+        shown,
+        () => container.read(migrationActionsProvider).startup(),
+      ),
     );
   }
 }
