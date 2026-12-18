@@ -131,10 +131,10 @@ void main() {
     await showToSort(tester, inPage(find.text('1 selected')));
     await tapText(tester, 'Fix…');
     await confirm(tester);
-    expect(find.text('Folders moved · 1'), findsOne);
+    expect(find.text('Folders moved · 2'), findsOne);
     await tapText(tester, 'Close');
     expect(
-      File(h.path('Band/Artist/_Unassigned/Lonely/Versions/v1/v1.rpp'))
+      File(h.path('Band/Artist/_Unassigned/Lonely/Versions/First take/v1.rpp'))
           .existsSync(),
       isTrue,
     );

@@ -43,7 +43,8 @@ void main() {
     await tester.pump();
 
     expect(find.text('Done'), findsOne);
-    expect(find.text('take 2'), findsOne);
+    // The label, and the folder that follows it.
+    expect(find.text('take 2'), findsNWidgets(2));
     expect(rebuilt.where((t) => t == CandidateCard), hasLength(2));
     expect(rebuilt, isNot(contains(OutsideFile)));
     expect(rebuilt, isNot(contains(UiShowcaseApp)));

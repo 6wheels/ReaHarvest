@@ -612,6 +612,7 @@
   "toSortForceHint": "Organize anyway the versions whose media are missing or elsewhere, or used by a project outside the fix: those references are left as written, REAPER asks for them when the project opens.",
   "toSortVersionLabel": "Label",
   "toSortVersionFolder": "Folder",
+  "toSortEditFolder": "Edit the folder name",
   "toSortVersionStatus": "Status",
   "noMember": "No member",
   "toSortSameStatus": "Same status for every version",

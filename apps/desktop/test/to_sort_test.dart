@@ -291,6 +291,14 @@ void main() {
       .ancestor(of: find.text(label), matching: find.byType(TextField))
       .at(index);
 
+  /// The force switch of the first card: the last one of its switches.
+  Finder forceSwitch() => find
+      .descendant(
+        of: find.byType(CandidateCard).first,
+        matching: find.byType(LightSwitch),
+      )
+      .last;
+
   Future<void> pick(WidgetTester tester, Finder dropdown, String option) async {
     await tester.tap(dropdown);
     await tester.pumpAndSettle();
@@ -359,6 +367,8 @@ void main() {
       isNull,
     );
     await tester.enterText(field('Label', index: 1), 'Final mix');
+    await tester.tap(find.byType(LightSwitch).at(1));
+    await tester.pump();
     await tester.enterText(field('Folder', index: 1), 'a/b');
     await tester.pumpAndSettle();
     expect(find.text('Invalid folder name'), findsOne);
@@ -370,7 +380,7 @@ void main() {
     // A member, one status for every version, forced.
     await pick(tester, find.text('No member').first, 'Alice');
     await pick(tester, find.text('No status').first, 'Mixing');
-    await tester.tap(find.byType(LightSwitch).first);
+    await tester.tap(forceSwitch());
     await tester.pumpAndSettle();
 
     // Only the selected card is fixed.
@@ -1086,7 +1096,7 @@ moveProject Jazz/Song/mix.rpp -> Artist/_Unassigned/New song
     await pump(tester, [
       band(candidates: [_copy]),
     ]);
-    await tester.tap(find.byType(LightSwitch).first);
+    await tester.tap(forceSwitch());
     await tester.pumpAndSettle();
     toSort.rescan([band()]);
     await tester.pumpAndSettle();

@@ -168,7 +168,10 @@ void main() {
     expect(find.text('Projects moved into their version folder · 1'), findsOne);
     expect(find.textContaining(lost), findsNothing);
     await tapText(tester, 'Close');
-    expect(File(h.path('$song/Versions/loose/loose.rpp')).existsSync(), isTrue);
+    expect(
+      File(h.path('$song/Versions/Loose take/loose.rpp')).existsSync(),
+      isTrue,
+    );
 
     // Rescanned: the projects are versions of their title, none missing a
     // media, nothing left to sort for them.
@@ -609,6 +612,58 @@ void main() {
     await organize();
     expect(names(), ['v1', 'v1 (2)']);
     expect(tree(), before);
+  });
+
+  testWidgets('two versions with the same label and two owners are organized '
+      'into <label> - <member> folders (#303)', (tester) async {
+    const song = 'Band/Artist/Album/Song';
+    // The owner of each is proposed from the name of its folder.
+    h.copyCleanProject('$song/bebR/v1.rpp');
+    h.copyCleanProject('$song/ferier/v1.rpp');
+    await h.writeSettings();
+    await h.start(tester);
+    await tapText(tester, 'Later');
+    await h.addLibrary(
+      tester,
+      'Band',
+      Layout.classic(),
+      knownValues: const [
+        KnownValue('Artist', [KnownValue('Album')]),
+      ],
+    );
+    final id = h.settings.libraries.single.id;
+    final library = h.container.read(indexedLibrariesProvider)[id]!.withMembers(
+      const [
+        Member(MemberId('bebr'), 'bebR'),
+        Member(MemberId('ferier'), 'ferier'),
+      ],
+    );
+    final result = h.container.read(localIndexProvider).scanResult(id)!;
+    final fix = proposeFix(
+      result.candidates.single,
+      library,
+      nodes: result.nodes,
+    );
+    expect(
+      [for (final v in fix.versions) (v.folder, v.ownerName)],
+      [('v1', 'bebR'), ('v1', 'ferier')],
+    );
+
+    await runFixes(tester, h, id, [fix]);
+    expect(find.textContaining(lost), findsNothing);
+    await tapText(tester, 'Close');
+
+    final names = [
+      for (final e in Directory(h.path('$song/Versions')).listSync())
+        e.path.split(Platform.pathSeparator).last,
+    ]..sort();
+    expect(names, ['v1', 'v1 - ferier']);
+    for (final path in [
+      '$song/Versions/v1/v1.rpp',
+      '$song/Versions/v1 - ferier/v1.rpp',
+    ]) {
+      expect(File(h.path(path)).existsSync(), isTrue, reason: path);
+    }
   });
 
   testWidgets('a fix shows its steps and their progress, then its report '

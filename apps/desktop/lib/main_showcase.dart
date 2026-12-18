@@ -2029,7 +2029,9 @@ class _CandidateCardSpecimenState extends State<_CandidateCardSpecimen> {
       folder: 'take 1',
       label: 'take 1',
       owner: MemberId('alice'),
+      ownerName: 'Alice',
     ),
+    // A folder edited by hand: the switch is on.
     const FixVersion(
       'Jazz/Paper Boats/mix.rpp',
       folder: 'mix',

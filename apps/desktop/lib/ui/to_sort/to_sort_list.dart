@@ -752,8 +752,14 @@ final class _Sizes {
     final moveLines = composed
         ? moves.where((m) => m.path == root).length
         : moves.length;
+    // The project line, the fields, then the folder and its switch.
     final version =
-        Space.s + max(_readout, IconAction.size) + Space.xs + Sizes.field;
+        Space.s +
+        max(_readout, IconAction.size) +
+        Space.xs +
+        Sizes.field +
+        Space.s +
+        max(Sizes.field, Space.s + IconSize.ledL + Space.xs * 2);
     final status = max(
       max(_check, choices.sameStatus ? Sizes.field : 0.0),
       IconSize.ledL + Space.xs * 2,

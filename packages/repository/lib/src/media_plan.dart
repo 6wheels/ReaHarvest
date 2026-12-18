@@ -899,22 +899,47 @@ final class _Planner {
       !isReservedFolder(name) &&
       !isExcludedFolder(name);
 
-  /// [wanted], or its first free `name (n)` variant in the target title,
-  /// which it takes.
-  String _free(String wanted) {
-    for (var i = _usable(wanted) ? 1 : 2; ; i++) {
-      final name = i == 1 ? wanted : '$wanted ($i)';
+  /// `<wanted> - <ownerName>`, the name a version takes on a clash when it
+  /// has an owner; null without owner or when the name cannot be made valid.
+  /// The only place that writes it.
+  static String? _withOwner(String wanted, String? ownerName) {
+    final member = folderForLabel(ownerName ?? '');
+    return member.isEmpty ? null : '$wanted - $member';
+  }
+
+  /// The first free name of [wanted] in the target title, which it takes
+  /// (`taken`, compared ignoring case, holds every entry already there and
+  /// every name given so far, so a name is never given twice nor is an
+  /// existing entry reused): [wanted] itself when usable, then
+  /// `<wanted> - <ownerName>` when usable (SPEC §5.8 step 4), then the first
+  /// free `wanted (n)`, n ≥ 2.
+  String _free(String wanted, String? ownerName) {
+    if (_usable(wanted)) {
+      if (taken.add(wanted.toLowerCase())) return wanted;
+      final named = _withOwner(wanted, ownerName);
+      if (named != null && _usable(named) && taken.add(named.toLowerCase())) {
+        return named;
+      }
+    }
+    for (var i = 2; ; i++) {
+      final name = '$wanted ($i)';
       if (taken.add(name.toLowerCase())) return name;
     }
   }
 
-  /// Whether [name] is [wanted] (when usable) or any `wanted (n)` variant
-  /// with n ≥ 2, written as [_free] writes it, case-insensitive: even when
-  /// a lower rank is free.
-  static bool _isFolderOf(String name, String wanted) {
+  /// Whether [name] is [wanted] (when usable), `<wanted> - <ownerName>` of
+  /// this version, or any `wanted (n)` variant with n ≥ 2, written as
+  /// [_free] writes it, case-insensitive: even when a lower rank is free.
+  /// The suffix of another member, or `<wanted> - <ownerName> (n)`, is not
+  /// one.
+  static bool _isFolderOf(String name, String wanted, String? ownerName) {
     final lower = name.toLowerCase();
     final base = wanted.toLowerCase();
     if (lower == base) return _usable(wanted);
+    final named = _withOwner(wanted, ownerName);
+    if (named != null && _usable(wanted) && _usable(named)) {
+      if (lower == named.toLowerCase()) return true;
+    }
     if (!lower.startsWith('$base (') || !lower.endsWith(')')) return false;
     final digits = lower.substring(base.length + 2, lower.length - 1);
     final n = int.tryParse(digits);
@@ -954,7 +979,11 @@ final class _Planner {
     // Already in its folder, or in a `name (n)` variant of it: it stays.
     final stays =
         parentOf(currentDir).toLowerCase() == versionsFolder.toLowerCase() &&
-        _isFolderOf(p.posix.basename(currentDir), v.folder) &&
+        _isFolderOf(
+          p.posix.basename(currentDir),
+          v.folder,
+          v.owner == null ? null : v.ownerName,
+        ) &&
         !claimed.contains(currentDir.toLowerCase());
     // A project using it as a subproject would lose it.
     if (!stays && !alone && !fix.force) {
@@ -969,7 +998,10 @@ final class _Planner {
     }
     final versionDir = stays
         ? currentDir
-        : joinPath(versionsFolder, _free(v.folder));
+        : joinPath(
+            versionsFolder,
+            _free(v.folder, v.owner == null ? null : v.ownerName),
+          );
     claimed.add(versionDir.toLowerCase());
     final relocated = versionDir != currentDir;
     // What the version folder holds now: its current folder, unless the

@@ -49,6 +49,10 @@ class _VersionFieldsState extends State<VersionFields> {
   late final _label = TextEditingController(text: widget.version.label);
   late final _folder = TextEditingController(text: widget.version.folder);
 
+  /// Whether the folder is edited by hand: it no longer follows the label.
+  late bool _editable =
+      widget.version.folder != folderForLabel(widget.version.label);
+
   @override
   void dispose() {
     _label.dispose();
@@ -62,12 +66,29 @@ class _VersionFieldsState extends State<VersionFields> {
       folder: _folder.text,
       label: _label.text,
       owner: owner,
+      ownerName: widget.members
+          .where((m) => m.id == owner)
+          .map((m) => m.name)
+          .firstOrNull,
       status: status,
     ),
   );
 
   /// A text changed: the member and status kept.
   void _typed() => _emit(widget.version.owner, widget.version.status);
+
+  /// The label changed: the folder follows it unless edited by hand.
+  void _labelTyped() {
+    if (!_editable) _folder.text = folderForLabel(_label.text);
+    _typed();
+  }
+
+  /// The switch changed: switched off, the folder follows the label again.
+  void _editableChanged(bool editable) {
+    _editable = editable;
+    if (!editable) _folder.text = folderForLabel(_label.text);
+    _typed();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -106,28 +127,12 @@ class _VersionFieldsState extends State<VersionFields> {
               Expanded(
                 child: TextField(
                   controller: _label,
-                  onChanged: (_) => setState(_typed),
+                  onChanged: (_) => setState(_labelTyped),
                   decoration: InputDecoration(
                     labelText: l10n.toSortVersionLabel,
                     isDense: true,
                     errorText: v.label.trim().isEmpty
                         ? l10n.labelRequired
-                        : null,
-                  ),
-                ),
-              ),
-              Expanded(
-                child: TextField(
-                  controller: _folder,
-                  onChanged: (_) => setState(_typed),
-                  decoration: InputDecoration(
-                    labelText: l10n.toSortVersionFolder,
-                    isDense: true,
-                    errorText: isValidFolderName(folder)
-                        ? null
-                        : l10n.invalidFolderName,
-                    helperText: isReservedFolder(folder)
-                        ? l10n.toSortReservedFolder
                         : null,
                   ),
                 ),
@@ -155,6 +160,45 @@ class _VersionFieldsState extends State<VersionFields> {
                     onChanged: (status) => _emit(v.owner, status),
                   ),
                 ),
+            ],
+          ),
+          const SizedBox(height: Space.s),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: Space.s,
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(top: Space.s),
+                child: Semantics(
+                  label: l10n.toSortEditFolder,
+                  child: LightSwitch(
+                    value: _editable,
+                    onChanged: (on) => setState(() => _editableChanged(on)),
+                  ),
+                ),
+              ),
+              Expanded(
+                child: TextField(
+                  controller: _folder,
+                  enabled: _editable,
+                  onChanged: (_) => setState(_typed),
+                  decoration: InputDecoration(
+                    labelText: l10n.toSortVersionFolder,
+                    isDense: true,
+                    // Following an empty label: the label field says it.
+                    errorText:
+                        isValidFolderName(folder) ||
+                            folder.isEmpty &&
+                                !_editable &&
+                                _label.text.trim().isEmpty
+                        ? null
+                        : l10n.invalidFolderName,
+                    helperText: isReservedFolder(folder)
+                        ? l10n.toSortReservedFolder
+                        : null,
+                  ),
+                ),
+              ),
             ],
           ),
         ],
