@@ -112,7 +112,7 @@ void main() {
   /// The version folder [folder] of a layout title, its project named
   /// [file] (`<folder>.RPP` by default).
   Version version(String folder, [String? file]) => Version(
-    fileName: '$folder/${file ?? '$folder.RPP'}',
+    fileName: 'Versions/$folder/${file ?? '$folder.RPP'}',
     folder: folder,
     modified: DateTime(2026),
     size: 0,
@@ -208,21 +208,24 @@ void main() {
   group('layout scan', () {
     test('finds titles, versions, to sort and to adopt', () async {
       final lib = library(Layout.classic());
-      put('band/album/song/v1/v1.rpp', adopted);
-      put('band/album/song/v2/v2.RPP', unknown);
-      put('band/album/song/v2/v2.rpp-bak', unknown);
-      put('band/album/song/v2/Backups/v2-2024-01-02_1030.rpp', unknown);
-      put('band/album/song/v2/.history/old.rpp', unknown);
-      put('band/album/song/v2/Media/a.wav');
-      put('band/album/song/v2/Media/sub.rpp', unknown);
-      put('band/album/song/v2/old-takes/notes.txt');
-      put('band/album/song/v2/old-takes/take.rpp', unknown);
+      put('band/album/song/Versions/v1/v1.rpp', adopted);
+      put('band/album/song/Versions/v2/v2.RPP', unknown);
+      put('band/album/song/Versions/v2/v2.rpp-bak', unknown);
+      put(
+        'band/album/song/Versions/v2/Backups/v2-2024-01-02_1030.rpp',
+        unknown,
+      );
+      put('band/album/song/Versions/v2/.history/old.rpp', unknown);
+      put('band/album/song/Versions/v2/Media/a.wav');
+      put('band/album/song/Versions/v2/Media/sub.rpp', unknown);
+      put('band/album/song/Versions/v2/old-takes/notes.txt');
+      put('band/album/song/Versions/v2/old-takes/take.rpp', unknown);
       put('band/album/song/Alice/mix/a.rpp', unknown);
       put('band/album/song/Assets/notes.rpp', unknown);
       put('band/album/song/.trash/old/old.rpp', unknown);
       put('band/album/song/loose.rpp', unknown);
-      put('band/_Unassigned/other/v1/v1.rpp', unknown);
-      put('band/_Unassigned/other/copy/copy.rpp', adopted);
+      put('band/_Unassigned/other/Versions/v1/v1.rpp', unknown);
+      put('band/_Unassigned/other/Versions/copy/copy.rpp', adopted);
       put('band/loose.rpp', unknown);
       put('root.rpp', unknown);
       put('.collab/x.rpp', unknown);
@@ -240,13 +243,19 @@ void main() {
         'title': 'song',
       });
       expect(song.libraryId, lib.id);
-      expect(song.versions.map((v) => v.fileName), ['v1/v1.rpp', 'v2/v2.RPP']);
+      expect(song.versions.map((v) => v.fileName), [
+        'Versions/v1/v1.rpp',
+        'Versions/v2/v2.RPP',
+      ]);
       expect(song.versions.map((v) => v.folder), ['v1', 'v2']);
       expect(song.versions[0].isAdopted, isTrue);
       expect(song.versions[1].isAdopted, isFalse);
       expect(layoutIssues(result), {
         ReportKind.projectTooDeep: [
-          for (final path in ['Alice/mix/a.rpp', 'v2/old-takes/take.rpp'])
+          for (final path in [
+            'Alice/mix/a.rpp',
+            'Versions/v2/old-takes/take.rpp',
+          ])
             ReportItem.misplaced(
               'band/album/song/$path',
               level: lib.layout!.leaf,
@@ -262,18 +271,18 @@ void main() {
         ],
         ReportKind.duplicateVersionId: [
           for (final path in [
-            'band/_Unassigned/other/copy/copy.rpp',
-            'band/album/song/v1/v1.rpp',
+            'band/_Unassigned/other/Versions/copy/copy.rpp',
+            'band/album/song/Versions/v1/v1.rpp',
           ])
             ReportItem(path, adoptedId),
         ],
         ReportKind.otherFile: [
-          const ReportItem('band/album/song/v2/old-takes/notes.txt'),
+          const ReportItem('band/album/song/Versions/v2/old-takes/notes.txt'),
         ],
       });
       expect(result.toAdopt.map((e) => '${e.$1.path}/${e.$2.fileName}'), [
-        'band/_Unassigned/other/v1/v1.rpp',
-        'band/album/song/v2/v2.RPP',
+        'band/_Unassigned/other/Versions/v1/v1.rpp',
+        'band/album/song/Versions/v2/v2.RPP',
       ]);
       // One candidate per title, every project in or below it included;
       // projects above the title level grouped by folder.
@@ -287,16 +296,16 @@ void main() {
           'band': [null, 'loose.rpp'],
           'band/_Unassigned/other': [
             'band/_Unassigned/other',
-            'copy/copy.rpp',
-            'v1/v1.rpp',
+            'Versions/copy/copy.rpp',
+            'Versions/v1/v1.rpp',
           ],
           'band/album/song': [
             'band/album/song',
             'Alice/mix/a.rpp',
+            'Versions/v1/v1.rpp',
+            'Versions/v2/old-takes/take.rpp',
+            'Versions/v2/v2.RPP',
             'loose.rpp',
-            'v1/v1.rpp',
-            'v2/old-takes/take.rpp',
-            'v2/v2.RPP',
           ],
         },
       );
@@ -312,18 +321,32 @@ void main() {
       );
     });
 
+    test('a project in Versions/Versions is to sort', () async {
+      put('band/album/song/Versions/v1/v1.rpp', unknown);
+      put('band/album/song/Versions/versions/x.rpp', unknown);
+
+      final result = await scan(storage, library(Layout.classic()));
+
+      expect(result.titles.single.versions.map((v) => v.fileName), [
+        'Versions/v1/v1.rpp',
+      ]);
+      expect(layoutIssues(result)[ReportKind.projectInTitleFolder], [
+        const ReportItem('band/album/song/Versions/versions/x.rpp'),
+      ]);
+    });
+
     test('sizes a version by every file of its folder, by kind', () async {
       final lib = library(Layout.classic());
       const project = blankProject;
-      put('band/album/song/v1/v1.rpp', project);
-      put('band/album/song/v1/v1.rpp-bak', 'b' * 7);
-      put('band/album/song/v1/Media/a.wav', 'a' * 100);
-      put('band/album/song/v1/Media/a.wav.reapeaks', 'x' * 1000);
-      put('band/album/song/v1/Renders/mix.wav', 'r' * 30);
-      put('band/album/song/v1/.history/v1 old.rpp', 'h' * 2000);
-      put('band/album/song/v1/Backups/v1-2026.rpp', 'k' * 40);
-      put('band/album/song/v1/notes.txt', 'n' * 3);
-      put('band/album/song/v2/v2.rpp', project);
+      put('band/album/song/Versions/v1/v1.rpp', project);
+      put('band/album/song/Versions/v1/v1.rpp-bak', 'b' * 7);
+      put('band/album/song/Versions/v1/Media/a.wav', 'a' * 100);
+      put('band/album/song/Versions/v1/Media/a.wav.reapeaks', 'x' * 1000);
+      put('band/album/song/Versions/v1/Renders/mix.wav', 'r' * 30);
+      put('band/album/song/Versions/v1/.history/v1 old.rpp', 'h' * 2000);
+      put('band/album/song/Versions/v1/Backups/v1-2026.rpp', 'k' * 40);
+      put('band/album/song/Versions/v1/notes.txt', 'n' * 3);
+      put('band/album/song/Versions/v2/v2.rpp', project);
       put('band/album/song/Assets/score.pdf', 'x' * 1000);
       final counting = CountingStorage(storage);
 
@@ -344,7 +367,7 @@ void main() {
 
       // A backup point added: the size follows, the project is not read
       // again.
-      put('band/album/song/v1/.history/v1 new.rpp', 'h' * 5);
+      put('band/album/song/Versions/v1/.history/v1 new.rpp', 'h' * 5);
       counting.reads.clear();
       final second = await scan(counting, lib, previous: first);
       expect(counting.reads, isEmpty);
@@ -357,12 +380,12 @@ void main() {
       'sizes the trash of a title and counts its versions and backups',
       () async {
         final lib = library(Layout.classic());
-        put('band/album/song/v1/v1.rpp', blankProject);
+        put('band/album/song/Versions/v1/v1.rpp', blankProject);
         put('band/album/song/.trash/old/old.rpp', 'p' * 50);
         put('band/album/song/.trash/old/Media/a.wav', 'a' * 100);
         put('band/album/song/.trash/note.txt', 'n' * 3);
-        put('band/album/song/v1/.history/b1.rpp', 'h');
-        put('band/album/song/v1/.history/b2.rpp', 'h');
+        put('band/album/song/Versions/v1/.history/b1.rpp', 'h');
+        put('band/album/song/Versions/v1/.history/b2.rpp', 'h');
 
         final title = (await scan(storage, lib)).titles.single;
         expect(title.trashSize, 153);
@@ -373,7 +396,7 @@ void main() {
 
     test('a reserved folder of a title is never a version', () async {
       final lib = library(Layout.classic());
-      put('band/album/song/v1/v1.rpp', unknown);
+      put('band/album/song/Versions/v1/v1.rpp', unknown);
       // Pool of the former layout, renders, REAPER backups at title level.
       put('band/album/song/Media/sub.rpp', unknown);
       put('band/album/song/renders/r.rpp', unknown);
@@ -411,7 +434,7 @@ void main() {
     test('sends folders with a wrong node level to sort', () async {
       final lib = library(Layout.classic());
       put('band/album/.node.json', '{"nodeId":"${newUlid()}","level":"title"}');
-      put('band/album/song/v1/v1.rpp', unknown);
+      put('band/album/song/Versions/v1/v1.rpp', unknown);
 
       final result = await scan(storage, lib);
 
@@ -426,7 +449,7 @@ void main() {
 
     test('lists no file beside an unreadable project', () async {
       final lib = library(Layout.classic());
-      put('band/album/song/v1/v1.rpp', unknown);
+      put('band/album/song/Versions/v1/v1.rpp', unknown);
       put('loose/bad.rpp', r'<REAPER_PROJECT  <TRACK');
       put('loose/sample.wav', 'x');
       put('free/sample.wav', 'x');
@@ -441,7 +464,7 @@ void main() {
     test('Unsorted is reserved only directly in a title', () async {
       final lib = library(Layout.classic());
       put('Unsorted/demo.rpp', unknown);
-      put('band/album/Unsorted/v1/v1.rpp', unknown);
+      put('band/album/Unsorted/Versions/v1/v1.rpp', unknown);
 
       final result = await scan(storage, lib);
 
@@ -452,7 +475,7 @@ void main() {
 
     test('a title named Unsorted still gets its To sort card', () async {
       final lib = library(Layout.classic());
-      put('band/album/Unsorted/v1/v1.rpp', unknown);
+      put('band/album/Unsorted/Versions/v1/v1.rpp', unknown);
       put('band/album/Unsorted/loose.rpp', unknown);
 
       final result = await scan(storage, lib);
@@ -466,7 +489,7 @@ void main() {
 
     test('lists no file in the subfolders of an unreadable project', () async {
       final lib = library(Layout.classic());
-      put('band/album/song/v1/v1.rpp', unknown);
+      put('band/album/song/Versions/v1/v1.rpp', unknown);
       put('loose/bad.rpp', r'<REAPER_PROJECT  <TRACK');
       put('loose/Audio/kick.wav', 'x');
       put('free/sample.wav', 'x');
@@ -480,7 +503,7 @@ void main() {
 
     test('lists no file under an unreadable project at the root', () async {
       final lib = library(Layout.classic());
-      put('band/album/song/v1/v1.rpp', unknown);
+      put('band/album/song/Versions/v1/v1.rpp', unknown);
       put('bad.rpp', r'<REAPER_PROJECT  <TRACK');
       put('Audio/x.wav', 'x');
 
@@ -497,7 +520,7 @@ void main() {
           'band/Song/.node.json',
           '{"nodeId":"${newUlid()}","level":"title"}',
         );
-        put('band/Song/v1/v1.rpp', unknown);
+        put('band/Song/Versions/v1/v1.rpp', unknown);
         put('band/Song/Unsorted/old.rpp', unknown);
 
         final result = await scan(storage, lib);
@@ -513,20 +536,20 @@ void main() {
     test('reports corrupted node and project files', () async {
       final lib = library(Layout.classic());
       put('other/broken/.node.json', 'not json');
-      put('other/broken/song/v1/v1.rpp', unknown);
+      put('other/broken/song/Versions/v1/v1.rpp', unknown);
       put('other/shape/.node.json', '["array"]');
-      put('other/shape/song/v1/v1.rpp', unknown);
-      put('band/album/song/v1/v1.rpp', unknown);
-      put('band/album/song/bad/bad.rpp', r'<REAPER_PROJECT  <TRACK');
+      put('other/shape/song/Versions/v1/v1.rpp', unknown);
+      put('band/album/song/Versions/v1/v1.rpp', unknown);
+      put('band/album/song/Versions/bad/bad.rpp', r'<REAPER_PROJECT  <TRACK');
 
       final result = await scan(storage, lib);
 
       expect(result.titles.single.versions.map((v) => v.fileName), [
-        'v1/v1.rpp',
+        'Versions/v1/v1.rpp',
       ]);
       expect(issuePaths(result), isEmpty);
       expect(result.corrupted, [
-        'band/album/song/bad/bad.rpp',
+        'band/album/song/Versions/bad/bad.rpp',
         'other/broken/.node.json',
         'other/shape/.node.json',
       ]);
@@ -534,10 +557,10 @@ void main() {
 
     test('folders without projects are not nodes (#54)', () async {
       final lib = library(Layout.classic());
-      put('band/album/song/v1/v1.rpp', unknown);
+      put('band/album/song/Versions/v1/v1.rpp', unknown);
       put('band/album/song/Assets/old/old.rpp', unknown);
       put('band/album/other/Assets/old/old.rpp', unknown);
-      put('band/album/other/v1/Media/sub.rpp', unknown);
+      put('band/album/other/Versions/v1/Media/sub.rpp', unknown);
       put('band/audio-files/kick.wav', 'x');
       put('band/render/sub/mix.wav', 'x');
       put('band/album/empty/notes.txt', 'x');
@@ -578,7 +601,7 @@ void main() {
 
     test('a title whose versions are all in its trash stays a title', () async {
       final lib = library(Layout.classic());
-      put('band/album/song/v1/v1.rpp', unknown);
+      put('band/album/song/Versions/v1/v1.rpp', unknown);
       final first = await scan(storage, lib);
       final id = first.titles.single.id;
       await deleteVersion(
@@ -608,7 +631,10 @@ void main() {
 
     test('a title whose versions have backups only stays a title', () async {
       final lib = library(Layout.classic());
-      put('band/album/song/v1/.history/v1 2026-01-01 000000.rpp', unknown);
+      put(
+        'band/album/song/Versions/v1/.history/v1 2026-01-01 000000.rpp',
+        unknown,
+      );
       put('band/album/deep/v1/sub/.history/v1.rpp', unknown);
 
       final result = await scan(storage, lib);
@@ -619,7 +645,7 @@ void main() {
 
     test('reports node files of folders that are not nodes', () async {
       final lib = library(Layout.classic());
-      put('band/album/song/v1/v1.rpp', unknown);
+      put('band/album/song/Versions/v1/v1.rpp', unknown);
       put('band/audio-files/.node.json', '{"nodeId": "01X", "level": "album"}');
       put('band/audio-files/kick.wav', 'x');
 
@@ -635,7 +661,7 @@ void main() {
       'an Unsorted folder of a title is neither a version nor a node',
       () async {
         final lib = library(Layout.classic());
-        put('band/album/song/v1/v1.rpp', unknown);
+        put('band/album/song/Versions/v1/v1.rpp', unknown);
         put('band/album/song/Unsorted/old.rpp', unknown);
         put('band/album/song/unsorted/.node.json', '{"nodeId": "01X"}');
         put('band/album/song/Unsorted/notes.txt', 'x');
@@ -664,7 +690,7 @@ void main() {
 >
 ''';
       put('.library.json', '{}');
-      put('band/album/song/v1/v1.rpp', unknown);
+      put('band/album/song/Versions/v1/v1.rpp', unknown);
       put('band/album/song/notes.txt', 'in the title');
       put('readme.txt', 'x');
       put('band/cover.jpg', 'x');
@@ -688,13 +714,13 @@ void main() {
     test('reports the other files of the title candidates', () async {
       final lib = library(Layout.classic());
       put('.library.json', '{}');
-      put('band/album/song/v1/v1.rpp', unknown);
+      put('band/album/song/Versions/v1/v1.rpp', unknown);
       put('band/album/song/score.pdf', 'x');
       put('band/album/song/Alice/ir.wav', 'media');
       put('band/album/song/Alice/lyrics.txt', 'x');
-      put('band/album/song/v1/Media/readme.txt', 'x');
-      put('band/album/song/v1/Backups/old.txt', 'x');
-      put('band/album/song/v1/v1.rpp-bak', 'x');
+      put('band/album/song/Versions/v1/Media/readme.txt', 'x');
+      put('band/album/song/Versions/v1/Backups/old.txt', 'x');
+      put('band/album/song/Versions/v1/v1.rpp-bak', 'x');
       put('band/album/song/Assets/cover.jpg', 'x');
       put('band/album/song/Unsorted/a.txt', 'x');
       put('band/album/song/.trash/b.txt', 'x');
@@ -713,7 +739,7 @@ void main() {
 
     test('lists no other file beside an unreadable project', () async {
       final lib = library(Layout.classic());
-      put('band/album/song/v1/v1.rpp', unknown);
+      put('band/album/song/Versions/v1/v1.rpp', unknown);
       put('band/album/song/score.pdf', 'x');
       put('band/album/song/old/bad.rpp', r'<REAPER_PROJECT  <TRACK');
       put('band/album/song/old/ir.txt', 'x');
@@ -737,8 +763,8 @@ void main() {
 
     test('is incremental by size and mtime', () async {
       final lib = library(Layout.classic());
-      put('band/album/song/v1/v1.rpp', adopted);
-      put('band/album/song/v2/v2.rpp', unknown);
+      put('band/album/song/Versions/v1/v1.rpp', adopted);
+      put('band/album/song/Versions/v2/v2.rpp', unknown);
       final counting = CountingStorage(storage);
 
       final first = await scan(counting, lib);
@@ -750,9 +776,9 @@ void main() {
         first.titles.single.versions[0].metadata?.id,
       );
 
-      put('band/album/song/v2/v2.rpp', adopted);
+      put('band/album/song/Versions/v2/v2.rpp', adopted);
       final third = await scan(counting, lib, previous: second);
-      expect(counting.reads, ['band/album/song/v2/v2.rpp']);
+      expect(counting.reads, ['band/album/song/Versions/v2/v2.rpp']);
       expect(third.toAdopt, isEmpty);
     });
 
@@ -774,31 +800,31 @@ void main() {
         '>',
       ].join('\n');
       // Paths resolve from the version folder.
-      put('band/album/song/good/Media/a.wav', 'a');
-      put('band/album/song/bad/Media/a.wav', 'a');
-      put('band/album/song/bad/audio-files/b.wav', 'b');
+      put('band/album/song/Versions/good/Media/a.wav', 'a');
+      put('band/album/song/Versions/bad/Media/a.wav', 'a');
+      put('band/album/song/Versions/bad/audio-files/b.wav', 'b');
       put(
-        'band/album/song/good/good.rpp',
+        'band/album/song/Versions/good/good.rpp',
         project('Media', r'Renders\mix.wav', [r'Media\a.wav', r'media\A.WAV']),
       );
       put(
-        'band/album/song/bad/bad.rpp',
+        'band/album/song/Versions/bad/bad.rpp',
         project('audio-files', r'.\render', [
           r'Media\a.wav',
           r'.\audio-files\b.wav',
           r'..\good\Media\a.wav',
           r'Media\gone.wav',
           r'C:\Users\someone\c.wav',
-          r'..\..\..\..\..\d.wav',
+          r'..\..\..\..\..\..\d.wav',
         ]),
       );
-      put('band/album/song/blank/blank.rpp', project('', '', []));
+      put('band/album/song/Versions/blank/blank.rpp', project('', '', []));
 
       final counting = CountingStorage(storage);
       final first = await scan(counting, lib);
 
-      const bad = 'band/album/song/bad/bad.rpp';
-      const blank = 'band/album/song/blank/blank.rpp';
+      const bad = 'band/album/song/Versions/bad/bad.rpp';
+      const blank = 'band/album/song/Versions/blank/blank.rpp';
       final expected = {
         ReportKind.mediaOutsideVersion: [
           const ReportItem(
@@ -810,7 +836,7 @@ void main() {
         ReportKind.externalMedia: [
           const ReportItem(
             bad,
-            'C:\\Users\\someone\\c.wav\n..\\..\\..\\..\\..\\d.wav',
+            'C:\\Users\\someone\\c.wav\n..\\..\\..\\..\\..\\..\\d.wav',
           ),
         ],
         ReportKind.recordPathNotMedia: [
@@ -826,7 +852,7 @@ void main() {
 
       // Unchanged projects are not read again: their references come from
       // the previous scan, checked against the files present now.
-      put('band/album/song/bad/Media/gone.wav', 'g');
+      put('band/album/song/Versions/bad/Media/gone.wav', 'g');
       counting.reads.clear();
       final second = await scan(counting, lib, previous: first);
       expect(counting.reads, isEmpty);
@@ -838,7 +864,7 @@ void main() {
     });
 
     test('runs in an isolate', () async {
-      put('band/album/song/v1/v1.rpp', adopted);
+      put('band/album/song/Versions/v1/v1.rpp', adopted);
       final result = await scanFolder(root.path, library(Layout.classic()));
       expect(result.titles.single.versions.single.isAdopted, isTrue);
     });
@@ -861,19 +887,23 @@ void main() {
       'gathers every project of a title folder, one issue per problem',
       () async {
         final lib = library(Layout.classic()).withMembers(const [alice]);
-        put('$song/v1/v1.rpp', unknown);
+        put('$song/Versions/v1/v1.rpp', unknown);
         put('$song/Alice/v2/v2.rpp', unknown);
         put('$song/Alice/mixing/m1.rpp', unknown);
         put('$song/Alice/mixing/m2.rpp', unknown);
-        // Only the exact name of a status: a version.
+        // Only the exact name of a status: no status folder.
         put('$song/Mix/Mix.rpp', unknown);
         put('$song/done/d.rpp', unknown);
         put('$song/loose.rpp', unknown);
-        put('$song/v3/a.rpp', unknown);
-        put('$song/v3/b.rpp', unknown);
-        put('$song/v1/takes/t.rpp', unknown);
+        // A version folder of the former structure, a project directly in
+        // `Versions/` (case aside): in no version folder.
+        put('$song/old/old.rpp', unknown);
+        put('$song/Versions/direct.rpp', unknown);
+        put('$song/Versions/v3/a.rpp', unknown);
+        put('$song/Versions/v3/b.rpp', unknown);
+        put('$song/Versions/v1/takes/t.rpp', unknown);
         put('$song/Assets/kept.rpp', unknown);
-        put('$song/v1/Media/sub.rpp', unknown);
+        put('$song/Versions/v1/Media/sub.rpp', unknown);
 
         final result = await scan(storage, lib);
 
@@ -885,26 +915,39 @@ void main() {
           'Alice/mixing/m2.rpp',
           'Alice/v2/v2.rpp',
           'Mix/Mix.rpp',
+          'Versions/direct.rpp',
+          'Versions/v1/takes/t.rpp',
+          'Versions/v1/v1.rpp',
+          'Versions/v3/a.rpp',
+          'Versions/v3/b.rpp',
           'done/d.rpp',
           'loose.rpp',
-          'v1/takes/t.rpp',
-          'v1/v1.rpp',
-          'v3/a.rpp',
-          'v3/b.rpp',
+          'old/old.rpp',
+        ]);
+        expect(result.titles.single.versions.map((v) => v.fileName), [
+          'Versions/v1/v1.rpp',
+          'Versions/v3/a.rpp',
+          'Versions/v3/b.rpp',
         ]);
         expect(issuesOf(result, song), {
           ReportKind.projectTooDeep: [
             ReportItem.misplaced(
-              '$song/v1/takes/t.rpp',
+              '$song/Versions/v1/takes/t.rpp',
               level: lib.layout!.leaf,
               target: song,
             ),
           ],
           ReportKind.projectInTitleFolder: [
-            const ReportItem('$song/loose.rpp'),
+            for (final path in [
+              'Mix/Mix.rpp',
+              'Versions/direct.rpp',
+              'loose.rpp',
+              'old/old.rpp',
+            ])
+              ReportItem('$song/$path'),
           ],
           ReportKind.severalProjectsInVersion: [
-            const ReportItem('$song/v3', 'a.rpp\nb.rpp'),
+            const ReportItem('$song/Versions/v3', 'a.rpp\nb.rpp'),
           ],
           ReportKind.memberFolder: [const ReportItem('$song/Alice', 'Alice')],
           ReportKind.statusFolder: [
@@ -935,16 +978,16 @@ void main() {
         '>',
       ].join('\n');
       put('$song/a.wav', 'a');
-      put('$song/v2/Media/b.wav', 'b');
+      put('$song/Versions/v2/Media/b.wav', 'b');
       put('$song/Alice/c.wav', 'c');
-      put('$song/v1/Media/d.wav', 'd');
+      put('$song/Versions/v1/Media/d.wav', 'd');
       put(
-        '$song/v1/v1.rpp',
+        '$song/Versions/v1/v1.rpp',
         project([
           r'Media\d.wav',
-          r'..\a.wav',
+          r'..\..\a.wav',
           r'..\v2\Media\b.wav',
-          r'..\Alice\c.wav',
+          r'..\..\Alice\c.wav',
         ]),
       );
 
@@ -953,8 +996,8 @@ void main() {
       expect(result.candidates.single.issues.items, {
         ReportKind.mediaOutsideVersion: [
           const ReportItem(
-            '$song/v1/v1.rpp',
-            '..\\a.wav\n..\\v2\\Media\\b.wav\n..\\Alice\\c.wav',
+            '$song/Versions/v1/v1.rpp',
+            '..\\..\\a.wav\n..\\v2\\Media\\b.wav\n..\\..\\Alice\\c.wav',
           ),
         ],
       });
@@ -964,10 +1007,10 @@ void main() {
       final lib = library(Layout.classic()).withKnownValues(const [
         KnownValue('Band', [KnownValue('Album')]),
       ]);
-      put('Band/Song/v/v.rpp', unknown);
+      put('Band/Song/Versions/v/v.rpp', unknown);
       put('Band/Song/loose.rpp', unknown);
-      put('Band/Song/v/sub/deep.rpp', unknown);
-      put('Album/Other/v/v.rpp', unknown);
+      put('Band/Song/Versions/v/sub/deep.rpp', unknown);
+      put('Album/Other/Versions/v/v.rpp', unknown);
       put('Band/Album/x.rpp', unknown);
 
       final result = await scan(storage, lib);
@@ -978,9 +1021,14 @@ void main() {
             c.root: [c.title, ...c.versions.map((v) => v.fileName)],
         },
         {
-          'Album/Other': [null, 'v/v.rpp'],
+          'Album/Other': [null, 'Versions/v/v.rpp'],
           'Band/Album': [null, 'x.rpp'],
-          'Band/Song': ['Band/Song', 'loose.rpp', 'v/sub/deep.rpp', 'v/v.rpp'],
+          'Band/Song': [
+            'Band/Song',
+            'Versions/v/sub/deep.rpp',
+            'Versions/v/v.rpp',
+            'loose.rpp',
+          ],
         },
       );
       expect(
@@ -1011,15 +1059,15 @@ void main() {
       'matches a project moved by hand to the title knowing its id',
       () async {
         final lib = library(Layout.classic());
-        put('$song/v1/v1.rpp', adopted);
-        put('$song/v2/v2.rpp', unknown);
+        put('$song/Versions/v1/v1.rpp', adopted);
+        put('$song/Versions/v2/v2.rpp', unknown);
         final first = await scan(storage, lib);
         await setVersionStatus(storage, song, adoptedId, 'done');
         // Moved outside the application: into another title, and above the
         // title level.
-        put('band/album/other/v1/v1.rpp', adopted);
+        put('band/album/other/Versions/v1/v1.rpp', adopted);
         put('band/moved.rpp', adopted);
-        File(p.joinAll([root.path, ...'$song/v1/v1.rpp'.split('/')]))
+        File(p.joinAll([root.path, ...'$song/Versions/v1/v1.rpp'.split('/')]))
             .deleteSync();
 
         final result = await scan(storage, lib, previous: first);
@@ -1030,7 +1078,7 @@ void main() {
         expect(other.title, 'band/album/other');
         expect(other.issues.items[ReportKind.knownVersionElsewhere], [
           ReportItem.misplaced(
-            'band/album/other/v1/v1.rpp',
+            'band/album/other/Versions/v1/v1.rpp',
             level: lib.layout!.leaf,
             target: song,
           ),
@@ -1057,13 +1105,13 @@ void main() {
     test('keeps in place a version its own title knows too', () async {
       final lib = library(Layout.classic());
       const copy = 'band/album/copy';
-      put('$song/v1/v1.rpp', adopted);
-      put('$song/v2/v2.rpp', unknown);
+      put('$song/Versions/v1/v1.rpp', adopted);
+      put('$song/Versions/v2/v2.rpp', unknown);
       put('$copy/v1/v1.rpp', adopted);
       await scan(storage, lib);
       await setVersionStatus(storage, song, adoptedId, 'done');
       await setVersionStatus(storage, copy, adoptedId, 'done');
-      File(p.joinAll([root.path, ...'$song/v1/v1.rpp'.split('/')]))
+      File(p.joinAll([root.path, ...'$song/Versions/v1/v1.rpp'.split('/')]))
           .deleteSync();
 
       final result = await scan(storage, lib);
@@ -1075,7 +1123,7 @@ void main() {
       'lists the projects of a repository folder without node file',
       () async {
         final lib = library(Layout.classic());
-        put('$song/v1/v1.rpp', adopted);
+        put('$song/Versions/v1/v1.rpp', adopted);
 
         final result = await scan(storage, lib, writeNodes: false);
 
@@ -1104,7 +1152,7 @@ void main() {
   group('statuses', () {
     test('are written to the title node file and read by the scan', () async {
       final lib = library(Layout.classic());
-      put('band/album/song/v1/v1.rpp', adopted);
+      put('band/album/song/Versions/v1/v1.rpp', adopted);
       final first = await scan(storage, lib);
       final versionId = first.titles.single.versions.single.metadata!.id;
 
@@ -1207,7 +1255,7 @@ void main() {
   group('tags', () {
     test('are written to the title node file and read by the scan', () async {
       final lib = library(Layout.classic());
-      put('band/album/song/v1/v1.rpp', adopted);
+      put('band/album/song/Versions/v1/v1.rpp', adopted);
       final first = await scan(storage, lib);
       expect(first.titles.single.tags, isEmpty);
 
@@ -1260,7 +1308,7 @@ void main() {
 
   group('version labels and owners', () {
     const title = 'band/album/song';
-    const file = '$title/v1/v1.rpp';
+    const file = '$title/Versions/v1/v1.rpp';
 
     File project() => File(p.joinAll([root.path, ...file.split('/')]));
 
@@ -1330,7 +1378,7 @@ void main() {
       final copy = await separateDuplicateVersion(
         storage,
         title,
-        'v1/v1.rpp',
+        'Versions/v1/v1.rpp',
         label: 'new',
       );
       final values = RppProject.parse(project().readAsStringSync())
@@ -1424,7 +1472,7 @@ void main() {
 
   group('project data', () {
     test('scan reads tempo, counts and plugins of layout versions', () async {
-      put('band/album/song/v1/v1.rpp', unknown);
+      put('band/album/song/Versions/v1/v1.rpp', unknown);
       final result = await scan(storage, library(Layout.classic()));
       final v = result.titles.single.versions.single;
       expect(v.tempo, 128);
@@ -1439,12 +1487,12 @@ void main() {
     });
 
     test('rescan reads again the files without their stamp', () async {
-      put('band/album/song/v1/v1.rpp', unknown);
+      put('band/album/song/Versions/v1/v1.rpp', unknown);
       final lib = library(Layout.classic());
       final first = await scan(storage, lib);
       final path = p.joinAll([
         root.path,
-        ...'band/album/song/v1/v1.rpp'.split('/'),
+        ...'band/album/song/Versions/v1/v1.rpp'.split('/'),
       ]);
       final date = File(path).lastModifiedSync();
       // Same size and date, other content: a migration rewrite.
@@ -1456,7 +1504,7 @@ void main() {
       final fresh = await scan(
         storage,
         lib,
-        previous: first.withoutStamps({'band/album/song/v1/v1.rpp'}),
+        previous: first.withoutStamps({'band/album/song/Versions/v1/v1.rpp'}),
       );
 
       expect(stale.titles.single.versions.single.tempo, 128);
@@ -1464,14 +1512,14 @@ void main() {
     });
 
     test('duplicates share a version id across titles', () async {
-      put('band/album/song/v1/v1.rpp', adopted);
-      put('band/album/song/copy/copy.rpp', adopted);
-      put('band/album/other/v1/v1.rpp', unknown);
+      put('band/album/song/Versions/v1/v1.rpp', adopted);
+      put('band/album/song/Versions/copy/copy.rpp', adopted);
+      put('band/album/other/Versions/v1/v1.rpp', unknown);
       final result = await scan(storage, library(Layout.classic()));
       final duplicates = duplicateVersions(result.titles);
       expect(duplicates.values.single.map((d) => d.$2.fileName), [
-        'copy/copy.rpp',
-        'v1/v1.rpp',
+        'Versions/copy/copy.rpp',
+        'Versions/v1/v1.rpp',
       ]);
     });
   });
@@ -1483,7 +1531,7 @@ void main() {
     /// A folder not organized yet: a title, a member subfolder in it, a
     /// member folder standing at the title depth, loose projects.
     MemoryStorage misorganized() => MemoryStorage()
-      ..put('band/album/song/v1/v1.rpp', adopted)
+      ..put('band/album/song/Versions/v1/v1.rpp', adopted)
       ..put('band/album/song/Alice/mix/a.rpp', unknown)
       ..put('band/single/Bob/take.rpp', unknown)
       ..put('band/loose.rpp', unknown)
@@ -1542,8 +1590,13 @@ void main() {
     });
 
     test('scan keeps the folders of titles and versions', () async {
-      const folders = ['Assets', '.trash', 'v1/Media', 'v1/Renders'];
-      put('band/album/song/v1/v1.rpp', adopted);
+      const folders = [
+        'Assets',
+        '.trash',
+        'Versions/v1/Media',
+        'Versions/v1/Renders',
+      ];
+      put('band/album/song/Versions/v1/v1.rpp', adopted);
       for (final name in folders) {
         Directory(p.joinAll([root.path, 'band', 'album', 'song', name]))
             .createSync(recursive: true);
@@ -1564,7 +1617,7 @@ void main() {
 
     test('scaffoldTitle writes the node file only', () async {
       final node = await scaffoldTitle(storage, 'band/album/song', 'title');
-      for (final name in ['Assets', '.trash', 'Media', 'Renders']) {
+      for (final name in ['Versions', 'Assets', '.trash', 'Media', 'Renders']) {
         expect(dir('band/album/song/$name'), isFalse, reason: name);
       }
       final saved = await readNodeFile(storage, 'band/album/song');
@@ -1580,8 +1633,8 @@ void main() {
         File(p.joinAll([root.path, ...path.split('/')])).readAsStringSync();
 
     test('backs up a version under its name and date', () async {
-      const dir = '$title/Song - chorus';
-      const file = 'Song - chorus/Song - chorus.RPP';
+      const dir = '$title/Versions/Song - chorus';
+      const file = 'Versions/Song - chorus/Song - chorus.RPP';
       put('$title/$file', adopted);
 
       final path = await backupVersion(storage, title, file, now: when);
@@ -1600,19 +1653,19 @@ void main() {
       final id = VersionMetadata.fromExtState(
         RppProject.parse(adopted).extState(VersionMetadata.section),
       )!.id;
-      put('$title/v1/v1.rpp', adopted);
-      put('$title/v1/.history/unknown 2026-01-01 000000.rpp', unknown);
-      put('$title/v1/.history/notes.txt', 'x');
-      put('$title/v2/v2.rpp', adopted);
-      await backupVersion(storage, title, 'v1/v1.rpp', now: when);
+      put('$title/Versions/v1/v1.rpp', adopted);
+      put('$title/Versions/v1/.history/unknown 2026-01-01 000000.rpp', unknown);
+      put('$title/Versions/v1/.history/notes.txt', 'x');
+      put('$title/Versions/v2/v2.rpp', adopted);
+      await backupVersion(storage, title, 'Versions/v1/v1.rpp', now: when);
       await backupVersion(
         storage,
         title,
-        'v1/v1.rpp',
+        'Versions/v1/v1.rpp',
         now: when.add(const Duration(days: 1)),
       );
 
-      final history = await readHistory(storage, '$title/v1');
+      final history = await readHistory(storage, '$title/Versions/v1');
 
       expect(history.keys, [id]);
       expect(history[id]!.map((b) => b.created), [
@@ -1620,17 +1673,17 @@ void main() {
         when,
       ]);
       // Each version has its own history.
-      expect(await readHistory(storage, '$title/v2'), isEmpty);
+      expect(await readHistory(storage, '$title/Versions/v2'), isEmpty);
       expect(await readHistory(storage, title), isEmpty);
     });
 
     test('restores a backup after backing up the current state', () async {
-      const dir = '$title/v1';
+      const dir = '$title/Versions/v1';
       put('$dir/v1.rpp', adopted);
       final backup = await backupVersion(
         storage,
         title,
-        'v1/v1.rpp',
+        'Versions/v1/v1.rpp',
         now: when,
       );
       put('$dir/v1.rpp', '$adopted\n');
@@ -1638,7 +1691,7 @@ void main() {
       final saved = await restoreBackup(
         storage,
         title,
-        'v1/v1.rpp',
+        'Versions/v1/v1.rpp',
         backup,
         now: when.add(const Duration(hours: 1)),
       );
@@ -1769,9 +1822,9 @@ void main() {
       final m = meta('intro');
       final path = await createVersion(storage, title, 'Song - intro', m);
 
-      expect(path, '$title/Song - intro/Song - intro.RPP');
-      expect(dir('$title/Song - intro/Media'), isTrue);
-      expect(dir('$title/Song - intro/Renders'), isTrue);
+      expect(path, '$title/Versions/Song - intro/Song - intro.RPP');
+      expect(dir('$title/Versions/Song - intro/Media'), isTrue);
+      expect(dir('$title/Versions/Song - intro/Renders'), isTrue);
       final root = RppProject.parse(read(path)).document.root;
       expect(root.line('RECORD_PATH')!.params, ['Media', '']);
       expect(root.line('RENDER_FILE')!.params, ['Renders']);
@@ -1786,22 +1839,27 @@ void main() {
     });
 
     test('version actions work on a title without its folders', () async {
-      put('$title/v1/v1.rpp', adopted);
+      put('$title/Versions/v1/v1.rpp', adopted);
       await scan(storage, library(Layout.classic()));
-      for (final name in ['Assets', '.trash', 'v1/Media', 'v1/.history']) {
+      for (final name in [
+        'Assets',
+        '.trash',
+        'Versions/v1/Media',
+        'Versions/v1/.history',
+      ]) {
         expect(dir('$title/$name'), isFalse, reason: name);
       }
 
-      expect(await readHistory(storage, '$title/v1'), isEmpty);
+      expect(await readHistory(storage, '$title/Versions/v1'), isEmpty);
       expect(await readTrash(storage, title), isEmpty);
 
       final created = await createVersion(storage, title, 'Song', meta());
-      final backup = await backupVersion(storage, title, 'v1/v1.rpp');
+      final backup = await backupVersion(storage, title, 'Versions/v1/v1.rpp');
       final trashed = await deleteVersion(storage, title, version('Song'));
 
       expect(exists(backup), isTrue);
       expect(
-        (await readHistory(storage, '$title/v1')).values.single,
+        (await readHistory(storage, '$title/Versions/v1')).values.single,
         hasLength(1),
       );
       expect(exists(created), isFalse);
@@ -1814,7 +1872,7 @@ void main() {
         createVersion(storage, title, 'Song', meta()),
         throwsStateError,
       );
-      expect(exists('$title/Song/Song.RPP'), isFalse);
+      expect(exists('$title/Versions/Song/Song.RPP'), isFalse);
     });
 
     test('writes no owner when none is given', () async {
@@ -1842,7 +1900,7 @@ void main() {
     });
 
     test('refuses invalid or existing names', () async {
-      put('$title/Song/Song.RPP', adopted);
+      put('$title/Versions/Song/Song.RPP', adopted);
       expect(
         () => createVersion(storage, title, 'Song', meta()),
         throwsStateError,
@@ -1855,6 +1913,7 @@ void main() {
         'end.',
         // Kept by the application, in any case.
         'Assets',
+        'versions',
         'media',
         'Renders',
         'BACKUPS',
@@ -1873,7 +1932,7 @@ void main() {
     });
 
     test('duplicates a version folder under a new identity', () async {
-      const from = '$title/Song';
+      const from = '$title/Versions/Song';
       final date = DateTime(2025, 3, 4, 5, 6, 7);
       put('$from/Song.RPP', adopted);
       put('$from/Media/kick.wav', 'kick');
@@ -1893,7 +1952,7 @@ void main() {
         m,
       );
 
-      const to = '$title/Song - copy';
+      const to = '$title/Versions/Song - copy';
       expect(path, '$to/Song - copy.RPP');
       expect(metadataOf(path)!.id, m.id);
       expect(withoutMetadata(read(path)), withoutMetadata(adopted));
@@ -1914,7 +1973,7 @@ void main() {
     });
 
     test('duplicates a version without media', () async {
-      put('$title/Song/Song.rpp', adopted);
+      put('$title/Versions/Song/Song.rpp', adopted);
       await node();
 
       final path = await duplicateVersion(
@@ -1925,13 +1984,13 @@ void main() {
         meta(),
       );
 
-      expect(path, '$title/Song 2/Song 2.rpp');
-      expect(dir('$title/Song 2/Media'), isTrue);
+      expect(path, '$title/Versions/Song 2/Song 2.rpp');
+      expect(dir('$title/Versions/Song 2/Media'), isTrue);
     });
 
     test('separates a Save As copy, its label copied', () async {
-      put('$title/Song/Song.RPP', adopted);
-      put('$title/Song/Song copy.RPP', adopted);
+      put('$title/Versions/Song/Song.RPP', adopted);
+      put('$title/Versions/Song/Song copy.RPP', adopted);
       await node();
       await setVersionLabel(storage, title, adoptedId, 'chorus B');
       final other = MemberId.generate();
@@ -1940,14 +1999,14 @@ void main() {
       final id = await separateDuplicateVersion(
         storage,
         title,
-        'Song/Song copy.RPP',
+        'Versions/Song/Song copy.RPP',
         label: 'chorus B',
         owner: owner,
       );
 
       expect(id, isNot(adoptedId));
-      expect(read('$title/Song/Song.RPP'), adopted);
-      expect(metadataOf('$title/Song/Song copy.RPP')!.id, id);
+      expect(read('$title/Versions/Song/Song.RPP'), adopted);
+      expect(metadataOf('$title/Versions/Song/Song copy.RPP')!.id, id);
       final saved = (await readNodeFile(storage, title))!;
       expect(saved.versionLabels, {adoptedId: 'chorus B', id: 'chorus B'});
       expect(saved.versionOwners, {adoptedId: other, id: owner});
@@ -1958,40 +2017,45 @@ void main() {
         )).titles.single.versions)
           v.fileName: v.metadata!,
       };
-      expect(versions['Song/Song copy.RPP']!.label, 'chorus B');
-      expect(versions['Song/Song.RPP']!.owner, other);
+      expect(versions['Versions/Song/Song copy.RPP']!.label, 'chorus B');
+      expect(versions['Versions/Song/Song.RPP']!.owner, other);
 
-      put('$title/Other/Other.RPP', unknown);
+      put('$title/Versions/Other/Other.RPP', unknown);
       await expectLater(
-        separateDuplicateVersion(storage, title, 'Other/Other.RPP', label: 'x'),
+        separateDuplicateVersion(
+          storage,
+          title,
+          'Versions/Other/Other.RPP',
+          label: 'x',
+        ),
         throwsStateError,
       );
     });
 
     test('separates a Save As copy, the fallback label kept', () async {
-      put('$title/Song/Song.RPP', adopted);
-      put('$title/Song/Song copy.RPP', adopted);
+      put('$title/Versions/Song/Song.RPP', adopted);
+      put('$title/Versions/Song/Song copy.RPP', adopted);
       await node();
 
       // The original has no entry: its label is its folder name.
       final id = await separateDuplicateVersion(
         storage,
         title,
-        'Song/Song copy.RPP',
+        'Versions/Song/Song copy.RPP',
         label: 'Song',
       );
 
       final saved = (await readNodeFile(storage, title))!;
       expect(saved.versionLabels, {id: 'Song'});
       expect(saved.versionOwners, isEmpty);
-      expect(metadataOf('$title/Song/Song copy.RPP')!.id, id);
+      expect(metadataOf('$title/Versions/Song/Song copy.RPP')!.id, id);
     });
 
     test('renames a version folder and its project, edits its label', () async {
-      put('$title/Song/Song.RPP', adopted);
-      put('$title/Song/Media/a.wav', 'a');
+      put('$title/Versions/Song/Song.RPP', adopted);
+      put('$title/Versions/Song/Media/a.wav', 'a');
       await node();
-      final id = metadataOf('$title/Song/Song.RPP')!.id;
+      final id = metadataOf('$title/Versions/Song/Song.RPP')!.id;
 
       final path = await renameVersion(
         storage,
@@ -2001,16 +2065,16 @@ void main() {
       );
       await setVersionLabel(storage, title, id, 'bridge');
 
-      expect(path, '$title/Song B/Song B.RPP');
-      expect(dir('$title/Song'), isFalse);
-      expect(read('$title/Song B/Media/a.wav'), 'a');
+      expect(path, '$title/Versions/Song B/Song B.RPP');
+      expect(dir('$title/Versions/Song'), isFalse);
+      expect(read('$title/Versions/Song B/Media/a.wav'), 'a');
       expect(metadataOf(path)!.id, id);
       final m = (await scan(
         storage,
         library(Layout.classic()),
       )).titles.single.versions.single.metadata!;
       expect((m.id, m.label), (id, 'bridge'));
-      put('$title/Other/Other.RPP', unknown);
+      put('$title/Versions/Other/Other.RPP', unknown);
       expect(
         () => renameVersion(storage, title, version('Other'), 'Song B'),
         throwsStateError,
@@ -2022,7 +2086,7 @@ void main() {
     });
 
     test('gives the project the name of its folder on a rename', () async {
-      put('$title/Take/old name.rpp', adopted);
+      put('$title/Versions/Take/old name.rpp', adopted);
 
       final renamed = await renameVersion(
         storage,
@@ -2037,7 +2101,7 @@ void main() {
         version('Take 2', 'Take 2.rpp'),
         'Take 2',
       );
-      put('$title/Mix/other.rpp', adopted);
+      put('$title/Versions/Mix/other.rpp', adopted);
       final file = await renameVersion(
         storage,
         title,
@@ -2045,9 +2109,9 @@ void main() {
         'Mix',
       );
 
-      expect(renamed, '$title/Take 2/Take 2.rpp');
+      expect(renamed, '$title/Versions/Take 2/Take 2.rpp');
       expect(same, renamed);
-      expect(file, '$title/Mix/Mix.rpp');
+      expect(file, '$title/Versions/Mix/Mix.rpp');
       expect(exists(file), isTrue);
       expect(
         () => renameVersion(
@@ -2063,8 +2127,8 @@ void main() {
     test(
       'moves version folders to the trash, free tree files beside',
       () async {
-        put('$title/Song/Song.RPP', adopted);
-        put('$title/Song/Media/a.wav', 'aa');
+        put('$title/Versions/Song/Song.RPP', adopted);
+        put('$title/Versions/Song/Media/a.wav', 'aa');
         put('$title/.trash/Song/Song.RPP', adopted);
         put('free/member/v2/take.rpp', unknown);
 
@@ -2082,7 +2146,7 @@ void main() {
         expect(trashed, '$title/.trash/Song (2)');
         expect(read('$trashed/Media/a.wav'), 'aa');
         expect(nested, 'free/member/v2/.trash/take.rpp');
-        expect(dir('$title/Song'), isFalse);
+        expect(dir('$title/Versions/Song'), isFalse);
         expect((await readTrash(storage, 'free')).map((e) => e.path), [nested]);
         final trash = {
           for (final e in await readTrash(storage, title)) e.path: e,
@@ -2094,9 +2158,9 @@ void main() {
     );
 
     test('keeps only one version, the others to the trash', () async {
-      put('$title/Song/Song.RPP', adopted);
-      put('$title/B/B.rpp', unknown);
-      put('$title/C/C.rpp', unknown);
+      put('$title/Versions/Song/Song.RPP', adopted);
+      put('$title/Versions/B/B.rpp', unknown);
+      put('$title/Versions/C/C.rpp', unknown);
       put('$title/.trash/B/B.rpp', unknown);
       put('$title/Assets/score.pdf', 'x');
       put('$title/notes/readme.txt', 'x');
@@ -2107,17 +2171,17 @@ void main() {
         trashed,
         unorderedEquals(['$title/.trash/B (2)', '$title/.trash/C']),
       );
-      expect(exists('$title/Song/Song.RPP'), isTrue);
+      expect(exists('$title/Versions/Song/Song.RPP'), isTrue);
       expect(exists('$title/Assets/score.pdf'), isTrue);
       expect(exists('$title/notes/readme.txt'), isTrue);
-      expect(dir('$title/B'), isFalse);
+      expect(dir('$title/Versions/B'), isFalse);
       expect(exists('$title/.trash/C/C.rpp'), isTrue);
     });
 
     test('keeps several versions, the others to the trash', () async {
-      put('$title/Song/Song.RPP', adopted);
-      put('$title/B/B.rpp', unknown);
-      put('$title/C/C.rpp', unknown);
+      put('$title/Versions/Song/Song.RPP', adopted);
+      put('$title/Versions/B/B.rpp', unknown);
+      put('$title/Versions/C/C.rpp', unknown);
 
       final trashed = await keepOnlyVersion(storage, title, [
         version('Song'),
@@ -2125,9 +2189,9 @@ void main() {
       ]);
 
       expect(trashed, ['$title/.trash/B']);
-      expect(dir('$title/Song'), isTrue);
-      expect(dir('$title/C'), isTrue);
-      expect(dir('$title/B'), isFalse);
+      expect(dir('$title/Versions/Song'), isTrue);
+      expect(dir('$title/Versions/C'), isTrue);
+      expect(dir('$title/Versions/B'), isFalse);
       await expectLater(
         keepOnlyVersion(storage, title, const []),
         throwsArgumentError,
@@ -2135,10 +2199,10 @@ void main() {
     });
 
     test('keeps a version only from its folder, alone in it', () async {
-      put('$title/Song/Song.RPP', adopted);
-      put('$title/Song/Song copy.RPP', adopted);
-      put('$title/B/B.rpp', unknown);
-      put('$title/Media/sub.rpp', unknown);
+      put('$title/Versions/Song/Song.RPP', adopted);
+      put('$title/Versions/Song/Song copy.RPP', adopted);
+      put('$title/Versions/B/B.rpp', unknown);
+      put('$title/Versions/Media/sub.rpp', unknown);
 
       // Its folder holds another project: nothing moves.
       await expectLater(
@@ -2150,29 +2214,31 @@ void main() {
         keepOnlyVersion(storage, title, [version('Gone')]),
         throwsStateError,
       );
-      expect(dir('$title/B'), isTrue);
+      expect(dir('$title/Versions/B'), isTrue);
 
       await keepOnlyVersion(storage, title, [version('B', 'B.rpp')]);
       // A reserved folder is never a version.
-      expect(exists('$title/Media/sub.rpp'), isTrue);
+      expect(exists('$title/Versions/Media/sub.rpp'), isTrue);
       expect(dir('$title/.trash/Song'), isTrue);
     });
 
     test('keeps a version whose folder changed case outside the app', () async {
-      put('$title/Song/Song.RPP', adopted);
-      put('$title/B/B.rpp', unknown);
-      Directory(p.joinAll([root.path, ...title.split('/'), 'Song']))
-          .renameSync(p.joinAll([root.path, ...title.split('/'), 'song']));
+      put('$title/Versions/Song/Song.RPP', adopted);
+      put('$title/Versions/B/B.rpp', unknown);
+      Directory(p.joinAll([root.path, ...title.split('/'), 'Versions', 'Song']))
+          .renameSync(
+            p.joinAll([root.path, ...title.split('/'), 'Versions', 'song']),
+          );
 
       await keepOnlyVersion(storage, title, [version('Song')]);
 
-      expect(exists('$title/song/Song.RPP'), isTrue);
-      expect(dir('$title/B'), isFalse);
+      expect(exists('$title/Versions/song/Song.RPP'), isTrue);
+      expect(dir('$title/Versions/B'), isFalse);
     }, testOn: 'windows || mac-os');
 
     test('refuses to move or rename a folder of several projects', () async {
-      put('$title/Song/Song.RPP', adopted);
-      put('$title/Song/Song copy.RPP', adopted);
+      put('$title/Versions/Song/Song.RPP', adopted);
+      put('$title/Versions/Song/Song copy.RPP', adopted);
 
       await expectLater(
         deleteVersion(storage, title, version('Song')),
@@ -2184,17 +2250,17 @@ void main() {
           isA<SharedVersionFolderException>().having(
             (e) => e.folder,
             'folder',
-            '$title/Song',
+            '$title/Versions/Song',
           ),
         ),
       );
-      expect(exists('$title/Song/Song copy.RPP'), isTrue);
-      expect(dir('$title/Other'), isFalse);
+      expect(exists('$title/Versions/Song/Song copy.RPP'), isTrue);
+      expect(dir('$title/Versions/Other'), isFalse);
       expect(const SharedVersionFolderException('a').toString(), contains('a'));
     });
 
     test('renames a version by a change of case', () async {
-      put('$title/mix/mix.rpp', adopted);
+      put('$title/Versions/mix/mix.rpp', adopted);
 
       final path = await renameVersion(
         storage,
@@ -2203,18 +2269,18 @@ void main() {
         'Mix',
       );
 
-      expect(path, '$title/Mix/Mix.rpp');
+      expect(path, '$title/Versions/Mix/Mix.rpp');
       final names = [
         for (final e in Directory(
-          p.joinAll([root.path, ...title.split('/')]),
+          p.joinAll([root.path, ...title.split('/'), 'Versions']),
         ).listSync())
           p.basename(e.path),
       ];
       expect(names, ['Mix']);
       expect(
-        Directory(p.joinAll([root.path, ...title.split('/'), 'Mix']))
-            .listSync()
-            .map((e) => p.basename(e.path)),
+        Directory(
+          p.joinAll([root.path, ...title.split('/'), 'Versions', 'Mix']),
+        ).listSync().map((e) => p.basename(e.path)),
         ['Mix.rpp'],
       );
     });
@@ -2223,10 +2289,10 @@ void main() {
       put('$title/.trash/Song/Song.RPP', adopted);
       put('$title/.trash/Song/Media/a.wav', 'a');
       put('$title/.trash/score.pdf', 'x');
-      put('$title/Song/Song.RPP', adopted);
+      put('$title/Versions/Song/Song.RPP', adopted);
 
       for (final path in [
-        '$title/Song/Song.RPP',
+        '$title/Versions/Song/Song.RPP',
         '$title/.trash/Song/Song.RPP',
       ]) {
         await expectLater(
@@ -2244,14 +2310,14 @@ void main() {
 
       expect(dir('$title/.trash/Song'), isFalse);
       expect(exists('$title/.trash/score.pdf'), isFalse);
-      expect(exists('$title/Song/Song.RPP'), isTrue);
+      expect(exists('$title/Versions/Song/Song.RPP'), isTrue);
       expect(await readTrash(storage, title), isEmpty);
     });
   });
 
   group('adoption', () {
     test('writes the id into the project, label and owner aside', () async {
-      put('band/album/song/v1/v1.rpp', unknown);
+      put('band/album/song/Versions/v1/v1.rpp', unknown);
       final lib = library(Layout.classic());
       expect((await scan(storage, lib)).toAdopt, hasLength(1));
       final metadata = VersionMetadata(
@@ -2259,7 +2325,12 @@ void main() {
         owner: MemberId.generate(),
         label: 'chorus B',
       );
-      await adoptVersion(storage, 'band/album/song', 'v1/v1.rpp', metadata);
+      await adoptVersion(
+        storage,
+        'band/album/song',
+        'Versions/v1/v1.rpp',
+        metadata,
+      );
       final result = await scan(storage, lib);
       final read = result.titles.single.versions.single.metadata!;
       expect(
@@ -2268,7 +2339,15 @@ void main() {
       );
       expect(result.toAdopt, isEmpty);
       final text = File(
-        p.joinAll([root.path, 'band', 'album', 'song', 'v1', 'v1.rpp']),
+        p.joinAll([
+          root.path,
+          'band',
+          'album',
+          'song',
+          'Versions',
+          'v1',
+          'v1.rpp',
+        ]),
       ).readAsStringSync();
       expect(RppProject.parse(text).extState(VersionMetadata.section), {
         'VERSIONID': metadata.id,
@@ -2349,12 +2428,12 @@ void main() {
           KnownValue(Layout.unassigned),
         ]),
       ]);
-      put('Band/First album/Song/v/v.rpp', unknown);
-      put('Band/_Unassigned/Other/v/v.rpp', unknown);
-      put('First album/Song2/v/v.rpp', unknown);
-      put('Loose/v/v.rpp', unknown);
-      put('Band/Loose2/v/v.rpp', unknown);
-      put('Stranger/Album/Song/v/v.rpp', unknown);
+      put('Band/First album/Song/Versions/v/v.rpp', unknown);
+      put('Band/_Unassigned/Other/Versions/v/v.rpp', unknown);
+      put('First album/Song2/Versions/v/v.rpp', unknown);
+      put('Loose/Versions/v/v.rpp', unknown);
+      put('Band/Loose2/Versions/v/v.rpp', unknown);
+      put('Stranger/Album/Song/Versions/v/v.rpp', unknown);
 
       final result = await scan(storage, lib);
 
@@ -2370,7 +2449,7 @@ void main() {
         'album': Layout.unassigned,
         'title': 'Loose',
       });
-      expect(result.titles.last.versions.single.fileName, 'v/v.rpp');
+      expect(result.titles.last.versions.single.fileName, 'Versions/v/v.rpp');
       expect(result.titles[1].levels['artist'], 'Band');
       expect(layoutIssues(result), {
         ReportKind.misplacedLevel: [
@@ -2427,8 +2506,8 @@ void main() {
         'level', () async {
       final lib = library(Layout.projectOriented())
           .withKnownValues(const [KnownValue('Band')]);
-      put('Band/Song/v/v.rpp', unknown);
-      put('Old/v/v.rpp', unknown);
+      put('Band/Song/Versions/v/v.rpp', unknown);
+      put('Old/Versions/v/v.rpp', unknown);
       put('Old/$nodeFileName', '{"nodeId":"N","level":"artist"}');
 
       final result = await scan(storage, lib);

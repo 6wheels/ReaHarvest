@@ -135,13 +135,13 @@ void main() {
 
   test('each fix is journaled between its start and its end', () async {
     title('a');
-    put('a/v/v.rpp', rpp([], record: 'Media'));
+    put('a/Versions/v/v.rpp', rpp([], record: 'Media'));
     final date = DateTime(2020, 1, 2, 3, 4, 5);
-    file('a/v/v.rpp').setLastModifiedSync(date);
+    file('a/Versions/v/v.rpp').setLastModifiedSync(date);
     final m = await migration();
 
     final report = await applyFixes(m, [
-      OrganizeTitle('a', 'b', [version('a/v/v.rpp')], level: 'title'),
+      OrganizeTitle('a', 'b', [version('a/Versions/v/v.rpp')], level: 'title'),
       organize('c', [version('c/gone.rpp')]),
     ]);
 
@@ -173,8 +173,8 @@ void main() {
     );
     expect(m.journal.unfinishedFix, 2);
     // Adopted, its date kept.
-    expect(idOf('b/v/v.rpp'), isNotNull);
-    expect(file('b/v/v.rpp').lastModifiedSync(), date);
+    expect(idOf('b/Versions/v/v.rpp'), isNotNull);
+    expect(file('b/Versions/v/v.rpp').lastModifiedSync(), date);
     expect(await noLoss(m), isTrue);
   });
 
@@ -205,19 +205,28 @@ void main() {
     ]);
 
     expect(report.hasErrors || report.hasWarnings, isFalse);
-    const a = '$song/A take/a.rpp';
-    const b = '$song/b/b.rpp';
+    const a = '$song/Versions/A take/a.rpp';
+    const b = '$song/Versions/b/b.rpp';
     expect(media(a), r'Media\x.wav|Media\take.wav|Media\shared.wav');
     expect(media(b), r'Media\shared.wav');
     expect(RppProject.parse(file(a).readAsStringSync()).recordPath, 'Media');
     // The shared media is copied for the first project, moved for the last.
     expect(report.items[ReportKind.mediaCopied], [
-      const ReportItem('$song/A take/Media/shared.wav', '$song/shared.wav'),
+      const ReportItem(
+        '$song/Versions/A take/Media/shared.wav',
+        '$song/shared.wav',
+      ),
     ]);
     expect(report.items[ReportKind.mediaMoved], hasLength(3));
     expect(file('$song/shared.wav').existsSync(), isFalse);
-    expect(file('$song/b/Media/shared.wav').readAsStringSync(), 'shared');
-    expect(Directory(file('$song/A take/Renders').path).existsSync(), isTrue);
+    expect(
+      file('$song/Versions/b/Media/shared.wav').readAsStringSync(),
+      'shared',
+    );
+    expect(
+      Directory(file('$song/Versions/A take/Renders').path).existsSync(),
+      isTrue,
+    );
     expect(report.items[ReportKind.projectMoved]!.map((i) => i.path), [a, b]);
     // Adopted, label, owner and status in the node file, date kept.
     final id = idOf(a)!;
@@ -234,52 +243,58 @@ void main() {
     put('$song/v1/song-final.rpp', rpp([r'Media\x.wav'], record: 'Media'));
     put('$song/v1/Media/x.wav', 'x');
     put('$song/v1/Backups/song-final.rpp-bak', 'bak');
-    put('$song/v2/v2.rpp', rpp([r'Media\y.wav'], record: 'Media'));
-    put('$song/v2/Media/y.wav', 'y');
+    put('$song/Versions/v2/v2.rpp', rpp([r'Media\y.wav'], record: 'Media'));
+    put('$song/Versions/v2/Media/y.wav', 'y');
     final m = await migration();
 
     final report = await applyFixes(m, [
       organize(song, [
         version('$song/v1/song-final.rpp', folder: 'Final'),
-        version('$song/v2/v2.rpp'),
+        version('$song/Versions/v2/v2.rpp'),
       ]),
     ]);
 
     expect(report.items[ReportKind.folderMoved], [
-      const ReportItem('$song/Final', '$song/v1'),
+      const ReportItem('$song/Versions/Final', '$song/v1'),
     ]);
-    expect(media('$song/Final/song-final.rpp'), r'Media\x.wav');
-    expect(file('$song/Final/Media/x.wav').existsSync(), isTrue);
-    expect(file('$song/Final/Backups/song-final.rpp-bak').existsSync(), isTrue);
-    expect(file('$song/v2/v2.rpp').existsSync(), isTrue);
+    expect(media('$song/Versions/Final/song-final.rpp'), r'Media\x.wav');
+    expect(file('$song/Versions/Final/Media/x.wav').existsSync(), isTrue);
+    expect(
+      file('$song/Versions/Final/Backups/song-final.rpp-bak').existsSync(),
+      isTrue,
+    );
+    expect(file('$song/Versions/v2/v2.rpp').existsSync(), isTrue);
     expect(report.items[ReportKind.mediaMoved], isNull);
     expect(await noLoss(m), isTrue);
   });
 
   test('several projects of one folder: each gets its own', () async {
     title(song);
-    put('$song/v1/v1.rpp', rpp([r'Media\x.wav'], record: 'Media'));
-    put('$song/v1/v1 copy.rpp', rpp([r'Media\x.wav'], record: 'Media'));
-    put('$song/v1/Media/x.wav', 'x');
+    put('$song/Versions/v1/v1.rpp', rpp([r'Media\x.wav'], record: 'Media'));
+    put(
+      '$song/Versions/v1/v1 copy.rpp',
+      rpp([r'Media\x.wav'], record: 'Media'),
+    );
+    put('$song/Versions/v1/Media/x.wav', 'x');
     final m = await migration();
 
     final report = await applyFixes(m, [
       organize(song, [
-        version('$song/v1/v1.rpp'),
+        version('$song/Versions/v1/v1.rpp'),
         // Taken by the first one: a free name.
-        version('$song/v1/v1 copy.rpp', folder: 'v1'),
+        version('$song/Versions/v1/v1 copy.rpp', folder: 'v1'),
       ]),
     ]);
 
-    expect(file('$song/v1/v1.rpp').existsSync(), isTrue);
-    expect(file('$song/v1 (2)/v1 copy.rpp').existsSync(), isTrue);
+    expect(file('$song/Versions/v1/v1.rpp').existsSync(), isTrue);
+    expect(file('$song/Versions/v1 (2)/v1 copy.rpp').existsSync(), isTrue);
     expect(report.items[ReportKind.fileRenamed], [
-      const ReportItem('$song/v1 (2)', 'v1'),
+      const ReportItem('$song/Versions/v1 (2)', 'v1'),
     ]);
     // Used by both: copied for the second.
-    expect(file('$song/v1/Media/x.wav').existsSync(), isTrue);
-    expect(file('$song/v1 (2)/Media/x.wav').existsSync(), isTrue);
-    expect(media('$song/v1 (2)/v1 copy.rpp'), r'Media\x.wav');
+    expect(file('$song/Versions/v1/Media/x.wav').existsSync(), isTrue);
+    expect(file('$song/Versions/v1 (2)/Media/x.wav').existsSync(), isTrue);
+    expect(media('$song/Versions/v1 (2)/v1 copy.rpp'), r'Media\x.wav');
     expect(await noLoss(m), isTrue);
   });
 
@@ -300,16 +315,16 @@ void main() {
     ]);
 
     // Alone in its member folder: the folder becomes its version folder.
-    expect(file('$song/a/a.rpp').existsSync(), isTrue);
-    expect(media('$song/a/a.rpp'), r'Media\a.wav');
-    expect(file('$song/b/b.rpp').existsSync(), isTrue);
-    expect(file('$song/c/c.rpp').existsSync(), isTrue);
+    expect(file('$song/Versions/a/a.rpp').existsSync(), isTrue);
+    expect(media('$song/Versions/a/a.rpp'), r'Media\a.wav');
+    expect(file('$song/Versions/b/b.rpp').existsSync(), isTrue);
+    expect(file('$song/Versions/c/c.rpp').existsSync(), isTrue);
     expect(report.items[ReportKind.statusFolderUnmatched], [
-      const ReportItem('$song/c/c.rpp', 'live'),
+      const ReportItem('$song/Versions/c/c.rpp', 'live'),
     ]);
     final n = node(song);
-    expect(n['versionOwners'], {idOf('$song/a/a.rpp'): 'alice'});
-    expect(n['versionStatuses'], {idOf('$song/b/b.rpp'): 'live'});
+    expect(n['versionOwners'], {idOf('$song/Versions/a/a.rpp'): 'alice'});
+    expect(n['versionStatuses'], {idOf('$song/Versions/b/b.rpp'): 'live'});
     expect(await noLoss(m), isTrue);
   });
 
@@ -333,7 +348,10 @@ void main() {
       ], level: 'title'),
     ]);
 
-    expect(file('Artist/_Unassigned/Lonely/v1/v1.rpp').existsSync(), isTrue);
+    expect(
+      file('Artist/_Unassigned/Lonely/Versions/v1/v1.rpp').existsSync(),
+      isTrue,
+    );
     expect(report.items[ReportKind.targetExists], [
       const ReportItem('Artist/Taken', 'Artist/Album/Taken'),
     ]);
@@ -359,32 +377,32 @@ void main() {
 
     const dir = 'Artist/_Unassigned/song';
     expect(node(dir)['level'], 'title');
-    expect(media('$dir/song/song.rpp'), r'Media\x.wav');
-    expect(file('$dir/song/Media/x.wav').existsSync(), isTrue);
+    expect(media('$dir/Versions/song/song.rpp'), r'Media\x.wav');
+    expect(file('$dir/Versions/song/Media/x.wav').existsSync(), isTrue);
     expect(file('Artist/x.wav').existsSync(), isFalse);
     expect(await noLoss(m), isTrue);
   });
 
   test('attaches versions to an existing title, names freed', () async {
     title(song);
-    put('$song/v1/v1.rpp', rpp([], record: 'Media'));
+    put('$song/Versions/v1/v1.rpp', rpp([], record: 'Media'));
     title('Old/Song');
-    put('Old/Song/v1/v1.rpp', rpp([r'Media\x.wav'], record: 'Media'));
-    put('Old/Song/v1/Media/x.wav', 'x');
+    put('Old/Song/Versions/v1/v1.rpp', rpp([r'Media\x.wav'], record: 'Media'));
+    put('Old/Song/Versions/v1/Media/x.wav', 'x');
     final m = await migration();
 
     final report = await applyFixes(m, [
       AttachVersions('Old/Song', song, [
-        version('Old/Song/v1/v1.rpp', status: 'demo'),
+        version('Old/Song/Versions/v1/v1.rpp', status: 'demo'),
       ], level: 'title'),
       AttachVersions('Old/Song', 'Missing', const [], level: 'title'),
     ]);
 
-    const moved = '$song/v1 (2)/v1.rpp';
+    const moved = '$song/Versions/v1 (2)/v1.rpp';
     expect(media(moved), r'Media\x.wav');
-    expect(file('$song/v1 (2)/Media/x.wav').existsSync(), isTrue);
+    expect(file('$song/Versions/v1 (2)/Media/x.wav').existsSync(), isTrue);
     expect(report.items[ReportKind.fileRenamed], [
-      const ReportItem('$song/v1 (2)', 'v1'),
+      const ReportItem('$song/Versions/v1 (2)', 'v1'),
     ]);
     expect(node(song)['versionStatuses'], {idOf(moved): 'demo'});
     // What is left of the source stays.
@@ -412,7 +430,7 @@ void main() {
     ], usage: usage);
 
     expect(node('Band/New')['level'], 'title');
-    expect(media('Band/New/a/a.rpp'), r'Media\x.wav|Media\y.wav');
+    expect(media('Band/New/Versions/a/a.rpp'), r'Media\x.wav|Media\y.wav');
     // Used by the other project: copied.
     expect(file('$song/y.wav').existsSync(), isTrue);
     expect(file('$song/x.wav').existsSync(), isFalse);
@@ -510,8 +528,8 @@ void main() {
         ),
       ]);
 
-      expect(media('$song/Take/v1.rpp'), r'Media\x.wav');
-      expect(file('$song/Take/Media/x.wav').existsSync(), isTrue);
+      expect(media('$song/Versions/Take/v1.rpp'), r'Media\x.wav');
+      expect(file('$song/Versions/Take/Media/x.wav').existsSync(), isTrue);
       expect(await noLoss(m), isTrue);
     },
   );
@@ -534,7 +552,7 @@ void main() {
 
     expect(report.items[ReportKind.mediaCopied], hasLength(1));
     expect(file('Band/Album/Other/x.wav').existsSync(), isTrue);
-    expect(media('$song/a/a.rpp'), r'Media\x.wav');
+    expect(media('$song/Versions/a/a.rpp'), r'Media\x.wav');
   });
 
   test('a version with a missing or external media is left intact', () async {
@@ -558,7 +576,7 @@ void main() {
     expect(file('$song/a.rpp').readAsStringSync(), text);
     // Its media are kept for it: copied for the other one.
     expect(file('$song/audio/x.wav').existsSync(), isTrue);
-    expect(file('$song/b/Media/x.wav').existsSync(), isTrue);
+    expect(file('$song/Versions/b/Media/x.wav').existsSync(), isTrue);
   });
 
   test(
@@ -584,9 +602,12 @@ void main() {
       // Still reported: REAPER asks for them when the project opens.
       expect(report.items[ReportKind.missingMedia], hasLength(1));
       expect(report.items[ReportKind.externalMedia], hasLength(1));
-      expect(media('$song/a/a.rpp'), r'Media\x.wav|gone.wav|C:\abs.wav');
-      expect(file('$song/a/Media/x.wav').existsSync(), isTrue);
-      expect(file('$song/a/a.rpp').lastModifiedSync(), date);
+      expect(
+        media('$song/Versions/a/a.rpp'),
+        r'Media\x.wav|gone.wav|C:\abs.wav',
+      );
+      expect(file('$song/Versions/a/Media/x.wav').existsSync(), isTrue);
+      expect(file('$song/Versions/a/a.rpp').lastModifiedSync(), date);
       expect(await noLoss(m), isTrue);
     },
   );
@@ -607,7 +628,7 @@ void main() {
       ),
     ]);
 
-    const moved = 'Artist/_Unassigned/Lonely/a';
+    const moved = 'Artist/_Unassigned/Lonely/Versions/a';
     // Only the reference already wrong is left as written.
     expect(media('$moved/a.rpp'), r'Media\shared.wav|gone.wav');
     expect(file('$moved/Media/shared.wav').readAsStringSync(), 'shared');
@@ -628,10 +649,13 @@ void main() {
       organize(song, [version('$song/a.rpp')]),
     ]);
 
-    expect(media('$song/a/a.rpp'), r'Media\sub.rpp');
-    expect(file('$song/a/Media/sub.rpp-PROX').readAsStringSync(), 'proxy');
-    expect(media('$song/a/Media/sub.rpp'), r'..\..\audio\v.wav');
-    expect(file('$song/a/Media/sub.rpp').lastModifiedSync(), date);
+    expect(media('$song/Versions/a/a.rpp'), r'Media\sub.rpp');
+    expect(
+      file('$song/Versions/a/Media/sub.rpp-PROX').readAsStringSync(),
+      'proxy',
+    );
+    expect(media('$song/Versions/a/Media/sub.rpp'), r'..\..\..\audio\v.wav');
+    expect(file('$song/Versions/a/Media/sub.rpp').lastModifiedSync(), date);
     expect(await noLoss(m), isTrue);
   });
 
@@ -648,9 +672,9 @@ void main() {
 
     // In a media folder, not a version: moved.
     expect(file('$song/Media/sub.rpp').existsSync(), isFalse);
-    expect(media('$song/a/a.rpp'), r'Media\sub.rpp|Media\v.wav');
-    expect(media('$song/a/Media/sub.rpp'), 'v.wav');
-    expect(file('$song/a/Media/v.wav').readAsStringSync(), 'voice');
+    expect(media('$song/Versions/a/a.rpp'), r'Media\sub.rpp|Media\v.wav');
+    expect(media('$song/Versions/a/Media/sub.rpp'), 'v.wav');
+    expect(file('$song/Versions/a/Media/v.wav').readAsStringSync(), 'voice');
     expect(await noLoss(m), isTrue);
   });
 
@@ -668,9 +692,12 @@ void main() {
         organize(song, subFirst ? versions.reversed.toList() : versions),
       ]);
 
-      expect(media('$song/sub/sub.rpp'), r'Media\v.wav');
-      expect(media('$song/a/Media/sub.rpp'), r'..\..\sub\Media\v.wav');
-      expect(file('$song/sub/Media/v.wav').readAsStringSync(), 'voice');
+      expect(media('$song/Versions/sub/sub.rpp'), r'Media\v.wav');
+      expect(media('$song/Versions/a/Media/sub.rpp'), r'..\..\sub\Media\v.wav');
+      expect(
+        file('$song/Versions/sub/Media/v.wav').readAsStringSync(),
+        'voice',
+      );
       expect(await noLoss(m), isTrue);
     });
   }
@@ -690,8 +717,8 @@ void main() {
       organize(song, [version('$song/a.rpp'), version('$song/b.rpp')]),
     ]);
 
-    expect(idOf('$song/a/a.rpp'), id);
-    final copy = idOf('$song/b/b.rpp');
+    expect(idOf('$song/Versions/a/a.rpp'), id);
+    final copy = idOf('$song/Versions/b/b.rpp');
     expect(copy, isNot(anyOf(isNull, id)));
     expect(node(song)['versionLabels'], {'$id': 'a', '$copy': 'b'});
   });
@@ -703,7 +730,7 @@ void main() {
       '  <EXTSTATE\n    <REAHARVEST\n      VERSIONID $id\n    >\n  >\n>\n',
     );
     title(song);
-    put('$song/v1/v1.rpp', text);
+    put('$song/Versions/v1/v1.rpp', text);
     put('Band/Album/Copy/v.rpp', text);
     final m = await migration();
 
@@ -713,26 +740,26 @@ void main() {
       ], level: 'title'),
     ]);
 
-    expect(idOf('$song/v1/v1.rpp'), id);
-    final copy = idOf('$song/v/v.rpp');
+    expect(idOf('$song/Versions/v1/v1.rpp'), id);
+    final copy = idOf('$song/Versions/v/v.rpp');
     expect(copy, isNot(anyOf(isNull, id)));
     expect(node(song)['versionLabels'], {'$copy': 'v'});
   });
 
   test('a subproject in the media folder follows a media moved', () async {
     title(song);
-    put('$song/X/x.rpp', rpp([r'Media\sub.rpp', 'loop.wav']));
-    put('$song/X/Media/sub.rpp', rpp([r'..\loop.wav']));
-    put('$song/X/loop.wav', 'loop');
+    put('$song/Versions/X/x.rpp', rpp([r'Media\sub.rpp', 'loop.wav']));
+    put('$song/Versions/X/Media/sub.rpp', rpp([r'..\loop.wav']));
+    put('$song/Versions/X/loop.wav', 'loop');
     final m = await migration();
 
     await applyFixes(m, [
-      organize(song, [version('$song/X/x.rpp', folder: 'X')]),
+      organize(song, [version('$song/Versions/X/x.rpp', folder: 'X')]),
     ]);
 
-    expect(media('$song/X/x.rpp'), r'Media\sub.rpp|Media\loop.wav');
-    expect(media('$song/X/Media/sub.rpp'), 'loop.wav');
-    expect(file('$song/X/Media/loop.wav').readAsStringSync(), 'loop');
+    expect(media('$song/Versions/X/x.rpp'), r'Media\sub.rpp|Media\loop.wav');
+    expect(media('$song/Versions/X/Media/sub.rpp'), 'loop.wav');
+    expect(file('$song/Versions/X/Media/loop.wav').readAsStringSync(), 'loop');
     expect(await noLoss(m), isTrue);
   });
 
@@ -746,8 +773,8 @@ void main() {
       organize(song, [version('$song/a.rpp'), version('$song/sub.rpp')]),
     ]);
 
-    expect(file('$song/a/Media/sub.rpp').existsSync(), isTrue);
-    expect(file('$song/sub/sub.rpp').existsSync(), isTrue);
+    expect(file('$song/Versions/a/Media/sub.rpp').existsSync(), isTrue);
+    expect(file('$song/Versions/sub/sub.rpp').existsSync(), isTrue);
   });
 
   test('a media name taken twice leaves the version intact', () async {
@@ -814,7 +841,7 @@ void main() {
 
     expect(report.hasErrors || report.hasWarnings, isFalse, reason: '$report');
     for (final MapEntry(key: name, value: before) in sources.entries) {
-      final dir = '$song/${p.posix.basenameWithoutExtension(name)}';
+      final dir = '$song/Versions/${p.posix.basenameWithoutExtension(name)}';
       final after = file('$dir/$name').readAsStringSync();
       final project = RppProject.parse(after);
       expect(resolveMedia(dir, project.recordPath!), '$dir/Media');
@@ -859,18 +886,18 @@ void main() {
   test('leaves a record path written .\\Media as is', () async {
     title(song);
     final text = rpp([r'Media\a.wav'], record: r'.\Media');
-    put('$song/v/Media/a.wav', 'a');
-    put('$song/v/v.rpp', text);
+    put('$song/Versions/v/Media/a.wav', 'a');
+    put('$song/Versions/v/v.rpp', text);
     final m = await migration();
 
     final report = await applyFixes(m, [
-      organize(song, [version('$song/v/v.rpp')]),
+      organize(song, [version('$song/Versions/v/v.rpp')]),
     ]);
 
     expect(report.items.keys, [ReportKind.mediaNormalized]);
-    final after = file('$song/v/v.rpp').readAsStringSync();
+    final after = file('$song/Versions/v/v.rpp').readAsStringSync();
     expect(after, contains(r'RECORD_PATH ".\Media" ""'));
-    expect(media('$song/v/v.rpp'), r'Media\a.wav');
+    expect(media('$song/Versions/v/v.rpp'), r'Media\a.wav');
   });
 
   group('preview', () {
@@ -889,8 +916,8 @@ void main() {
 
       final ops = plans[song]!.operations;
       expect(ops.whereType<MoveFile>().map((o) => '$o'), [
-        'move $song/a.rpp -> $song/a/a.rpp',
-        'move $song/x.wav -> $song/a/Media/x.wav',
+        'move $song/a.rpp -> $song/Versions/a/a.rpp',
+        'move $song/x.wav -> $song/Versions/a/Media/x.wav',
       ]);
       expect(ops.whereType<CreateFolder>(), hasLength(2));
       expect(ops.whereType<SetVersionEntries>().single.label, 'a');
@@ -934,7 +961,7 @@ void main() {
             path: song,
             levels: const {},
             versions: [
-              v('a/a.rpp', [r'Media\x.wav', r'C:\abs.wav']),
+              v('Versions/a/a.rpp', [r'Media\x.wav', r'C:\abs.wav']),
             ],
           ),
         ],
@@ -943,20 +970,20 @@ void main() {
             root: song,
             title: song,
             versions: [
-              v('a/a.rpp', [r'Media\x.wav']),
+              v('Versions/a/a.rpp', [r'Media\x.wav']),
             ],
           ),
           ScanCandidate(
             root: 'Loose',
             versions: [
-              v('b.rpp', [r'..\Band\Album\Song\a\Media\x.wav']),
+              v('b.rpp', [r'..\Band\Album\Song\Versions\a\Media\x.wav']),
             ],
           ),
         ],
       ),
     );
     expect(usage, {
-      '$song/a/Media/x.wav': ['$song/a/a.rpp', 'Loose/b.rpp'],
+      '$song/Versions/a/Media/x.wav': ['$song/Versions/a/a.rpp', 'Loose/b.rpp'],
     });
   });
 
@@ -1042,12 +1069,12 @@ void main() {
     OrganizeVersionMedia mediaFix(String source) =>
         OrganizeVersionMedia(version(source));
 
-    /// An adopted version `$song/v/v.rpp` of a title with a node file,
+    /// An adopted version `$song/Versions/v/v.rpp` of a title with a node file,
     /// referencing [media].
     void adopted(List<String> media, {String record = 'audio-files'}) {
       title(song);
       put(
-        '$song/v/v.rpp',
+        '$song/Versions/v/v.rpp',
         setExtState(
           rpp(media, record: record),
           VersionMetadata.section,
@@ -1057,49 +1084,55 @@ void main() {
     }
 
     test('moves the media into its Media, rewrites, keeps the rest', () async {
-      adopted([r'..\wave\a.wav', 'audio-files/b.wav']);
+      adopted([r'..\..\wave\a.wav', 'audio-files/b.wav']);
       put('$song/wave/a.wav', 'a');
-      put('$song/v/audio-files/b.wav', 'b');
+      put('$song/Versions/v/audio-files/b.wav', 'b');
       put('$song/score.pdf', 'score');
       final nodeBefore = file('$song/.node.json').readAsStringSync();
       final date = DateTime(2020, 1, 2, 3, 4, 5);
-      file('$song/v/v.rpp').setLastModifiedSync(date);
+      file('$song/Versions/v/v.rpp').setLastModifiedSync(date);
       final m = await migration();
 
-      final report = await applyFixes(m, [mediaFix('$song/v/v.rpp')]);
+      final report = await applyFixes(m, [mediaFix('$song/Versions/v/v.rpp')]);
 
       expect(report.items[ReportKind.mediaMoved], hasLength(2));
-      expect(file('$song/v/Media/a.wav').readAsStringSync(), 'a');
-      expect(file('$song/v/Media/b.wav').readAsStringSync(), 'b');
+      expect(file('$song/Versions/v/Media/a.wav').readAsStringSync(), 'a');
+      expect(file('$song/Versions/v/Media/b.wav').readAsStringSync(), 'b');
       expect(file('$song/wave/a.wav').existsSync(), isFalse);
-      expect(Directory('${root.path}/$song/v/Renders').existsSync(), isTrue);
-      expect(media('$song/v/v.rpp'), contains('Media'));
       expect(
-        file('$song/v/v.rpp').readAsStringSync(),
+        Directory('${root.path}/$song/Versions/v/Renders').existsSync(),
+        isTrue,
+      );
+      expect(media('$song/Versions/v/v.rpp'), contains('Media'));
+      expect(
+        file('$song/Versions/v/v.rpp').readAsStringSync(),
         contains('RECORD_PATH Media'),
       );
-      expect(idOf('$song/v/v.rpp'), const VersionId('01JADOPTED'));
+      expect(idOf('$song/Versions/v/v.rpp'), const VersionId('01JADOPTED'));
       // Nothing else of the title moves or changes.
       expect(file('$song/score.pdf').existsSync(), isTrue);
       expect(Directory('${root.path}/$song/Assets').existsSync(), isFalse);
       expect(file('$song/.node.json').readAsStringSync(), nodeBefore);
-      expect(file('$song/v/v.rpp').lastModifiedSync(), date);
+      expect(file('$song/Versions/v/v.rpp').lastModifiedSync(), date);
       expect(await noLoss(m), isTrue);
     });
 
     test('copies a media another project uses, moves the others', () async {
-      adopted([r'..\wave\a.wav', r'..\wave\own.wav']);
+      adopted([r'..\..\wave\a.wav', r'..\..\wave\own.wav']);
       put('$song/wave/a.wav', 'a');
       put('$song/wave/own.wav', 'own');
-      put('$song/w/w.rpp', rpp([r'..\wave\a.wav']));
+      put('$song/Versions/w/w.rpp', rpp([r'..\..\wave\a.wav']));
       final m = await migration();
 
       final report = await applyFixes(
         m,
-        [mediaFix('$song/v/v.rpp')],
+        [mediaFix('$song/Versions/v/v.rpp')],
         usage: {
-          '$song/wave/a.wav': ['$song/v/v.rpp', '$song/w/w.rpp'],
-          '$song/wave/own.wav': ['$song/v/v.rpp'],
+          '$song/wave/a.wav': [
+            '$song/Versions/v/v.rpp',
+            '$song/Versions/w/w.rpp',
+          ],
+          '$song/wave/own.wav': ['$song/Versions/v/v.rpp'],
         },
       );
 
@@ -1107,40 +1140,40 @@ void main() {
       expect(report.items[ReportKind.mediaMoved], hasLength(1));
       expect(file('$song/wave/a.wav').existsSync(), isTrue);
       expect(file('$song/wave/own.wav').existsSync(), isFalse);
-      expect(file('$song/v/Media/a.wav').existsSync(), isTrue);
-      expect(file('$song/v/Media/own.wav').existsSync(), isTrue);
-      expect(media('$song/w/w.rpp'), contains('wave'));
+      expect(file('$song/Versions/v/Media/a.wav').existsSync(), isTrue);
+      expect(file('$song/Versions/v/Media/own.wav').existsSync(), isTrue);
+      expect(media('$song/Versions/w/w.rpp'), contains('wave'));
     });
 
     test('only sets the record path of a version already in order', () async {
       adopted(['Media/a.wav']);
-      put('$song/v/Media/a.wav', 'a');
+      put('$song/Versions/v/Media/a.wav', 'a');
       final m = await migration();
 
-      final report = await applyFixes(m, [mediaFix('$song/v/v.rpp')]);
+      final report = await applyFixes(m, [mediaFix('$song/Versions/v/v.rpp')]);
 
       expect(report.items[ReportKind.mediaNormalized], isNotEmpty);
-      expect(file('$song/v/Media/a.wav').readAsStringSync(), 'a');
+      expect(file('$song/Versions/v/Media/a.wav').readAsStringSync(), 'a');
       expect(
-        file('$song/v/v.rpp').readAsStringSync(),
+        file('$song/Versions/v/v.rpp').readAsStringSync(),
         contains('RECORD_PATH Media'),
       );
     });
 
     test('leaves a version with a missing media as it is', () async {
       adopted(['gone.wav']);
-      final before = file('$song/v/v.rpp').readAsStringSync();
+      final before = file('$song/Versions/v/v.rpp').readAsStringSync();
       final m = await migration();
 
-      final report = await applyFixes(m, [mediaFix('$song/v/v.rpp')]);
+      final report = await applyFixes(m, [mediaFix('$song/Versions/v/v.rpp')]);
 
       expect(report.items[ReportKind.missingMedia], isNotEmpty);
-      expect(file('$song/v/v.rpp').readAsStringSync(), before);
+      expect(file('$song/Versions/v/v.rpp').readAsStringSync(), before);
     });
 
     test('is the fix of the folder of the version, in its title', () {
-      final fix = mediaFix('$song/v/v.rpp');
-      expect(fix.path, '$song/v');
+      final fix = mediaFix('$song/Versions/v/v.rpp');
+      expect(fix.path, '$song/Versions/v');
       expect(fix.target, song);
       expect(fix.kind, 'organizeVersionMedia');
       expect(fix.withChoices(versions: fix.versions, force: true), same(fix));

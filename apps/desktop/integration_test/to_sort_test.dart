@@ -51,17 +51,17 @@ void main() {
     tester,
   ) async {
     for (final path in [
-      'Band/Artist/Album/Song/v1/v1.rpp',
+      'Band/Artist/Album/Song/Versions/v1/v1.rpp',
       // Member and status subfolders in a version folder.
-      'Band/Artist/Album/Song/v1/Alice/take.rpp',
-      'Band/Artist/Album/Song/v1/mix/final.rpp',
+      'Band/Artist/Album/Song/Versions/v1/Alice/take.rpp',
+      'Band/Artist/Album/Song/Versions/v1/mix/final.rpp',
       // An album at the artist level.
-      'Band/Album/Ballad/v1/v1.rpp',
+      'Band/Album/Ballad/Versions/v1/v1.rpp',
       // A title right under the artist.
-      'Band/Artist/Lonely/v1/v1.rpp',
+      'Band/Artist/Lonely/Versions/v1/v1.rpp',
       // An artist that is not a known value.
-      'Band/Stranger/Live/Tune/v1/v1.rpp',
-      'Band/Artist/Album/Hymn/v1/v1.rpp',
+      'Band/Stranger/Live/Tune/Versions/v1/v1.rpp',
+      'Band/Artist/Album/Hymn/Versions/v1/v1.rpp',
     ]) {
       h.copyCleanProject(path);
     }
@@ -69,7 +69,7 @@ void main() {
     // A document beside the titles.
     File(h.path('Band/Artist/notes.txt')).writeAsStringSync('notes');
     // A version and its Save As copy.
-    final hymn = File(h.path('Band/Artist/Album/Hymn/v1/v1.rpp'));
+    final hymn = File(h.path('Band/Artist/Album/Hymn/Versions/v1/v1.rpp'));
     hymn.writeAsStringSync(
       setExtState(
         hymn.readAsStringSync(),
@@ -80,7 +80,7 @@ void main() {
         ).toExtState(),
       ),
     );
-    hymn.copySync(h.path('Band/Artist/Album/Hymn/v1/v1 copy.rpp'));
+    hymn.copySync(h.path('Band/Artist/Album/Hymn/Versions/v1/v1 copy.rpp'));
     await h.writeSettings();
     await h.start(tester);
     await tapText(tester, 'Later');
@@ -134,7 +134,8 @@ void main() {
     expect(find.text('Folders moved · 1'), findsOne);
     await tapText(tester, 'Close');
     expect(
-      File(h.path('Band/Artist/_Unassigned/Lonely/v1/v1.rpp')).existsSync(),
+      File(h.path('Band/Artist/_Unassigned/Lonely/Versions/v1/v1.rpp'))
+          .existsSync(),
       isTrue,
     );
     expect(

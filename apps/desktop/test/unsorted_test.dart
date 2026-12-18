@@ -70,7 +70,10 @@ void main() {
         versions.deleteUnsortedFile(title(), '$dir/v1/v1.rpp'),
         throwsArgumentError,
       );
-      expect(File(p.join(song, 'v1', 'v1.rpp')).existsSync(), isTrue);
+      expect(
+        File(p.join(song, 'Versions', 'v1', 'v1.rpp')).existsSync(),
+        isTrue,
+      );
     });
 
     Future<LibraryId> collab(MemberId? createdBy) async {

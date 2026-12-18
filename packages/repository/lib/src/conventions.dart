@@ -17,8 +17,25 @@ const migrationFolderName = '.migration';
 /// migration (SPEC §3.2, §5.8 step 4).
 const unsortedFolderName = 'Unsorted';
 
-/// Title subfolders that are not versions (SPEC §3.2), lowercase.
-const reservedTitleFolders = {'assets', 'unsorted', '.trash'};
+/// Folder of a title holding its version folders (SPEC §3.2).
+const versionsFolderName = 'Versions';
+
+/// Reserved subfolders of a title (SPEC §3.2), lowercase: none is a
+/// version; the version folders lie in `Versions/`.
+const reservedTitleFolders = {'assets', 'unsorted', '.trash', 'versions'};
+
+/// Path of the `Versions/` folder of the title folder [titleDir], holding
+/// its version folders (SPEC §3.2).
+String versionsDir(String titleDir) => joinPath(titleDir, versionsFolderName);
+
+/// Whether [name] is the `Versions` folder of a title (case-insensitive).
+bool isVersionsFolder(String name) =>
+    name.toLowerCase() == versionsFolderName.toLowerCase();
+
+/// Whether [name] is a reserved folder whose content holds no version: any
+/// reserved folder but `Versions` ([isReservedFolder]).
+bool isSetAsideFolder(String name) =>
+    isReservedFolder(name) && !isVersionsFolder(name);
 
 /// Folder of REAPER's timestamped backups, in a version (SPEC §3.2).
 const backupsFolderName = 'Backups';
@@ -26,8 +43,8 @@ const backupsFolderName = 'Backups';
 /// Version subfolders (SPEC §3.2), lowercase.
 const reservedVersionFolders = {'media', 'renders', 'backups', '.history'};
 
-/// Whether [name] is a reserved folder of a title (`Assets`, `Unsorted`,
-/// `.trash`).
+/// Whether [name] is a reserved folder of a title (`Versions`, `Assets`,
+/// `Unsorted`, `.trash`).
 bool isReservedTitleFolder(String name) =>
     reservedTitleFolders.contains(name.toLowerCase());
 
@@ -153,8 +170,9 @@ bool isReadFailure(Object error) =>
 
 /// Whether the file [path] below the title folder [titleDir] is an other
 /// file (SPEC §5.8 step 4): neither a project, a media, an excluded file nor
-/// a node file, and in no reserved or excluded folder, at any depth. It
-/// belongs in the `Assets/` of its title.
+/// a node file, and in no reserved or excluded folder, at any depth
+/// (`Versions/` aside: a document beside a project is one). It belongs in
+/// the `Assets/` of its title.
 bool isOtherFile(String titleDir, String path) {
   if (!isWithin(path, titleDir)) return false;
   final segments =
@@ -166,5 +184,5 @@ bool isOtherFile(String titleDir, String path) {
       !isMediaFile(name) &&
       !isExcludedFile(name) &&
       name != nodeFileName &&
-      !segments.any((s) => isReservedFolder(s) || isExcludedFolder(s));
+      !segments.any((s) => isSetAsideFolder(s) || isExcludedFolder(s));
 }

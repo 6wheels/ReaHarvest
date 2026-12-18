@@ -45,7 +45,7 @@ void main() {
       await tester.tap(find.textContaining('TO SORT //'));
       await tester.pumpAndSettle();
       final library = h.settings.libraries.single.id;
-      final moved = h.path('Band/Artist/Live/Ballad/v1/v1.rpp');
+      final moved = h.path('Band/Artist/Live/Ballad/Versions/v1/v1.rpp');
       final ballad = OrganizeTitle('Live/Ballad', 'Artist/Live/Ballad', [
         const FixVersion('Live/Ballad/v1.rpp', folder: 'v1', label: 'v1'),
       ], level: 'title');

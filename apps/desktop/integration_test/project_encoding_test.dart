@@ -61,12 +61,12 @@ void main() {
     const item =
         '<ITEM\r\n  <SOURCE WAVE\r\n    FILE "audio-files\\Café.wav"\r\n'
         '  >\r\n>\r\n';
-    File(p.join(song, 'old', 'old.rpp'))
+    File(p.join(song, 'Versions', 'old', 'old.rpp'))
       ..createSync(recursive: true)
       ..writeAsBytesSync(
         latin1.encode(text.replaceFirst('  <EXTENSIONS', '$item  <EXTENSIONS')),
       );
-    File(p.join(song, 'old', 'audio-files', 'Café.wav'))
+    File(p.join(song, 'Versions', 'old', 'audio-files', 'Café.wav'))
       ..createSync(recursive: true)
       ..writeAsStringSync('wav');
     Directory(p.join(root.path, 'resources')).createSync();
@@ -132,7 +132,7 @@ void main() {
   ) async {
     addTearDown(() => Harness.screenshotOnFailure(tester));
     await Harness.fitWindow(tester);
-    final original = file('old/old.rpp').readAsBytesSync();
+    final original = file('Versions/old/old.rpp').readAsBytesSync();
     expect(isUtf8(original), isFalse);
     await tester.pumpWidget(
       UncontrolledProviderScope(
@@ -157,11 +157,11 @@ void main() {
     await waitFor(
       tester,
       () => latin1
-          .decode(file('old/old.rpp').readAsBytesSync())
+          .decode(file('Versions/old/old.rpp').readAsBytesSync())
           .contains('EXTSTATE'),
       reason: 'version adopted',
     );
-    final adopted = file('old/old.rpp').readAsBytesSync();
+    final adopted = file('Versions/old/old.rpp').readAsBytesSync();
     expect(isUtf8(adopted), isFalse);
     final before = latin1.decode(original).split('\n');
     final extra = <String>[];
@@ -184,7 +184,8 @@ void main() {
       reason: 'backup listed',
     );
     final backup =
-        Directory(p.join(song, 'old', '.history')).listSync().single as File;
+        Directory(p.join(song, 'Versions', 'old', '.history')).listSync().single
+            as File;
     final saved = backup.readAsBytesSync();
     expect(isUtf8(saved), isFalse);
     expect(latin1.decode(saved), contains('NAME "Café tête"'));

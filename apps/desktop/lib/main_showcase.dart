@@ -1396,7 +1396,7 @@ class _UiShowcaseAppState extends State<UiShowcaseApp> {
             width: 640,
             child: IssueLine(
               labels: const [
-                'Project directly in the title folder',
+                'Project outside a version folder',
                 'Member subfolder',
               ],
               openLabel: 'Open To sort',
@@ -1649,7 +1649,7 @@ final _withFolders = Title(
   versions: [
     for (var v = 3; v >= 1; v--)
       Version(
-        fileName: 'Slow Tide v$v/Slow Tide v$v.rpp',
+        fileName: 'Versions/Slow Tide v$v/Slow Tide v$v.rpp',
         folder: 'Slow Tide v$v',
         modified: DateTime(2026, 11, v),
         size: 1,

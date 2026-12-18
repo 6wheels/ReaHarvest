@@ -146,30 +146,36 @@ void main() {
     /// media file.
     void fill() {
       storage
-        ..put('$song/v1/v1.rpp', project([r'Media\a.wav'], id: shared))
-        ..put('$song/v1/Media/a.wav', 'a')
-        ..put('$song/v1/Media/sub.rpp', project([r'..\..\x\y.wav']))
-        ..put('$song/v1/Media/deep/x.rpp', project([]))
-        ..put('$song/v1/mix/deep.rpp', project([]))
-        ..put('$song/v1/mix/.node.json', '{"nodeId":"N","level":"title"}')
+        ..put('$song/Versions/v1/v1.rpp', project([r'Media\a.wav'], id: shared))
+        ..put('$song/Versions/v1/Media/a.wav', 'a')
+        ..put('$song/Versions/v1/Media/sub.rpp', project([r'..\..\x\y.wav']))
+        ..put('$song/Versions/v1/Media/deep/x.rpp', project([]))
+        ..put('$song/Versions/v1/mix/deep.rpp', project([]))
         ..put(
-          '$song/v2/v2.rpp',
+          '$song/Versions/v1/mix/.node.json',
+          '{"nodeId":"N","level":"title"}',
+        )
+        ..put(
+          '$song/Versions/v2/v2.rpp',
           project([
             r'Media\a.wav',
-            r'..\..\other\o1\Media\b.wav',
-            r'..\..\other\o1\Media\none.wav',
+            r'..\..\..\other\Versions\o1\Media\b.wav',
+            r'..\..\..\other\Versions\o1\Media\none.wav',
             r'..\v1\Media\a.wav',
             r'Media\gone.wav',
             r'C:\Users\someone\c.wav',
-            r'..\..\..\..\..\d.wav',
+            r'..\..\..\..\..\..\d.wav',
           ], record: 'audio'),
         )
-        ..put('$song/v2/Media/a.wav', 'a')
-        ..put('$song/bad/bad.rpp', '<REAPER_PROJECT  <TRACK')
+        ..put('$song/Versions/v2/Media/a.wav', 'a')
+        ..put('$song/Versions/bad/bad.rpp', '<REAPER_PROJECT  <TRACK')
         ..put('$song/.trash/old/old.rpp', project([]))
         ..put('$song/notes.txt', 'n')
-        ..put('$other/o1/o1.rpp', project([r'Media\b.wav'], id: shared))
-        ..put('$other/o1/Media/b.wav', 'b');
+        ..put(
+          '$other/Versions/o1/o1.rpp',
+          project([r'Media\b.wav'], id: shared),
+        )
+        ..put('$other/Versions/o1/Media/b.wav', 'b');
     }
 
     test('finds in one title what the full scan finds there', () async {
@@ -179,7 +185,7 @@ void main() {
       storage.log.clear();
       // Changes made by version actions: a project, the node file.
       storage.put(
-        '$song/v2/v2.rpp',
+        '$song/Versions/v2/v2.rpp',
         project([r'Media\a.wav'], id: VersionId.generate()),
         modified: DateTime(2027),
       );
@@ -204,20 +210,20 @@ void main() {
       expect(
         storage.reads,
         unorderedEquals([
-          '$song/v2/v2.rpp',
+          '$song/Versions/v2/v2.rpp',
           '$song/.node.json',
-          '$song/bad/bad.rpp',
+          '$song/Versions/bad/bad.rpp',
         ]),
       );
       expect(storage.log, ['write $song/.node.json']);
       expectAsFullScan(result, await scan(storage, lib, previous: first), song);
       expect(result.title!.statusOf(result.title!.versions.first), 'mixing');
       expect(result.title!.status, 'mixing');
-      expect(result.corrupted, ['$song/bad/bad.rpp']);
-      expect(result.orphanNodes, ['$song/v1/mix/.node.json']);
+      expect(result.corrupted, ['$song/Versions/bad/bad.rpp']);
+      expect(result.orphanNodes, ['$song/Versions/v1/mix/.node.json']);
       expect(
         result.issues.items[ReportKind.projectTooDeep]!.map((i) => i.path),
-        ['$song/v1/mix/deep.rpp'],
+        ['$song/Versions/v1/mix/deep.rpp'],
       );
     });
 
@@ -238,21 +244,21 @@ void main() {
         storage.stats,
         unorderedEquals([
           '.migration',
-          'band/album/other/o1/Media/b.wav',
-          'band/album/other/o1/Media/none.wav',
+          'band/album/other/Versions/o1/Media/b.wav',
+          'band/album/other/Versions/o1/Media/none.wav',
         ]),
       );
       // Media of another title or of another version: outside the version.
       expect(result.issues.items[ReportKind.mediaOutsideVersion], [
         const ReportItem(
-          '$song/v2/v2.rpp',
-          '..\\..\\other\\o1\\Media\\b.wav\n..\\v1\\Media\\a.wav',
+          '$song/Versions/v2/v2.rpp',
+          '..\\..\\..\\other\\Versions\\o1\\Media\\b.wav\n..\\v1\\Media\\a.wav',
         ),
       ]);
       expect(result.issues.items[ReportKind.missingMedia], [
         const ReportItem(
-          '$song/v2/v2.rpp',
-          '..\\..\\other\\o1\\Media\\none.wav\nMedia\\gone.wav',
+          '$song/Versions/v2/v2.rpp',
+          '..\\..\\..\\other\\Versions\\o1\\Media\\none.wav\nMedia\\gone.wav',
         ),
       ]);
       expectAsFullScan(result, first, song);
@@ -266,7 +272,7 @@ void main() {
 
       final result = await scanTitle(storage, lib, titleAt(first, song));
 
-      expect(storage.reads, contains('$song/v1/v1.rpp'));
+      expect(storage.reads, contains('$song/Versions/v1/v1.rpp'));
       expectAsFullScan(result, first, song);
     });
 
@@ -274,9 +280,9 @@ void main() {
       final lib = library(Layout.classic())
           .withKnownValues(const [KnownValue('band')]);
       storage
-        ..put('band/loose/v/v.rpp', project([r'Media\a.wav']))
-        ..put('band/loose/v/Media/a.wav', 'a')
-        ..put('band/loose/v/sub/deep.rpp', project([]));
+        ..put('band/loose/Versions/v/v.rpp', project([r'Media\a.wav']))
+        ..put('band/loose/Versions/v/Media/a.wav', 'a')
+        ..put('band/loose/Versions/v/sub/deep.rpp', project([]));
       final first = await scan(storage, lib);
       final loose = titleAt(first, 'band/loose');
       expect(loose.levels['album'], Layout.unassigned);
@@ -284,11 +290,11 @@ void main() {
       final result = await scanTitle(storage, lib, loose, stored: first);
 
       expect(result.title!.levels, loose.levels);
-      expect(result.title!.versions.single.fileName, 'v/v.rpp');
+      expect(result.title!.versions.single.fileName, 'Versions/v/v.rpp');
       expect(result.issues.items, {
         ReportKind.projectTooDeep: [
           ReportItem.misplaced(
-            'band/loose/v/sub/deep.rpp',
+            'band/loose/Versions/v/sub/deep.rpp',
             level: lib.layout!.leaf,
             target: 'band/loose',
           ),
@@ -383,9 +389,9 @@ void main() {
 
       test('gives no title once its last project is purged', () async {
         final lib = library(Layout.classic());
-        storage.put('$song/v1/v1.rpp', project([]));
+        storage.put('$song/Versions/v1/v1.rpp', project([]));
         final first = await scan(storage, lib);
-        storage.files.remove('$song/v1/v1.rpp');
+        storage.files.remove('$song/Versions/v1/v1.rpp');
 
         final result = await scanTitle(
           storage,
@@ -424,7 +430,7 @@ void main() {
 
       test('lets a failed listing through', () async {
         final lib = library(Layout.classic());
-        storage.put('$song/v1/v1.rpp', project([]));
+        storage.put('$song/Versions/v1/v1.rpp', project([]));
         final first = await scan(storage, lib);
 
         await expectLater(

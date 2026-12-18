@@ -66,9 +66,10 @@ void main() {
     root = Directory.systemTemp.createTempSync('reaharvest_it_');
     final band = p.join(root.path, 'Band');
     song = p.join(band, 'Artist', 'Album', 'Song');
-    Directory(p.join(song, 'v1')).createSync(recursive: true);
-    File(fixture('tracks.rpp')).copySync(p.join(song, 'v1', 'v1.rpp'));
-    File(p.join(song, 'v1', 'Media', 'take.wav'))
+    Directory(p.join(song, 'Versions', 'v1')).createSync(recursive: true);
+    File(fixture('tracks.rpp'))
+        .copySync(p.join(song, 'Versions', 'v1', 'v1.rpp'));
+    File(p.join(song, 'Versions', 'v1', 'Media', 'take.wav'))
       ..createSync(recursive: true)
       ..writeAsStringSync('take');
     final templates = p.join(root.path, 'resources', 'ProjectTemplates');
@@ -169,7 +170,13 @@ void main() {
 
     // A title added on disk meanwhile: only a full scan indexes it.
     const other = 'Artist/Album/Other';
-    final otherDir = p.joinAll([root.path, 'Band', ...other.split('/'), 'v1']);
+    final otherDir = p.joinAll([
+      root.path,
+      'Band',
+      ...other.split('/'),
+      'Versions',
+      'v1',
+    ]);
     Directory(otherDir).createSync(recursive: true);
     File(fixture('tracks.rpp')).copySync(p.join(otherDir, 'v1.rpp'));
 
@@ -201,7 +208,7 @@ void main() {
     await waitFor(tester, () => paths().contains(other), reason: 'full scan');
     // A folder with its project, Media/ and Renders/. The project holds
     // its id only; the label is in the node file.
-    const bridgeFile = 'Song - bridge/Song - bridge.RPP';
+    const bridgeFile = 'Versions/Song - bridge/Song - bridge.RPP';
     final bridge = metadataOf(bridgeFile)!;
     expect(
       RppProject.parse(file(bridgeFile).readAsStringSync())
@@ -217,7 +224,7 @@ void main() {
     expect(record?.params.first, 'Media');
     for (final name in ['Media', 'Renders']) {
       expect(
-        Directory(p.join(song, 'Song - bridge', name)).existsSync(),
+        Directory(p.join(song, 'Versions', 'Song - bridge', name)).existsSync(),
         isTrue,
       );
     }
@@ -231,11 +238,11 @@ void main() {
     await waitFor(
       tester,
       () =>
-          file('Song - solo/Song - solo.RPP').existsSync() &&
+          file('Versions/Song - solo/Song - solo.RPP').existsSync() &&
           find.text('solo').evaluate().isNotEmpty,
       reason: 'version duplicated',
     );
-    final copy = metadataOf('Song - solo/Song - solo.RPP')!;
+    final copy = metadataOf('Versions/Song - solo/Song - solo.RPP')!;
     expect(copy.id, isNot(metadataOf(bridgeFile)!.id));
 
     // Rename it (folder and project) and change its label.
@@ -248,14 +255,17 @@ void main() {
     await tester.enterText(field('Label'), 'guitar');
     await tester.pumpAndSettle();
     await tapText(tester, 'Rename');
-    const solo = 'Song - guitar solo/Song - guitar solo.RPP';
+    const solo = 'Versions/Song - guitar solo/Song - guitar solo.RPP';
     await waitFor(
       tester,
       () =>
           file(solo).existsSync() && find.text('guitar').evaluate().isNotEmpty,
       reason: 'version renamed',
     );
-    expect(Directory(p.join(song, 'Song - solo')).existsSync(), isFalse);
+    expect(
+      Directory(p.join(song, 'Versions', 'Song - solo')).existsSync(),
+      isFalse,
+    );
     final renamed = metadataOf(solo)!;
     expect((renamed.id, labelOf(renamed.id)), (copy.id, 'guitar'));
 
@@ -296,7 +306,7 @@ void main() {
       reason: 'backup listed',
     );
     expect(
-      Directory(p.join(song, 'Song - guitar solo', '.history'))
+      Directory(p.join(song, 'Versions', 'Song - guitar solo', '.history'))
           .listSync()
           .whereType<File>(),
       hasLength(1),
@@ -309,15 +319,19 @@ void main() {
     await waitFor(
       tester,
       () =>
-          file('.trash/$solo').existsSync() &&
+          file('.trash/Song - guitar solo/Song - guitar solo.RPP')
+              .existsSync() &&
           find.text('lead').evaluate().isEmpty,
       reason: 'version trashed',
     );
-    expect(Directory(p.join(song, 'Song - guitar solo')).existsSync(), isFalse);
+    expect(
+      Directory(p.join(song, 'Versions', 'Song - guitar solo')).existsSync(),
+      isFalse,
+    );
 
     // Keep only the selected version, checked in the dialog: the other one
     // to the trash.
-    final versions = ['v1/v1.rpp', bridgeFile];
+    final versions = ['Versions/v1/v1.rpp', bridgeFile];
     await tapText(tester, 'Keep only these versions…');
     expect(
       find.text(
@@ -368,8 +382,8 @@ void main() {
     );
     expect(Directory(song).existsSync(), isFalse);
     expect(
-      File(p.join(moved, 'v1', 'v1.rpp')).existsSync() ||
-          File(p.join(moved, 'Song - bridge', 'Song - bridge.RPP'))
+      File(p.join(moved, 'Versions', 'v1', 'v1.rpp')).existsSync() ||
+          File(p.join(moved, 'Versions', 'Song - bridge', 'Song - bridge.RPP'))
               .existsSync(),
       isTrue,
     );

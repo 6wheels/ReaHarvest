@@ -46,8 +46,8 @@ void main() {
     final repository = h.path('Drive/Band');
     final workspace = h.path('Work/Band');
     Directory(workspace).createSync(recursive: true);
-    h.copyCleanProject('Drive/Band/Artist/Album/Song/v1/v1.rpp');
-    h.copyCleanProject('Drive/Band/Artist/Album/Tune/v1/v1.rpp');
+    h.copyCleanProject('Drive/Band/Artist/Album/Song/Versions/v1/v1.rpp');
+    h.copyCleanProject('Drive/Band/Artist/Album/Tune/Versions/v1/v1.rpp');
 
     // First run: name, then the choice step offers the wizard.
     await h.start(tester);

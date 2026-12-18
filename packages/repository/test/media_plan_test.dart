@@ -114,10 +114,10 @@ void main() {
       );
 
       expect(files(plan), [
-        'move $song/a.rpp -> $song/a/a.rpp',
-        'copy $song/x.wav -> $song/a/Media/x.wav',
-        'move $song/b.rpp -> $song/b/b.rpp',
-        'move $song/x.wav -> $song/b/Media/x.wav',
+        'move $song/a.rpp -> $song/Versions/a/a.rpp',
+        'copy $song/x.wav -> $song/Versions/a/Media/x.wav',
+        'move $song/b.rpp -> $song/Versions/b/b.rpp',
+        'move $song/x.wav -> $song/Versions/b/Media/x.wav',
       ]);
       expect(countPlan(plan), (moved: 1, copied: 1, rewritten: 2, blocked: 0));
     });
@@ -136,7 +136,10 @@ void main() {
         },
       );
 
-      expect(files(plan).last, 'copy $song/x.wav -> $song/a/Media/x.wav');
+      expect(
+        files(plan).last,
+        'copy $song/x.wav -> $song/Versions/a/Media/x.wav',
+      );
     });
 
     test('a folder whose files are used from outside is not moved', () {
@@ -154,8 +157,8 @@ void main() {
       );
 
       expect(files(plan), [
-        'move $song/v1/a.rpp -> $song/Take/a.rpp',
-        'copy $song/v1/Media/x.wav -> $song/Take/Media/x.wav',
+        'move $song/v1/a.rpp -> $song/Versions/Take/a.rpp',
+        'copy $song/v1/Media/x.wav -> $song/Versions/Take/Media/x.wav',
       ]);
     });
 
@@ -175,8 +178,8 @@ void main() {
       );
 
       expect(files(plan), [
-        'move $song/v1/a.rpp -> $song/Take/a.rpp',
-        'copy $song/v1/Media/x.wav -> $song/Take/Media/x.wav',
+        'move $song/v1/a.rpp -> $song/Versions/Take/a.rpp',
+        'copy $song/v1/Media/x.wav -> $song/Versions/Take/Media/x.wav',
       ]);
       expect(plan.blocked.items[ReportKind.missingMedia], hasLength(1));
     });
@@ -220,8 +223,8 @@ void main() {
 
       expect(files(plan), [
         'move $song -> Band/Other/Song',
-        'move Band/Other/Song/a.rpp -> Band/Other/Song/a/a.rpp',
-        'move Band/Album/x.wav -> Band/Other/Song/a/Media/x.wav',
+        'move Band/Other/Song/a.rpp -> Band/Other/Song/Versions/a/a.rpp',
+        'move Band/Album/x.wav -> Band/Other/Song/Versions/a/Media/x.wav',
       ]);
       expect(plan.blocked.items[ReportKind.missingMedia], hasLength(1));
     });
@@ -256,7 +259,9 @@ void main() {
         facts(root: 'Loose', projects: {'Loose/v1/v1.rpp': project(const [])}),
       );
 
-      expect(files(plan), ['move Loose/v1/v1.rpp -> Loose/v1/New/Take/v1.rpp']);
+      expect(files(plan), [
+        'move Loose/v1/v1.rpp -> Loose/v1/New/Versions/Take/v1.rpp',
+      ]);
     });
 
     test('a title used from outside is not moved', () {
@@ -296,7 +301,9 @@ void main() {
         ),
       );
 
-      expect(files(plan), ['move $song/a.rpp -> $song/Media (2)/a.rpp']);
+      expect(files(plan), [
+        'move $song/a.rpp -> $song/Versions/Media (2)/a.rpp',
+      ]);
       expect(
         plan.blocked.items[ReportKind.fixFailed]!.single,
         const ReportItem('$song/b.rpp', 'Invalid folder name: b/c'),
@@ -315,7 +322,7 @@ void main() {
         ),
       );
 
-      expect(files(plan), ['move $song/v1 -> $song/Verse']);
+      expect(files(plan), ['move $song/v1 -> $song/Versions/Verse']);
     });
 
     test('a project used as a subproject outside stays, unless forced', () {
@@ -344,8 +351,8 @@ void main() {
       );
       // Forced: it moves, its proxy file along.
       expect(files(planned(force: true)), [
-        'move $song/a.rpp -> $song/a/a.rpp',
-        'move $song/a.rpp-PROX -> $song/a/a.rpp-PROX',
+        'move $song/a.rpp -> $song/Versions/a/a.rpp',
+        'move $song/a.rpp-PROX -> $song/Versions/a/a.rpp-PROX',
       ]);
     });
 
@@ -368,7 +375,7 @@ void main() {
         facts(projects: {'$song/Media/a.rpp': project(const [])}),
       );
 
-      expect(files(plan), ['move $song/Media/a.rpp -> $song/a/a.rpp']);
+      expect(files(plan), ['move $song/Media/a.rpp -> $song/Versions/a/a.rpp']);
     });
 
     test('a version of a title named Unsorted is copied, not moved', () {
@@ -484,7 +491,10 @@ void main() {
       expect(plan.blocked.items[ReportKind.referencedByPlugin], [
         const ReportItem('$song/samples/hat.wav', '$song/a.rpp'),
       ]);
-      expect(files(plan).last, 'move $song/x.wav -> $song/a/Media/x.wav');
+      expect(
+        files(plan).last,
+        'move $song/x.wav -> $song/Versions/a/Media/x.wav',
+      );
     });
 
     test('other files go flat into Assets, after the versions', () {
@@ -577,7 +587,7 @@ void main() {
 
       expect(files(plan).where((f) => f.contains('Assets/')), [
         'move Band/Album/New/a.txt -> Band/Album/New/Assets/a.txt',
-        'move Band/Album/New/v/notes.txt -> Band/Album/New/Assets/notes.txt',
+        'move Band/Album/New/Versions/v/notes.txt -> Band/Album/New/Assets/notes.txt',
       ]);
     });
 
@@ -656,6 +666,40 @@ void main() {
       );
     });
 
+    test('a file named Versions blocks the organization', () {
+      final plan = planFix(
+        organize([version('$song/a.rpp', 'a')]),
+        facts(
+          files: {'$song/versions'},
+          projects: {'$song/a.rpp': project([])},
+        ),
+      );
+
+      expect(plan.operations, isEmpty);
+      expect(
+        plan.blocked.items[ReportKind.fixFailed]!.single.detail,
+        'A file named Versions is in $song',
+      );
+    });
+
+    test('a file named Versions blocks the move of its title', () {
+      final plan = planFix(
+        OrganizeTitle(song, 'Band/Other/Song', [
+          version('$song/a.rpp', 'a'),
+        ], level: 'title'),
+        facts(
+          files: {'$song/versions'},
+          projects: {'$song/a.rpp': project([])},
+        ),
+      );
+
+      expect(plan.operations, isEmpty);
+      expect(
+        plan.blocked.items[ReportKind.fixFailed]!.single.detail,
+        'A file named Versions is in $song',
+      );
+    });
+
     test('an Assets folder in another case is kept as it is', () {
       final plan = planFix(
         organize([version('$song/a.rpp', 'a')]),
@@ -677,12 +721,12 @@ void main() {
 
     test('an adopted version in place, record path set: no rewrite', () {
       final plan = planFix(
-        organize([version('$song/v/v.rpp', 'v')]),
+        organize([version('$song/Versions/v/v.rpp', 'v')]),
         facts(
-          files: {'$song/v/Media/x.wav'},
-          dirs: {'$song/v/Media', '$song/v/Renders'},
+          files: {'$song/Versions/v/Media/x.wav'},
+          dirs: {'$song/Versions/v/Media', '$song/Versions/v/Renders'},
           projects: {
-            '$song/v/v.rpp': project([r'Media\x.wav']),
+            '$song/Versions/v/v.rpp': project([r'Media\x.wav']),
           },
         ),
       );
@@ -735,26 +779,26 @@ void main() {
         );
 
         expect(renders(plan), {
-          '$song/a/a.rpp': ['Renders', r'$project'],
-          '$song/b/b.rpp': <String>[],
-          '$song/c/c.rpp': ['Renders'],
-          '$song/d/d.rpp': ['Renders', r'$project'],
-          '$song/e/e.rpp': <String>[],
+          '$song/Versions/a/a.rpp': ['Renders', r'$project'],
+          '$song/Versions/b/b.rpp': <String>[],
+          '$song/Versions/c/c.rpp': ['Renders'],
+          '$song/Versions/d/d.rpp': ['Renders', r'$project'],
+          '$song/Versions/e/e.rpp': <String>[],
         });
       });
 
       test('in place, the render folder is set too', () {
         final plan = planFix(
-          OrganizeVersionMedia(version('$song/v/v.rpp', 'v')),
+          OrganizeVersionMedia(version('$song/Versions/v/v.rpp', 'v')),
           facts(
-            root: '$song/v',
-            dirs: {'$song/v/Media', '$song/v/Renders'},
-            projects: {'$song/v/v.rpp': project(const [], render: '')},
+            root: '$song/Versions/v',
+            dirs: {'$song/Versions/v/Media', '$song/Versions/v/Renders'},
+            projects: {'$song/Versions/v/v.rpp': project(const [], render: '')},
           ),
         );
 
         expect(plan.operations.map((op) => '$op'), [
-          'rewrite $song/v/v.rpp, RENDER_FILE Renders, '
+          'rewrite $song/Versions/v/v.rpp, RENDER_FILE Renders, '
               r'RENDER_PATTERN $project',
         ]);
       });
@@ -792,13 +836,13 @@ void main() {
         );
 
         expect(files(plan), [
-          'move $song/a.rpp -> $song/a/a.rpp',
+          'move $song/a.rpp -> $song/Versions/a/a.rpp',
           'move $song/A-2024-01-02_1230.RPP-BAK '
-              '-> $song/a/A-2024-01-02_1230.RPP-BAK',
+              '-> $song/Versions/a/A-2024-01-02_1230.RPP-BAK',
           'move $song/a-2024-01-02_123045.rpp-bak '
-              '-> $song/a/a-2024-01-02_123045.rpp-bak',
-          'move $song/a.rpp-bak -> $song/a/a.rpp-bak',
-          'move $song/auto-save -> $song/a/auto-save',
+              '-> $song/Versions/a/a-2024-01-02_123045.rpp-bak',
+          'move $song/a.rpp-bak -> $song/Versions/a/a.rpp-bak',
+          'move $song/auto-save -> $song/Versions/a/auto-save',
         ]);
         expect(
           plan.operations
@@ -825,8 +869,8 @@ void main() {
 
         // But REAPER's own backup folder, in any case.
         expect(files(plan), [
-          'move $song/a.rpp -> $song/a/a.rpp',
-          'move $song/backups -> $song/a/backups',
+          'move $song/a.rpp -> $song/Versions/a/a.rpp',
+          'move $song/backups -> $song/Versions/a/backups',
         ]);
       });
 
@@ -840,7 +884,7 @@ void main() {
           ),
         );
 
-        expect(files(plan), ['move $song/v1 -> $song/Verse']);
+        expect(files(plan), ['move $song/v1 -> $song/Versions/Verse']);
       });
 
       test('a project moved to another title takes its backups', () {
@@ -858,8 +902,8 @@ void main() {
         );
 
         expect(files(plan), [
-          'move Loose/v1/v1.rpp -> Loose/v1/New/Take/v1.rpp',
-          'move Loose/v1/v1.rpp-bak -> Loose/v1/New/Take/v1.rpp-bak',
+          'move Loose/v1/v1.rpp -> Loose/v1/New/Versions/Take/v1.rpp',
+          'move Loose/v1/v1.rpp-bak -> Loose/v1/New/Versions/Take/v1.rpp-bak',
         ]);
       });
 
@@ -881,8 +925,8 @@ void main() {
         );
 
         expect(files(plan), [
-          'move Band/a.rpp -> Band/_Unassigned/a/a/a.rpp',
-          'move Band/a.rpp-bak -> Band/_Unassigned/a/a/a.rpp-bak',
+          'move Band/a.rpp -> Band/_Unassigned/a/Versions/a/a.rpp',
+          'move Band/a.rpp-bak -> Band/_Unassigned/a/Versions/a/a.rpp-bak',
         ]);
       });
 
@@ -903,7 +947,9 @@ void main() {
           ),
         );
 
-        expect(files(plan), ['move Band/a.rpp -> Band/auto-save/T/a/a.rpp']);
+        expect(files(plan), [
+          'move Band/a.rpp -> Band/auto-save/T/Versions/a/a.rpp',
+        ]);
       });
     });
   });
@@ -1006,19 +1052,21 @@ void main() {
     test('reads no sibling project for the media of one version', () async {
       storage
         ..put('$song/.node.json', '{}')
-        ..put('$song/v/v.rpp', rpp(['Media/a.wav']))
-        ..put('$song/w/w.rpp', rpp([]))
-        ..put('$song/x/x.rpp', rpp([]));
+        ..put('$song/Versions/v/v.rpp', rpp(['Media/a.wav']))
+        ..put('$song/Versions/w/w.rpp', rpp([]))
+        ..put('$song/Versions/x/x.rpp', rpp([]));
 
       final gathered = await gatherFix(
         storage,
-        OrganizeVersionMedia(version('$song/v/v.rpp', 'v')),
+        OrganizeVersionMedia(version('$song/Versions/v/v.rpp', 'v')),
       );
 
-      expect(storage.reads, ['$song/v/v.rpp']);
+      expect(storage.reads, ['$song/Versions/v/v.rpp']);
       expect(gathered.targetIds, isEmpty);
-      expect(gathered.targetNames, {'v', 'w', 'x', '.node.json'});
-      expect(storage.listed, ['$song/v/**', song]);
+      expect(gathered.targetNames, {'versions', '.node.json'});
+      expect(gathered.targetVersions, '$song/Versions');
+      expect(gathered.targetVersionNames, {'v', 'w', 'x'});
+      expect(storage.listed, ['$song/Versions/v/**', song, '$song/Versions']);
     });
 
     test('stops at an unreadable or missing project', () async {
@@ -1094,31 +1142,35 @@ void main() {
       final report = await applyPlan(storage, plan);
 
       expect(report.items[ReportKind.mediaMoved], [
-        const ReportItem('$song/b/Media/x.wav', '$song/audio/x.wav'),
-        const ReportItem('$song/b/Media/bass.wav', '$song/old/bass.wav'),
+        const ReportItem('$song/Versions/b/Media/x.wav', '$song/audio/x.wav'),
+        const ReportItem(
+          '$song/Versions/b/Media/bass.wav',
+          '$song/old/bass.wav',
+        ),
       ]);
       // A project outside a media folder is a version: copied.
       expect(report.items[ReportKind.mediaCopied], [
-        const ReportItem('$song/a/Media/x.wav', '$song/audio/x.wav'),
-        const ReportItem('$song/a/Media/sub.rpp', '$song/sub.rpp'),
+        const ReportItem('$song/Versions/a/Media/x.wav', '$song/audio/x.wav'),
+        const ReportItem('$song/Versions/a/Media/sub.rpp', '$song/sub.rpp'),
       ]);
       expect(report.items[ReportKind.mediaNormalized], [
-        const ReportItem('$song/a/a.rpp'),
-        const ReportItem('$song/b/b.rpp'),
+        const ReportItem('$song/Versions/a/a.rpp'),
+        const ReportItem('$song/Versions/b/b.rpp'),
       ]);
       // Each project read once: the subproject copied, each version, then
       // the copy, once every file is placed.
       expect(storage.reads.where(isProjectFile), [
         '$song/sub.rpp',
-        '$song/a/a.rpp',
-        '$song/b/b.rpp',
-        '$song/a/Media/sub.rpp',
+        '$song/Versions/a/a.rpp',
+        '$song/Versions/b/b.rpp',
+        '$song/Versions/a/Media/sub.rpp',
       ]);
       expect(storage.maxOpenProjectReads, 1);
-      expect(storage.text('$song/a/Media/sub.rpp-PROX'), 'proxy');
+      expect(storage.text('$song/Versions/a/Media/sub.rpp-PROX'), 'proxy');
       expect(
-        RppProject.parse(storage.text('$song/a/Media/sub.rpp')).mediaFiles,
-        [r'..\..\audio\y.wav'],
+        RppProject.parse(storage.text('$song/Versions/a/Media/sub.rpp'))
+            .mediaFiles,
+        [r'..\..\..\audio\y.wav'],
       );
     });
 
@@ -1203,14 +1255,14 @@ void main() {
       );
 
       expect(report.items[ReportKind.backupMoved], [
-        const ReportItem('$song/a/Backups', '$song/Backups'),
-        const ReportItem('$song/a/a.rpp-bak', '$song/a.rpp-bak'),
+        const ReportItem('$song/Versions/a/Backups', '$song/Backups'),
+        const ReportItem('$song/Versions/a/a.rpp-bak', '$song/a.rpp-bak'),
       ]);
       expect(
-        storage.text('$song/a/Backups/a-2024-01-02_1230.rpp-bak'),
+        storage.text('$song/Versions/a/Backups/a-2024-01-02_1230.rpp-bak'),
         'timed',
       );
-      final written = RppProject.parse(storage.text('$song/a/a.rpp'));
+      final written = RppProject.parse(storage.text('$song/Versions/a/a.rpp'));
       expect(written.renderFile, 'Renders');
       expect(written.renderPattern, r'$project');
     });

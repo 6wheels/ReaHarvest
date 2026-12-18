@@ -36,7 +36,7 @@ void main() {
           ],
         ),
         IssueLine(
-          labels: const ['Project directly in the title folder'],
+          labels: const ['Project outside a version folder'],
           openLabel: 'Open To sort',
           onOpen: () {},
         ),

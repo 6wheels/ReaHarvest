@@ -32,7 +32,7 @@ void main() {
   testWidgets('reports the copies without adopting them', (tester) async {
     // A title with a project copy beside its version and a copied version
     // folder, all sharing one version id.
-    final take = h.copyCleanProject('$song/take/take.RPP');
+    final take = h.copyCleanProject('$song/Versions/take/take.RPP');
     final file = File(take);
     file.writeAsStringSync(
       setExtState(
@@ -41,9 +41,9 @@ void main() {
         VersionMetadata(id: VersionId.generate()).toExtState(),
       ),
     );
-    file.copySync(h.path('$song/take/take (1).RPP'));
-    Directory(h.path('$song/take (1)')).createSync();
-    file.copySync(h.path('$song/take (1)/take.RPP'));
+    file.copySync(h.path('$song/Versions/take/take (1).RPP'));
+    Directory(h.path('$song/Versions/take (1)')).createSync();
+    file.copySync(h.path('$song/Versions/take (1)/take.RPP'));
     // A candidate above the title level: a project and its copy.
     h.copyCleanProject('Band/Artist/loose.rpp');
     final copy = h.copyFixture('render.rpp', 'Band/Artist/loose (1).rpp');
@@ -74,7 +74,7 @@ void main() {
       for (final v in h.container.read(titlesProvider).single.versions)
         v.fileName,
     ];
-    expect(versions, ['take (1)/take.RPP', 'take/take.RPP']);
+    expect(versions, ['Versions/take (1)/take.RPP', 'Versions/take/take.RPP']);
 
     // The cards of "To sort" show the copies.
     await tester.tap(find.textContaining('TO SORT //'));
@@ -102,7 +102,7 @@ void main() {
     );
     await tapText(tester, 'Close');
     expect(
-      adopted(h.path('Band/Artist/_Unassigned/loose/loose/loose.rpp')),
+      adopted(h.path('Band/Artist/_Unassigned/loose/Versions/loose/loose.rpp')),
       isTrue,
     );
     expect(File(copy).existsSync(), isTrue);

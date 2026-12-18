@@ -123,7 +123,7 @@ class _VersionItemState extends ConsumerState<VersionItem> {
                               children: [
                                 if (generic)
                                   TextSpan(
-                                    text: ' · ${version.fileName}',
+                                    text: ' · ${version.displayPath}',
                                     style: AppText.italic,
                                   ),
                               ],

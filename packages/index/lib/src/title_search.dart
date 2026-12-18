@@ -46,7 +46,8 @@ final class TitleSearch {
     for (final value in t.levels.values) ..._words(value),
     for (final tag in t.tags) ..._words(tag),
     for (final v in t.versions) ...[
-      ..._words(p.withoutExtension(v.fileName)),
+      // Its path, without the `Versions/` folder of a layout title.
+      ..._words(p.withoutExtension(v.displayPath)),
       if (v.metadata case final m?) ...[
         ..._words(m.label),
         if (m.owner case final owner?) ..._words(names[owner] ?? owner),

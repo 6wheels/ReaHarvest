@@ -350,6 +350,7 @@ organizeTitle Artist/Album/Song -> Artist/Album/Song
         ['Artist', 'Album', ''],
         ['Artist', 'A/B', 'Song'],
         ['Artist', 'Assets', 'Song'],
+        ['Artist', 'versions', 'Song'],
         ['Artist', 'Song'],
       ]) {
         expect(layoutTarget(layout, values), isNull, reason: '$values');

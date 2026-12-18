@@ -131,13 +131,13 @@ void main() {
     expect(
       done,
       containsAll([
-        '$song/take/take.rpp',
-        '$song/take/Media/t.wav',
-        'Band/Moved/Song/a/a.rpp',
-        '$song/a/a.rpp',
-        '$song/a/a.rpp-bak',
-        '$song/a/auto-save/a-2024-01-02_1230.rpp-bak',
-        'Band/New/loose/loose.rpp',
+        '$song/Versions/take/take.rpp',
+        '$song/Versions/take/Media/t.wav',
+        'Band/Moved/Song/Versions/a/a.rpp',
+        '$song/Versions/a/a.rpp',
+        '$song/Versions/a/a.rpp-bak',
+        '$song/Versions/a/auto-save/a-2024-01-02_1230.rpp-bak',
+        'Band/New/Versions/loose/loose.rpp',
         '$song/Unsorted/notes.txt',
       ]),
     );
@@ -311,9 +311,9 @@ void main() {
           },
         ),
       );
-      if (storage.failed != 'write $song/take/take.rpp') continue;
+      if (storage.failed != 'write $song/Versions/take/take.rpp') continue;
 
-      expect(storage.log, contains('move $song/Alice $song/take'));
+      expect(storage.log, contains('move $song/Alice $song/Versions/take'));
       expect(result.report.items[ReportKind.fixUndone], [
         const ReportItem(song),
       ]);
@@ -327,13 +327,13 @@ void main() {
     final m = await migration();
 
     await applyFixes(m, [fixes['organization']!]);
-    expect(storage.text('$song/a/a.rpp-bak'), 'backup');
+    expect(storage.text('$song/Versions/a/a.rpp-bak'), 'backup');
     expect(
-      storage.text('$song/a/auto-save/a-2024-01-02_1230.rpp-bak'),
+      storage.text('$song/Versions/a/auto-save/a-2024-01-02_1230.rpp-bak'),
       'timed',
     );
     expect(
-      storage.text('$song/a/a.rpp'),
+      storage.text('$song/Versions/a/a.rpp'),
       contains(RegExp(r'RENDER_FILE "?Renders"?')),
     );
 
@@ -418,10 +418,13 @@ void main() {
         break;
       }
       // The first fix is kept, its node file rewritten by both.
-      expect(afterFirst!['$song/take/take.rpp']!.$1, contains('VERSIONID'));
+      expect(
+        afterFirst!['$song/Versions/take/take.rpp']!.$1,
+        contains('VERSIONID'),
+      );
       expect(tree(), afterFirst, reason: reason);
       expect(result.report.items[ReportKind.folderMoved], [
-        const ReportItem('$song/take', '$song/Alice'),
+        const ReportItem('$song/Versions/take', '$song/Alice'),
       ]);
     }
   });
@@ -711,10 +714,10 @@ void main() {
         const ReportItem('Band/Gone'),
       ]);
       expect(report.items[ReportKind.folderMoved], [
-        const ReportItem('$song/take', '$song/Alice'),
+        const ReportItem('$song/Versions/take', '$song/Alice'),
       ]);
       expect(report.items[ReportKind.fileLost], isNull);
-      expect(tree().keys, contains('$song/take/take.rpp'));
+      expect(tree().keys, contains('$song/Versions/take/take.rpp'));
       expect(tree().keys, isNot(contains('$song/Alice/take.rpp')));
       expect(before.keys, contains('$song/Alice/take.rpp'));
       // Its journal: fix 1 undone, fix 2 completed.
@@ -743,7 +746,7 @@ void main() {
           const ReportItem('Band/Gone'),
         ]);
         expect(report.items[ReportKind.fileLost], isNull);
-        expect(tree().keys, contains('Band/Other/a/a.rpp'));
+        expect(tree().keys, contains('Band/Other/Versions/a/a.rpp'));
         expect(tree().keys, isNot(contains('Band/Song/a.rpp')));
       },
     );
@@ -814,7 +817,10 @@ void main() {
       expect(result.report.hasErrors, isFalse);
       expect(
         tree().keys,
-        containsAll(['Band/Other/a/a.rpp', '$song/loose/loose.rpp']),
+        containsAll([
+          'Band/Other/Versions/a/a.rpp',
+          '$song/Versions/loose/loose.rpp',
+        ]),
       );
     });
 

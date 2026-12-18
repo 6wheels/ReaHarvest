@@ -58,6 +58,8 @@ final class FixFacts {
     this.files = const {},
     this.target,
     this.targetNames = const {},
+    this.targetVersions,
+    this.targetVersionNames = const {},
     this.targetIds = const {},
     this.unsortedFolder,
     this.unsortedNames = const {},
@@ -77,6 +79,8 @@ final class FixFacts {
     files: files,
     target: target,
     targetNames: targetNames,
+    targetVersions: targetVersions,
+    targetVersionNames: targetVersionNames,
     targetIds: targetIds,
     unsortedFolder: unsortedFolder,
     unsortedNames: unsortedNames,
@@ -105,6 +109,13 @@ final class FixFacts {
 
   /// Lowercase names of the entries of the target title folder.
   final Set<String> targetNames;
+
+  /// Path of the `Versions/` folder of the target title (in any case); null
+  /// if it has none.
+  final String? targetVersions;
+
+  /// Lowercase names of the entries of [targetVersions].
+  final Set<String> targetVersionNames;
 
   /// The folders above the target title without node file, top first, each
   /// with the layout key of its level ([MigrationFix.parentLevels]).
@@ -305,9 +316,11 @@ MediaPlanCounts countPlan(MediaPlan plan) {
 ///   placed above the title level move one by one into the target, created.
 ///   [AttachVersions] needs an existing title. A target without node file gets
 ///   one.
-/// - Each version gets the folder named [FixVersion.folder] in the target
-///   title, or a free `name (n)` variant: a project alone in a folder of
-///   the title (no other project in or below it, none of its files used
+/// - Each version gets the folder named [FixVersion.folder] in the
+///   `Versions/` folder of the target title (created by the first move into
+///   it; a file named `Versions` there fails the fix), or a free `name (n)`
+///   variant: a project alone in a folder of the title or of its
+///   `Versions/` (no other project in or below it, none of its files used
 ///   from outside it) moves with its folder; any other project moves alone
 ///   into a new folder, its proxy file along. Its file keeps its name. A
 ///   reserved folder name gets a `name (n)` variant too. A project used as
@@ -472,8 +485,12 @@ final class _Planner {
   /// Lowercase paths of the files and folders the plan creates.
   final created = <String>{};
 
-  /// Lowercase names taken in the target title folder.
+  /// Lowercase names taken in the `Versions/` folder of the target title.
   late final Set<String> taken;
+
+  /// The `Versions/` folder of the target title, where its version folders
+  /// lie (SPEC §3.2).
+  late final String versionsFolder;
 
   /// Lowercase paths of the files that are never moved: the projects of
   /// the fix, the files of the versions left intact and those already in
@@ -629,7 +646,33 @@ final class _Planner {
                 p.posix.basename(e.path).toLowerCase(),
           }
         : facts.targetNames;
-    taken = {...names};
+    final versionsBefore = inPlace
+        ? [
+            for (final e in facts.entries)
+              if (e.isDirectory &&
+                  parentOf(e.path) == root &&
+                  isVersionsFolder(p.posix.basename(e.path)))
+                e.path,
+          ].firstOrNull
+        : facts.targetVersions;
+    if (versionsBefore == null &&
+        names.contains(versionsFolderName.toLowerCase())) {
+      return blocked(
+        ReportKind.fixFailed,
+        'A file named $versionsFolderName is in ${inPlace ? root : target}',
+      );
+    }
+    versionsFolder = joinPath(
+      target,
+      p.posix.basename(versionsBefore ?? versionsFolderName),
+    );
+    taken = inPlace
+        ? {
+            for (final e in facts.entries)
+              if (parentOf(e.path) == versionsBefore)
+                p.posix.basename(e.path).toLowerCase(),
+          }
+        : {...facts.targetVersionNames};
     if (!mediaOnly && !names.contains(nodeFileName)) {
       operations.add(CreateTitle(target, fix.level));
       created.add(joinPath(target, nodeFileName).toLowerCase());
@@ -698,7 +741,7 @@ final class _Planner {
             !relativeTo(
               root,
               e.path,
-            ).split('/').any((s) => isReservedFolder(s) || isExcludedFolder(s)))
+            ).split('/').any((s) => isSetAsideFolder(s) || isExcludedFolder(s)))
           parentOf(e.path),
     };
     final others = [
@@ -795,17 +838,20 @@ final class _Planner {
     }
   }
 
-  /// Whether the project [source] lies alone in a folder of the title (any
-  /// folder for [MoveProject]) that is not a reserved one: no other project
-  /// in or below it, no node file, and none of its files used by a project
-  /// outside it or by a version left intact.
+  /// Whether the project [source] lies alone in a folder of the title or of
+  /// its `Versions/` (any folder for [MoveProject]) that is not a reserved
+  /// one: no other project in or below it, no node file, and none of its
+  /// files used by a project outside it or by a version left intact.
   bool _alone(String source) {
     final dir = parentOf(source);
     if (dir.isEmpty || isReservedFolder(p.posix.basename(dir))) return false;
     if (intact.values.any((file) => isWithin(file, dir))) return false;
-    if (fix is! MoveProject && (dir == root || parentOf(dir) != root)) {
-      return false;
-    }
+    final parent = parentOf(dir);
+    final inTitle =
+        parent == root ||
+        (isVersionsFolder(p.posix.basename(parent)) &&
+            parentOf(parent) == root);
+    if (fix is! MoveProject && (dir == root || !inTitle)) return false;
     // Its folder cannot move into itself: the project moves alone.
     final into = target.toLowerCase();
     final lower = dir.toLowerCase();
@@ -889,7 +935,7 @@ final class _Planner {
     final current = locate(alone ? parentOf(source) : source);
     final currentDir = alone ? current : parentOf(current);
     final stays =
-        parentOf(currentDir).toLowerCase() == target.toLowerCase() &&
+        parentOf(currentDir).toLowerCase() == versionsFolder.toLowerCase() &&
         p.posix.basename(currentDir).toLowerCase() == v.folder.toLowerCase() &&
         _usable(v.folder) &&
         !claimed.contains(currentDir.toLowerCase());
@@ -904,7 +950,9 @@ final class _Planner {
         );
       }
     }
-    final versionDir = stays ? currentDir : joinPath(target, _free(v.folder));
+    final versionDir = stays
+        ? currentDir
+        : joinPath(versionsFolder, _free(v.folder));
     claimed.add(versionDir.toLowerCase());
     final relocated = versionDir != currentDir;
     // What the version folder holds now: its current folder, unless the
@@ -1123,15 +1171,15 @@ final class _Planner {
     );
   }
 
-  /// Whether the folders of [key] include a reserved one. `Unsorted` is
-  /// reserved only directly in a title ([FixFacts.titles]), not in a level
-  /// or a title named like it.
+  /// Whether the folders of [key] include a reserved one, `Versions` aside
+  /// (it holds the versions). `Unsorted` is reserved only directly in a
+  /// title ([FixFacts.titles]), not in a level or a title named like it.
   bool _inReservedFolder(String key) {
     final segments = parentOf(key).split('/');
     return segments.indexed.any(
       (e) =>
-          isReservedOutsideTitle(e.$2) ||
-          (isReservedFolder(e.$2) &&
+          isSetAsideFolder(e.$2) &&
+          (isReservedOutsideTitle(e.$2) ||
               facts.titles.contains(segments.take(e.$1).join('/'))),
     );
   }

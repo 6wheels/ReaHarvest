@@ -66,7 +66,7 @@ Future<void> setRenderTarget(
 }
 
 /// Creates the version [name] in the title folder [titleDir], blank or from
-/// the project [template] (SPEC §5.4): the folder `<name>/` holding
+/// the project [template] (SPEC §5.4): the folder `Versions/<name>/` holding
 /// `<name>.RPP`, `Media/` and `Renders/`; the id of [metadata] written in
 /// the project's EXTSTATE, its label and owner in the title's node file
 /// (first), record path `Media` and render folder `Renders`. Returns the
@@ -79,7 +79,11 @@ Future<String> createVersion(
   VersionMetadata metadata, {
   String? template,
 }) async {
-  final folder = await _newVersionFolder(storage, titleDir, name);
+  final folder = await _newVersionFolder(
+    storage,
+    await _versionsFolder(storage, titleDir),
+    name,
+  );
   await writeVersionEntries(storage, titleDir, metadata);
   var text = template ?? blankProject;
   final record = RppProject.parse(text).document.root.line('RECORD_PATH');
@@ -107,8 +111,12 @@ Future<String> duplicateVersion(
   String name,
   VersionMetadata metadata,
 ) async {
-  final from = joinPath(titleDir, _folderOf(source));
-  final folder = await _newVersionFolder(storage, titleDir, name);
+  final from = _folderOf(titleDir, source);
+  final folder = await _newVersionFolder(
+    storage,
+    await _versionsFolder(storage, titleDir),
+    name,
+  );
   await writeVersionEntries(storage, titleDir, metadata);
   final (:text, :encoding) = await readProject(
     storage,
@@ -145,13 +153,13 @@ Future<String> renameVersion(
   Version version,
   String name,
 ) async {
-  final current = _folderOf(version);
-  var folder = joinPath(titleDir, current);
+  var folder = _folderOf(titleDir, version);
+  final current = p.posix.basename(folder);
   await _checkSingleProject(storage, folder);
   if (name != current) {
     final target = name.toLowerCase() == current.toLowerCase()
-        ? _versionFolder(titleDir, name)
-        : await _newVersionFolder(storage, titleDir, name);
+        ? _versionFolder(parentOf(folder), name)
+        : await _newVersionFolder(storage, parentOf(folder), name);
     await _move(storage, folder, target);
     folder = target;
   }
@@ -173,13 +181,17 @@ Future<String> deleteVersion(
   String titleDir,
   Version version,
 ) async {
-  final folder = version.folder;
-  final from = joinPath(titleDir, folder ?? version.fileName);
-  if (folder != null) await _checkSingleProject(storage, from);
+  final inFolder = version.folder != null;
+  final from = inFolder
+      ? _folderOf(titleDir, version)
+      : joinPath(titleDir, version.fileName);
+  if (inFolder) await _checkSingleProject(storage, from);
+  // A version folder goes to the trash of its title, not of `Versions/`.
+  final trash = joinPath(inFolder ? titleDir : parentOf(from), trashFolderName);
   final to = await freePath(
     storage,
-    joinPath(joinPath(parentOf(from), trashFolderName), p.posix.basename(from)),
-    folder: folder != null,
+    joinPath(trash, p.posix.basename(from)),
+    folder: inFolder,
   );
   await storage.move(from, to);
   return to;
@@ -201,7 +213,7 @@ Future<List<String>> keepOnlyVersion(
   if (keep.isEmpty) throw ArgumentError.value(keep, 'keep', 'Keep a version');
   final kept = <String>{};
   for (final version in keep) {
-    final folder = joinPath(titleDir, _folderOf(version));
+    final folder = _folderOf(titleDir, version);
     if (await storage.stat(folder) case final e? when e.isDirectory) {
       await _checkSingleProject(storage, folder);
     } else {
@@ -210,7 +222,9 @@ Future<List<String>> keepOnlyVersion(
     kept.add(folder.toLowerCase());
   }
   final trashed = <String>[];
-  for (final e in await storage.list(titleDir)) {
+  // It exists: the kept folders lie in it.
+  final versions = await _versionsFolder(storage, titleDir);
+  for (final e in await storage.list(versions)) {
     // Compared without case: the folder may differ in case only on a
     // case-insensitive file system.
     if (!e.isDirectory ||
@@ -277,26 +291,44 @@ Future<void> purgeTrash(
   }
 }
 
-/// Path of a new version folder [name] in [titleDir], checked.
-Future<String> _newVersionFolder(
+/// The `Versions/` folder of the title [titleDir], in the case it has
+/// (SPEC §3.2), or [versionsDir] when it has none yet: created by the
+/// first version.
+Future<String> _versionsFolder(
   RepositoryStorage storage,
   String titleDir,
+) async {
+  if (await storage.stat(titleDir) case StorageEntry(isDirectory: true)) {
+    for (final e in await storage.list(titleDir)) {
+      if (e.isDirectory && isVersionsFolder(p.posix.basename(e.path))) {
+        return e.path;
+      }
+    }
+  }
+  return versionsDir(titleDir);
+}
+
+/// Path of a new version folder [name] in the `Versions/` folder
+/// [versions], checked.
+Future<String> _newVersionFolder(
+  RepositoryStorage storage,
+  String versions,
   String name,
 ) async {
-  final folder = _versionFolder(titleDir, name);
+  final folder = _versionFolder(versions, name);
   if (await storage.stat(folder) != null) {
     throw StateError('Version already exists: $folder');
   }
   return folder;
 }
 
-/// Path of the version folder [name] in [titleDir]; throws
-/// [ArgumentError] on an invalid name.
-String _versionFolder(String titleDir, String name) {
+/// Path of the version folder [name] in the `Versions/` folder [versions];
+/// throws [ArgumentError] on an invalid name.
+String _versionFolder(String versions, String name) {
   if (!isValidVersionName(name)) {
     throw ArgumentError.value(name, 'name', 'Invalid version name');
   }
-  return joinPath(titleDir, name);
+  return joinPath(versions, name);
 }
 
 /// Throws [SharedVersionFolderException] when [folder] holds several
@@ -332,11 +364,12 @@ Future<void> _createVersionFolders(
   }
 }
 
-/// Folder of [version]; throws [ArgumentError] in a free tree, which has
-/// no version folders.
-String _folderOf(Version version) =>
-    version.folder ??
-    (throw ArgumentError.value(version.fileName, 'version', 'No folder'));
+/// Path of the folder of [version] of the title [titleDir] (in its
+/// `Versions/`); throws [ArgumentError] in a free tree, which has no
+/// version folders.
+String _folderOf(String titleDir, Version version) => version.folder == null
+    ? throw ArgumentError.value(version.fileName, 'version', 'No folder')
+    : parentOf(joinPath(titleDir, version.fileName));
 
 bool _isInTrash(String path) {
   final segments = path.split('/');

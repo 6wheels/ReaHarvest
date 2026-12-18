@@ -385,7 +385,7 @@
   "reportProjectTooDeep": "Projets sous un dossier de version",
   "reportProjectTooShallow": "Projets au-dessus du niveau titre",
   "reportKnownVersionElsewhere": "Versions d'un autre titre, déplacées à la main",
-  "reportProjectInTitleFolder": "Projets directement dans le dossier du titre",
+  "reportProjectInTitleFolder": "Projets hors d'un dossier de version",
   "reportSeveralProjectsInVersion": "Dossiers de version contenant plusieurs projets",
   "reportMemberFolder": "Sous-dossiers de membre",
   "reportStatusFolder": "Sous-dossiers de statut",
