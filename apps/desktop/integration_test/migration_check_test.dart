@@ -96,7 +96,12 @@ void main() {
     await fixSection(tester, lift);
     expect(find.text('Projects moved into their version folder · 1'), findsOne);
     expect(find.textContaining(lost), findsNothing);
-    expect(h.tasks.last.state, TaskState.warning);
+    expect(h.tasks.last.state, TaskState.done);
+    // The take names of the project are not plugin references (#296).
+    expect(
+      h.tasks.last.report!.items,
+      isNot(contains(ReportKind.referencedByPlugin)),
+    );
     await tapText(tester, 'Close');
 
     // Every file inventoried before the first change, the library
@@ -221,7 +226,12 @@ void main() {
     await fixSection(tester, lift);
     expect(find.text('Projects moved into their version folder · 1'), findsOne);
     expect(find.textContaining(lost), findsNothing);
-    expect(h.tasks.last.state, TaskState.warning);
+    expect(h.tasks.last.state, TaskState.done);
+    // The take names of the project are not plugin references (#296).
+    expect(
+      h.tasks.last.report!.items,
+      isNot(contains(ReportKind.referencedByPlugin)),
+    );
     await tapText(tester, 'Close');
     expect(migrations(), hasLength(2));
   });

@@ -283,6 +283,46 @@ void main() {
       expect(namedOutsideSources(direct, names), {'Kick.wav'});
     });
 
+    String takes({String extra = '', String trackName = ''}) => [
+      '<REAPER_PROJECT',
+      '  <TRACK',
+      if (trackName.isNotEmpty) '    NAME $trackName',
+      '    <ITEM',
+      '      NAME "Kick.wav"',
+      '      <SOURCE WAVE',
+      '        FILE "a.wav"',
+      '      >',
+      '      TAKE',
+      '      NAME snare.wav',
+      '      <SOURCE WAVE',
+      '        FILE "b.wav"',
+      '      >',
+      '    >',
+      if (extra.isNotEmpty) '    $extra',
+      '  >',
+      '>',
+    ].join('\n');
+
+    test('ignores the NAME lines of an ITEM, take names included', () {
+      expect(namedOutsideSources(takes(), names), isEmpty);
+    });
+
+    test('finds a take name when a plugin state names it too', () {
+      final state = [takes(), ...lines(utf8.encode('snare.wav'))].join('\n');
+      expect(namedOutsideSources(state, names), {'snare.wav'});
+    });
+
+    test('still searches a NAME line outside an ITEM', () {
+      expect(namedOutsideSources(takes(trackName: 'Kick.wav'), names), {
+        'Kick.wav',
+      });
+    });
+
+    test('ignores the take names of a real fixture', () {
+      final text = File('../../test/fixtures/tracks.rpp').readAsStringSync();
+      expect(namedOutsideSources(text, ['02-Kick-261108_1909.wav']), isEmpty);
+    });
+
     test('ignores the imported file name of a real fixture', () {
       final text = File('../../test/fixtures/subproject.rpp')
           .readAsStringSync();
@@ -333,6 +373,39 @@ void main() {
     test('is reported when a plugin state names it too', () async {
       final report = await organize(text(r'C:\kits\Fill 6.mid'));
       expect(report.items[ReportKind.referencedByPlugin], isNotNull);
+    });
+  });
+
+  group('a file named only by a take name', () {
+    test('is not reported as referenced by a plugin', () async {
+      final storage = MemoryStorage()
+        ..put(
+          '$song/tracks.rpp',
+          [
+            '<REAPER_PROJECT 0.1 "7.0" 0',
+            '  <TRACK',
+            '    <ITEM',
+            '      NAME "take.wav"',
+            '      <SOURCE WAVE',
+            r'        FILE ".\audio-files\take.wav"',
+            '      >',
+            '    >',
+            '  >',
+            '>',
+            '',
+          ].join('\n'),
+        )
+        ..put('$song/other.rpp', '<REAPER_PROJECT 0.1 "7.0" 0\n>\n')
+        ..put('$song/old/audio-files/take.wav', 'wav');
+      final fix = OrganizeTitle(song, song, [
+        const FixVersion('$song/tracks.rpp', folder: 'tracks', label: 'tracks'),
+        const FixVersion('$song/other.rpp', folder: 'other', label: 'other'),
+      ], level: 'title');
+      final report = await applyPlan(
+        storage,
+        planFix(fix, await gatherFix(storage, fix)),
+      );
+      expect(report.items.containsKey(ReportKind.referencedByPlugin), isFalse);
     });
   });
 

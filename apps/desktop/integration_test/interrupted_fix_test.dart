@@ -123,7 +123,12 @@ void main() {
       ], level: 'title'),
     ]);
     expect(find.text('Projects moved into their version folder · 1'), findsOne);
-    expect(h.tasks.last.state, TaskState.warning);
+    expect(h.tasks.last.state, TaskState.done);
+    // The take names of the project are not plugin references (#296).
+    expect(
+      h.tasks.last.report!.items,
+      isNot(contains(ReportKind.referencedByPlugin)),
+    );
     await tapText(tester, 'Close');
     expect(find.text(title), findsNothing);
   });
