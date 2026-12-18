@@ -17,6 +17,7 @@ import 'app_window.dart';
 import 'demo_titles.dart';
 import 'logs.dart';
 import 'perf_marks.dart';
+import 'single_instance.dart';
 import 'state/migration_actions.dart';
 import 'state/navigation.dart';
 import 'state/desktop_window_shell.dart';
@@ -32,6 +33,32 @@ const _demo = bool.fromEnvironment('REAHARVEST_DEMO');
 /// Data folder injected at build time (demo, tests); wins over portable mode.
 const _dataDir = String.fromEnvironment('REAHARVEST_DATA_DIR');
 
+/// The lock and the activation server, kept until the process ends: the
+/// operating system frees the lock then.
+final _held = <Object>[];
+
+/// A second launch on a data folder in use: asks the running instance to show
+/// its window. Nothing is started, only a log line is left.
+Future<void> _showRunningInstance(String dataDir) async {
+  final reached = await requestActivation(dataDir);
+  // Best effort: the second launch quits whatever happens to its log.
+  try {
+    final logs = p.join(dataDir, 'logs');
+    Directory(logs).createSync(recursive: true);
+    LogFiles(logs).write(
+      LogRecord(
+        Level.INFO,
+        reached
+            ? 'Already running: the window was asked to show'
+            : 'Already running, but it did not answer: quitting',
+        'app',
+      ),
+    );
+  } on Object {
+    // Nothing to do: it quits all the same.
+  }
+}
+
 /// Entry point: the only place where concrete adapters are created and
 /// injected (SPEC §7.2).
 Future<void> main() async {
@@ -40,6 +67,31 @@ Future<void> main() async {
   final startup = StepTimes('Startup');
   WidgetsFlutterBinding.ensureInitialized();
   startup.mark('binding');
+
+  final appData = _dataDir.isEmpty ? appDataDirectory() : _dataDir;
+  String path(String name) =>
+      dataFilePath(name, appData: appData, injected: _dataDir.isNotEmpty);
+  final settingsPath = path('settings.json');
+  final indexPath = path('index.sqlite');
+  // One instance per data folder, the one of settings.json (SPEC §5.1):
+  // checked before anything is read or written, and before the window
+  // options (the runner shows the window with the first frame only).
+  final dataDir = p.dirname(settingsPath);
+  // A lock that cannot be taken for another reason than a conflict (volume
+  // without locks, folder not writable) lets the application start without
+  // it, with a warning in the log.
+  String? lockWarning;
+  try {
+    final lock = InstanceLock.tryAcquire(dataDir);
+    if (lock == null) {
+      await _showRunningInstance(dataDir);
+      exit(0); // coverage:ignore-line
+    }
+    _held.add(lock);
+  } on FileSystemException catch (e) {
+    lockWarning = 'The instance lock cannot be taken, starting without it: $e';
+  }
+  Directory(appData).createSync(recursive: true);
 
   final window = appWindow;
   startup.mark('window init');
@@ -62,16 +114,11 @@ Future<void> main() async {
     ], await rootBundle.loadString('assets/third_party/reaper/NOTICE'));
   });
 
-  final appData = _dataDir.isEmpty ? appDataDirectory() : _dataDir;
-  String path(String name) =>
-      dataFilePath(name, appData: appData, injected: _dataDir.isNotEmpty);
-  final settingsPath = path('settings.json');
-  final indexPath = path('index.sqlite');
-  Directory(appData).createSync(recursive: true);
   // Logs next to the settings (portable mode included, SPEC §8).
-  final logFolder = p.join(p.dirname(settingsPath), 'logs');
+  final logFolder = p.join(dataDir, 'logs');
   startLogging(logFolder);
   startup.mark('logging');
+  if (lockWarning != null) Logger('app').warning(lockWarning);
   Logger('app').info('Started; settings: $settingsPath, index: $indexPath');
   if (window == null) Logger('app').warning('The window was not found');
   // Unexpected errors are logged and shown in a popup (SPEC §5.2).
@@ -124,6 +171,10 @@ Future<void> main() async {
     ],
   );
   await shell.start();
+  // Without the lock, nobody is asked to show the window.
+  if (_held.isNotEmpty) {
+    _held.add(await ActivationServer.start(dataDir, shell.show));
+  }
   container.read(windowBehaviorProvider).start();
   startup.mark('shell');
   runApp(
