@@ -14,6 +14,7 @@ final class FixVersion {
     required this.label,
     this.owner,
     this.status,
+    this.ownerFolder,
     this.statusFolder,
   });
 
@@ -33,12 +34,17 @@ final class FixVersion {
   /// Its status, if any (SPEC §5.9).
   final String? status;
 
-  /// Status subfolder it was found in, kept in the report when [status] is
-  /// null.
+  /// Library path of the folder whose name gave [owner], said in the
+  /// report; null when [owner] comes from elsewhere.
+  final String? ownerFolder;
+
+  /// Library path of the folder whose name gave [status], said in the
+  /// report; null when [status] comes from elsewhere.
   final String? statusFolder;
 
   /// This version with the folder, label, owner and status chosen by the
-  /// user (SPEC §5.8 step 4); its source and status subfolder kept.
+  /// user (SPEC §5.8 step 4); its source kept, and the folder that gave its
+  /// owner or status while that value is kept.
   FixVersion withChoices({
     required String folder,
     required String label,
@@ -50,7 +56,8 @@ final class FixVersion {
     label: label,
     owner: owner,
     status: status,
-    statusFolder: statusFolder,
+    ownerFolder: owner == this.owner ? ownerFolder : null,
+    statusFolder: status == this.status ? statusFolder : null,
   );
 
   @override

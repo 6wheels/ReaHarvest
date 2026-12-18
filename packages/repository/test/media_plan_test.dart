@@ -361,7 +361,7 @@ void main() {
         operations: const [],
         blocked: Report({
           ReportKind.fileRenamed: [const ReportItem('$song/a (2)', 'a')],
-          ReportKind.statusFolderUnmatched: [const ReportItem('$song/b')],
+          ReportKind.statusFromFolder: [const ReportItem('$song/b')],
           ReportKind.fixFailed: [const ReportItem('$song/c.rpp')],
         }),
       ));

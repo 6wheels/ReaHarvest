@@ -35,6 +35,7 @@ FixVersion version(
   String? folder,
   MemberId? owner,
   String? status,
+  String? ownerFolder,
   String? statusFolder,
 }) {
   final name = folder ?? p.posix.basenameWithoutExtension(source);
@@ -44,6 +45,7 @@ FixVersion version(
     label: name,
     owner: owner,
     status: status,
+    ownerFolder: ownerFolder,
     statusFolder: statusFolder,
   );
 }
@@ -304,13 +306,20 @@ void main() {
     put('$song/Alice/a.wav', 'a');
     put('$song/live/b.rpp', rpp([]));
     put('$song/live/c.rpp', rpp([]));
+    put('$song/Drafting/Alice/v1/d.rpp', rpp([]));
     final m = await migration();
 
     final report = await applyFixes(m, [
       organize(song, [
-        version('$song/Alice/a.rpp', owner: const MemberId('alice')),
-        version('$song/live/b.rpp', status: 'live', statusFolder: 'live'),
-        version('$song/live/c.rpp', statusFolder: 'live'),
+        version(
+          '$song/Alice/a.rpp',
+          owner: const MemberId('alice'),
+          ownerFolder: '$song/Alice',
+        ),
+        version('$song/live/b.rpp', status: 'live', statusFolder: '$song/live'),
+        version('$song/live/c.rpp'),
+        // A folder that gave nothing kept: not reported.
+        version('$song/Drafting/Alice/v1/d.rpp', ownerFolder: '$song/x'),
       ]),
     ]);
 
@@ -319,8 +328,14 @@ void main() {
     expect(media('$song/Versions/a/a.rpp'), r'Media\a.wav');
     expect(file('$song/Versions/b/b.rpp').existsSync(), isTrue);
     expect(file('$song/Versions/c/c.rpp').existsSync(), isTrue);
-    expect(report.items[ReportKind.statusFolderUnmatched], [
-      const ReportItem('$song/Versions/c/c.rpp', 'live'),
+    // Deep below the title: moved alone into its version folder.
+    expect(file('$song/Versions/d/d.rpp').existsSync(), isTrue);
+    // Which folder gave which proposal.
+    expect(report.items[ReportKind.ownerFromFolder], [
+      const ReportItem('$song/Versions/a/a.rpp', '$song/Alice'),
+    ]);
+    expect(report.items[ReportKind.statusFromFolder], [
+      const ReportItem('$song/Versions/b/b.rpp', '$song/live'),
     ]);
     final n = node(song);
     expect(n['versionOwners'], {idOf('$song/Versions/a/a.rpp'): 'alice'});
@@ -1023,7 +1038,13 @@ void main() {
   });
 
   test('takes the choices of the user, its source kept', () {
-    final v = version('a/b.rpp', statusFolder: 'mix');
+    final v = version(
+      'a/b.rpp',
+      owner: const MemberId('m'),
+      status: 'mix',
+      ownerFolder: 'a/m',
+      statusFolder: 'a/mix',
+    );
     final chosen = v.withChoices(
       folder: 'F',
       label: 'L',
@@ -1031,7 +1052,9 @@ void main() {
       status: 'mixing',
     );
     expect('$chosen', 'a/b.rpp -> F, L, m, mixing');
-    expect(chosen.statusFolder, 'mix');
+    // The folder of a value kept only.
+    expect(chosen.ownerFolder, 'a/m');
+    expect(chosen.statusFolder, isNull);
     for (final (fix, text) in [
       (
         OrganizeTitle('a', 'T', [v], level: 'title', titleFolder: false),

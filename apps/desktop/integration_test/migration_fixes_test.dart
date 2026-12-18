@@ -174,8 +174,7 @@ void main() {
     // media, nothing left to sort for them.
     final index = h.container.read(localIndexProvider);
     expect(index.issues(kind: ReportKind.missingMedia), isEmpty);
-    expect(index.issues(kind: ReportKind.projectTooDeep), isEmpty);
-    expect(index.issues(kind: ReportKind.statusFolder), isEmpty);
+    expect(index.issues(kind: ReportKind.projectInTitleFolder), isEmpty);
     expect(index.issues(kind: ReportKind.titleTooHigh), isEmpty);
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
@@ -187,6 +186,93 @@ void main() {
       findsOne,
     );
     expect(find.widgetWithText(TitleCard, 'Lonely'), findsOne);
+  });
+
+  testWidgets('versions at any depth: member and status proposed by name, '
+      'organized into Versions (#295)', (tester) async {
+    const song = 'Band/Artist/Album/Song';
+    for (final path in [
+      '$song/Drafting/Goyo/v1/x.rpp',
+      // `Recording` is a status: the first match, before `Mixing`.
+      '$song/Recording/Mixing/y.rpp',
+      // Nothing matches: `Goy` is not `Goyo`, `Mix` not `mixing`.
+      '$song/Misc/Goy/Mix/z.rpp',
+    ]) {
+      h.copyCleanProject(path);
+    }
+    await h.writeSettings();
+    await h.start(tester);
+    await tapText(tester, 'Later');
+    await h.addLibrary(
+      tester,
+      'Band',
+      Layout.classic(),
+      knownValues: const [
+        KnownValue('Artist', [KnownValue('Album')]),
+      ],
+    );
+    final id = h.settings.libraries.single.id;
+    const goyo = Member(MemberId('goyo'), 'Goyo');
+    final library = h.container.read(indexedLibrariesProvider)[id]!.withMembers(
+      const [goyo],
+    );
+    final result = h.container.read(localIndexProvider).scanResult(id)!;
+
+    // One candidate holding the three, each project outside `Versions/`;
+    // no issue for the folders in between.
+    final candidate = result.candidates.single;
+    expect(candidate.versions.map((v) => v.fileName), [
+      'Drafting/Goyo/v1/x.rpp',
+      'Misc/Goy/Mix/z.rpp',
+      'Recording/Mixing/y.rpp',
+    ]);
+    expect(candidate.issues.items.keys, [ReportKind.projectInTitleFolder]);
+    final fix = proposeFix(
+      candidate,
+      library,
+      nodes: result.nodes,
+      statusLabels: {for (final s in Title.defaultStatuses) s: s},
+    );
+    expect(
+      [
+        for (final v in fix.versions)
+          [v.label, v.owner?.value, v.ownerFolder, v.status, v.statusFolder],
+      ],
+      [
+        ['x', 'goyo', 'Artist/Album/Song/Drafting/Goyo', null, null],
+        ['z', null, null, null, null],
+        ['y', null, null, 'recording', 'Artist/Album/Song/Recording'],
+      ],
+    );
+
+    await runFixes(tester, h, id, [fix]);
+    expect(find.text('Projects moved into their version folder · 3'), findsOne);
+    expect(find.text('Members set from the name of a folder · 1'), findsOne);
+    expect(find.text('Statuses set from the name of a folder · 1'), findsOne);
+    expect(find.textContaining(lost), findsNothing);
+    await tapText(tester, 'Close');
+
+    for (final path in [
+      '$song/Versions/x/x.rpp',
+      '$song/Versions/x/Media/01-261108_1921.wav',
+      '$song/Versions/y/y.rpp',
+      '$song/Versions/z/z.rpp',
+    ]) {
+      expect(File(h.path(path)).existsSync(), isTrue, reason: path);
+    }
+    final node = await tester.runAsync(
+      () =>
+          readNodeFile(MountedFolderStorage(h.path('Band')), song.substring(5)),
+    );
+    expect(node!.versionOwners.values, ['goyo']);
+    expect(node.versionStatuses.values, ['recording']);
+    // Rescanned: nothing left to sort in the title.
+    expect(
+      h.container
+          .read(localIndexProvider)
+          .issues(kind: ReportKind.projectInTitleFolder),
+      isEmpty,
+    );
   });
 
   testWidgets('moves the other files of a title into its Assets', (

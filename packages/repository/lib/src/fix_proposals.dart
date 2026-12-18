@@ -7,16 +7,13 @@ import 'library_path.dart';
 import 'node_file.dart';
 import 'scanner.dart' show ScanCandidate;
 
-/// Status of the library deduced from the status subfolder [folder]: the
-/// status whose key or label (in [statusLabels], key to label) equals it,
-/// or starts with it (e.g. `mix`); null if none.
+/// Status of the library named by the folder [folder]: the status whose key
+/// or label (in [statusLabels], key to label) equals it, ignoring case; no
+/// fuzzy match (SPEC §5.8 step 4); null if none.
 String? proposeStatus(Map<String, String> statusLabels, String folder) {
   final name = folder.toLowerCase();
-  for (final MapEntry(key: status, value: text) in statusLabels.entries) {
-    final label = text.toLowerCase();
-    if (name == status || name == label) return status;
-    if (name.length >= 3 &&
-        (status.startsWith(name) || label.startsWith(name))) {
+  for (final MapEntry(key: status, value: label) in statusLabels.entries) {
+    if (name == status.toLowerCase() || name == label.toLowerCase()) {
       return status;
     }
   }
@@ -38,12 +35,14 @@ List<String> parentLevelKeys(Layout layout) => [
 /// moves of the folder and of its ancestors composed). Each version is
 /// pre-filled from the [nodes] (node files by folder path, as scanned) of
 /// the title it is matched to, then of the candidate root: label, else its file
-/// name; folder named after its label; owner from its member subfolder,
-/// else from the node files, when the library declares members; status
-/// from its status subfolder through [statusLabels] ([proposeStatus]), else
-/// from the node files. Without [moveAncestors], the moves of the misplaced
-/// ancestors of the candidate are left out of its target: only its own
-/// move is made ([proposedMoves]).
+/// name; folder named after its label; owner from the node files, else from
+/// the first folder between the root and the project named after a member
+/// (ignoring case), when the library declares members; status from the
+/// node files, else from the first such folder named after a status of
+/// [statusLabels] ([proposeStatus]); `Versions` folders never name one, and
+/// nothing is proposed without a match. Without [moveAncestors], the moves
+/// of the misplaced ancestors of the candidate are left out of its target:
+/// only its own move is made ([proposedMoves]).
 MigrationFix proposeFix(
   ScanCandidate candidate,
   Library library, {
@@ -207,28 +206,30 @@ FixVersion _version(
       nodes.map((n) => values(n)[id]).nonNulls.firstOrNull;
   final stem = p.posix.basenameWithoutExtension(source);
   final label = known((n) => n.versionLabels) ?? stem;
-  // Subfolders between the root and the project; `Versions/` holds no
-  // member or status folder.
+  final knownOwner = known((n) => n.versionOwners);
+  final knownStatus = known((n) => n.versionStatuses);
+  // The folders between the root and the project, the top one first.
   final rest = version.fileName.split('/')..removeLast();
-  if (rest.isNotEmpty && isVersionsFolder(rest.first)) rest.clear();
-  final member = rest.isEmpty
-      ? null
-      : library.members
-            .where((m) => m.name.toLowerCase() == rest.first.toLowerCase())
-            .firstOrNull;
-  if (member != null) rest.removeAt(0);
-  final statusFolder =
-      rest.isNotEmpty &&
-          Title.defaultStatuses.contains(rest.first.toLowerCase())
-      ? rest.first
-      : null;
-  final owner = library.members.isEmpty
-      ? null
-      : member?.id ??
-            switch (known((n) => n.versionOwners)) {
-              final owner? => MemberId(owner),
-              null => null,
-            };
+  MemberId? member;
+  String? memberFolder;
+  String? status;
+  String? statusFolder;
+  for (final (i, name) in rest.indexed) {
+    if (isVersionsFolder(name)) continue;
+    final folder = joinPath(candidate.root, rest.take(i + 1).join('/'));
+    if (member == null) {
+      for (final m in library.members) {
+        if (m.name.toLowerCase() == name.toLowerCase()) {
+          (member, memberFolder) = (m.id, folder);
+          break;
+        }
+      }
+    }
+    if (status == null) {
+      status = proposeStatus(statusLabels, name);
+      if (status != null) statusFolder = folder;
+    }
+  }
   return FixVersion(
     source,
     folder: isValidFolderName(label)
@@ -237,10 +238,14 @@ FixVersion _version(
         ? stem
         : 'Version',
     label: label,
-    owner: owner,
-    status: statusFolder == null
-        ? known((n) => n.versionStatuses)
-        : proposeStatus(statusLabels, statusFolder),
-    statusFolder: statusFolder,
+    owner: library.members.isEmpty
+        ? null
+        : knownOwner != null
+        ? MemberId(knownOwner)
+        : member,
+    status: knownStatus ?? status,
+    // No member declared: no folder matched.
+    ownerFolder: knownOwner == null ? memberFolder : null,
+    statusFolder: knownStatus == null ? statusFolder : null,
   );
 }

@@ -15,16 +15,12 @@ enum ReportKind {
   misplacedLevel(ReportLevel.warning),
   unknownValue(ReportLevel.warning),
   outsideLayout(ReportLevel.warning),
-  projectTooDeep(ReportLevel.warning),
   projectTooShallow(ReportLevel.warning),
   knownVersionElsewhere(ReportLevel.warning),
   projectInTitleFolder(ReportLevel.warning),
   severalProjectsInVersion(ReportLevel.warning),
-  memberFolder(ReportLevel.warning),
-  statusFolder(ReportLevel.warning),
   duplicateVersionId(ReportLevel.warning),
   projectCopy(ReportLevel.warning),
-  statusFolderUnmatched(ReportLevel.warning),
   orphanNode(ReportLevel.warning),
   fileOutsideTitle(ReportLevel.warning),
   mediaOutsideVersion(ReportLevel.warning),
@@ -47,6 +43,8 @@ enum ReportKind {
   mediaMoved(ReportLevel.done),
   mediaCopied(ReportLevel.done),
   mediaNormalized(ReportLevel.done),
+  ownerFromFolder(ReportLevel.done),
+  statusFromFolder(ReportLevel.done),
   fixUndone(ReportLevel.done);
 
   const ReportKind(this.level);

@@ -6,6 +6,7 @@ import 'memory_storage.dart';
 
 const _lib = LibraryId('L1');
 const _alice = Member(MemberId('alice'), 'Alice');
+const _goyo = Member(MemberId('goyo'), 'Goyo');
 const _statuses = {
   'idea': 'Idea',
   'writing': 'Writing',
@@ -28,13 +29,14 @@ const _project = '<REAPER_PROJECT 0.1 "7.0" 0\n  RECORD_PATH "Media" ""\n>\n';
 
 void main() {
   group('proposeStatus', () {
-    test('matches a key, a label or a prefix of at least three letters', () {
-      expect(proposeStatus(_statuses, 'Mix'), 'mixing');
-      expect(proposeStatus(_statuses, 'rec'), 'recording');
+    test('matches a key or a label, ignoring case, nothing fuzzy', () {
+      expect(proposeStatus(_statuses, 'MIXING'), 'mixing');
       expect(proposeStatus(_statuses, 'Done'), 'done');
       expect(proposeStatus({'writing': 'Écriture'}, 'écriture'), 'writing');
+      expect(proposeStatus({'Writing': 'x'}, 'writing'), 'Writing');
+      expect(proposeStatus(_statuses, 'Mix'), isNull);
+      expect(proposeStatus(_statuses, 'rec'), isNull);
       expect(proposeStatus(_statuses, 'demo'), isNull);
-      expect(proposeStatus(_statuses, 'mi'), isNull);
     });
   });
 
@@ -74,23 +76,81 @@ organizeTitle Artist/Album/Song -> Artist/Album/Song
       expect(fix.level, 'title');
     });
 
-    test('member and status subfolders give owner and status', () async {
+    test('owner and status from the names of the folders, at any level, '
+        'the first match each', () async {
+      const song = 'Artist/Album/Song';
       storage
-        ..put('Artist/Album/Song/Alice/mixing/a.rpp', _project)
-        ..put('Artist/Album/Song/done/b.rpp', _project);
+        ..put('$song/Alice/mixing/a.rpp', _project)
+        ..put('$song/done/b.rpp', _project)
+        ..put('$song/Drafting/ALICE/v1/c.rpp', _project)
+        ..put('$song/Recording/Mixing/Bob/alice/d.rpp', _project)
+        ..put('$song/Versions/Alice/Done/e.rpp', _project)
+        ..put('$song/Misc/Goy/Mix/f.rpp', _project);
 
       final fix = await propose(
-        'Artist/Album/Song',
-        library: _library(members: [_alice]),
+        song,
+        library: _library(members: [_alice, _goyo]),
       );
 
-      final [a, b] = fix.versions;
-      expect(a.owner, _alice.id);
-      expect(a.statusFolder, 'mixing');
-      expect(a.status, 'mixing');
-      expect(b.owner, isNull);
-      expect(b.statusFolder, 'done');
-      expect(b.status, 'done');
+      expect(
+        [
+          for (final v in fix.versions)
+            [v.owner?.value, v.ownerFolder, v.status, v.statusFolder],
+        ],
+        [
+          ['alice', '$song/Alice', 'mixing', '$song/Alice/mixing'],
+          ['alice', '$song/Drafting/ALICE', null, null],
+          // No fuzzy match: nothing proposed.
+          [null, null, null, null],
+          [
+            'alice',
+            '$song/Recording/Mixing/Bob/alice',
+            'recording',
+            '$song/Recording',
+          ],
+          // The folders below `Versions/` too, `Versions` itself aside.
+          [
+            'alice',
+            '$song/Versions/Alice',
+            'done',
+            '$song/Versions/Alice/Done',
+          ],
+          [null, null, 'done', '$song/done'],
+        ],
+      );
+      // The label stays the file name.
+      expect(fix.versions.map((v) => v.label), ['a', 'c', 'f', 'd', 'e', 'b']);
+    });
+
+    test('a version known keeps its owner and status first', () async {
+      const id = '01JKNOWNVERSION0000000002';
+      const song = 'Artist/Album/Song';
+      storage
+        ..put(
+          '$song/Goyo/mixing/v.rpp',
+          _project.replaceFirst(
+            '>\n',
+            '  <EXTSTATE\n    <REAHARVEST\n      VERSIONID $id\n'
+                '    >\n  >\n>\n',
+          ),
+        )
+        ..put(
+          '$song/.node.json',
+          '{"nodeId":"${newUlid()}","level":"title",'
+              '"versionOwners":{"$id":"alice"},'
+              '"versionStatuses":{"$id":"done"}}',
+        );
+
+      final fix = await propose(
+        song,
+        library: _library(members: [_alice, _goyo]),
+      );
+
+      final v = fix.versions.single;
+      expect(
+        [v.owner, v.ownerFolder, v.status, v.statusFolder],
+        [_alice.id, null, 'done', null],
+      );
     });
 
     test('no owner when the library declares no members', () async {
