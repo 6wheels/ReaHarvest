@@ -1158,7 +1158,7 @@ class _UiShowcaseAppState extends State<UiShowcaseApp> {
             ),
           ),
           _Specimen(
-            'Dropdown — with label / empty',
+            'Dropdown — with label (keyboard focus) / empty',
             width: 480,
             child: Row(
               spacing: Space.s,
@@ -1166,6 +1166,7 @@ class _UiShowcaseAppState extends State<UiShowcaseApp> {
                 Expanded(
                   child: Dropdown(
                     label: 'Owner',
+                    autofocus: true,
                     value: _owner ?? 'sam',
                     options: const {'sam': 'Sam', 'alex': 'Alex'},
                     onChanged: (v) => setState(() => _owner = v),
