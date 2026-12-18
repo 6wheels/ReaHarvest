@@ -262,11 +262,13 @@ final class OrganizeVersionMedia extends MigrationFix {
 /// others go on. Each fix is gathered, planned ([planFix]) and applied
 /// ([applyPlan]); [usage] tells the projects referencing each media of the
 /// library ([mediaUsage]). A fix with nothing to do but a failure (a
-/// project that cannot be read) fails.
+/// project that cannot be read) fails. [onProgress] receives the
+/// operations done of each fix ([applyPlan]).
 Future<Report> applyFixes(
   Migration migration,
   List<MigrationFix> fixes, {
   Map<String, List<String>> usage = const {},
+  void Function(int done, int total)? onProgress,
 }) async {
   final storage = migration.storage;
   final journal = migration.journal;
@@ -280,7 +282,7 @@ Future<Report> applyFixes(
           throw StateError(failed.detail ?? failed.path);
         }
       }
-      report += await applyPlan(storage, plan);
+      report += await applyPlan(storage, plan, onProgress: onProgress);
     } on Object catch (error) {
       await journal.endFix(number, ok: false);
       report += Report({

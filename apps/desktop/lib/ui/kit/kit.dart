@@ -29,5 +29,6 @@ export 'pressable_surface.dart';
 export 'reaharvest_logo.dart';
 export 'reaper_icon.dart';
 export 'section_label.dart';
+export 'step_progress.dart';
 export 'surface.dart';
 export 'tag_line.dart';

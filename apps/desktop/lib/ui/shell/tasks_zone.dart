@@ -6,15 +6,13 @@ import '../../l10n/app_localizations.dart';
 import '../../state/tasks.dart';
 import '../../theme/app_theme.dart';
 import '../kit/kit.dart';
-import 'task_progress.dart';
 import '../dialogs/report_dialog.dart';
 
-/// Layout of a task: height of the list and of a row, widths of the light,
-/// of the percentage and of the meter.
+/// Layout of a task: height of the list and of a row, widths of the light
+/// and of the meter.
 const _listHeight = 220.0;
 const _rowHeight = 34.0;
 const _lightWidth = 20.0;
-const percentWidth = 36.0;
 const _meterWidth = 120.0;
 
 /// Navigator of the application, for the tasks zone which sits outside of
@@ -149,6 +147,14 @@ String? taskStep(BackgroundTask task, AppLocalizations l10n) => task.isQueued
     ? task.step?.call(l10n)
     : null;
 
+/// Detail of the sub-step of [task] (its counts) while it runs.
+String? taskDetail(BackgroundTask task, AppLocalizations l10n) =>
+    task.isRunning ? task.detail?.call(l10n) : null;
+
+/// Progress shown for [task]: none yet while it waits.
+double? taskProgress(BackgroundTask task) =>
+    task.isQueued ? 0.0 : task.progress;
+
 /// Cancel of [task] while it applies, or its stop state; null when done or
 /// failed.
 ///
@@ -199,8 +205,10 @@ class _TaskRow extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final text = Theme.of(context).textTheme;
     final muted = text.bodySmall?.copyWith(color: c.muted);
-    // A queued task shows that it waits in place of its step.
-    final step = taskStep(task, l10n);
+    // A queued task shows that it waits in place of its step; the detail
+    // of the step follows it.
+    final parts = [?taskStep(task, l10n), ?taskDetail(task, l10n)];
+    final step = parts.isEmpty ? null : parts.join('  ·  ');
     // Status light: dark while waiting or cancelled, breathing while
     // running, blinking when failed, steady with its color otherwise.
     final light = switch (task.state) {
@@ -254,8 +262,8 @@ class _TaskRow extends ConsumerWidget {
           if (task.isRunning) ...[
             const SizedBox(width: Space.m),
             SizedBox(
-              width: _meterWidth + Space.s + percentWidth,
-              child: TaskProgress(task),
+              width: _meterWidth + Space.s + StepProgress.readoutWidth,
+              child: StepProgress(taskProgress(task)),
             ),
           ],
           const SizedBox(width: Space.m),

@@ -122,12 +122,12 @@ final class Inventory {
   /// modification date, is not hashed again. [checkCancelled] is called
   /// between two files and stops the inventory by throwing; every file
   /// hashed so far is already written. A file gone between the listing and
-  /// its hash is left out. [onProgress] receives the share of bytes hashed,
-  /// from 0 to 1.
+  /// its hash is left out. [onProgress] receives the count of files done
+  /// (hashed or left out) of the files to hash, after each file.
   Future<void> take(
     Future<String> Function(String path) hash, {
     void Function()? checkCancelled,
-    void Function(double progress)? onProgress,
+    void Function(int done, int total)? onProgress,
   }) async {
     if (_complete) throw StateError('Inventory already complete');
     final current = await _currentFiles();
@@ -151,7 +151,6 @@ final class Inventory {
     // Also creates the file: an inventory cancelled before its first hash
     // is resumed.
     await _file.append(first);
-    final total = pending.fold(0, (sum, e) => sum + e.size);
     var done = 0;
     for (final e in pending) {
       checkCancelled?.call();
@@ -162,14 +161,13 @@ final class Inventory {
         // Moved, renamed or deleted since the listing: left out, as it is
         // from the next listing.
         if (await _storage.stat(e.path) != null) rethrow;
-        done += e.size;
+        onProgress?.call(++done, pending.length);
         continue;
       }
       final entry = (size: e.size, modified: e.modified, hash: hashed);
       await _file.append([_line(e.path, entry)]);
       _files[e.path] = entry;
-      done += e.size;
-      onProgress?.call(total == 0 ? 1 : done / total);
+      onProgress?.call(++done, pending.length);
     }
     await _file.append([
       {'complete': true, 'files': _files.length},
@@ -189,12 +187,13 @@ final class Inventory {
   /// its raw copy in `originals/` if it was rewritten. A file whose size and
   /// modification date are unchanged is not hashed again. Returns the gaps
   /// as [ReportKind.fileLost] items (inventory path, reason): any gap
-  /// blocks the conversion.
+  /// blocks the conversion. [onProgress] receives the count of files
+  /// checked of the files inventoried, after each file.
   Future<Report> check(
     Future<String> Function(String path) hash, {
     required String Function(String path) locate,
     void Function()? checkCancelled,
-    void Function(double progress)? onProgress,
+    void Function(int done, int total)? onProgress,
   }) async {
     if (!_complete) throw StateError('Inventory not complete');
     final lost = <ReportItem>[];
@@ -211,7 +210,7 @@ final class Inventory {
               await hash(found.path) != entry.hash)) {
         lost.add(ReportItem(path, 'changed'));
       }
-      onProgress?.call(++done / _files.length);
+      onProgress?.call(++done, _files.length);
     }
     return Report({if (lost.isNotEmpty) ReportKind.fileLost: lost});
   }

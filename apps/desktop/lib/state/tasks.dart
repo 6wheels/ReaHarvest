@@ -45,12 +45,15 @@ final class TaskControl {
     if (isCancelled) throw const TaskCancelled();
   }
 
-  /// Sets the progress, from 0 to 1.
-  void progress(double value) =>
-      _notifier._update(_id, (t) => t._with(progress: value));
+  /// Sets the progress, from 0 to 1, and the [detail] of the sub-step (its
+  /// counts), if it tells one.
+  void progress(
+    double value, {
+    String Function(AppLocalizations l10n)? detail,
+  }) => _notifier._update(_id, (t) => t._with(progress: value, detail: detail));
 
-  /// Starts the sub-step [label], shown under the task; its progress is
-  /// unknown until [progress] is called.
+  /// Starts the sub-step [label], shown under the task; its progress and
+  /// detail are unknown until [progress] is called.
   void step(String Function(AppLocalizations l10n) label) {
     _notifier._update(_id, (t) => t._atStep(label));
     final task = _notifier._task(_id);
@@ -75,6 +78,7 @@ final class BackgroundTask {
     this.briefLog = false,
     this.cancellable = true,
     this.step,
+    this.detail,
     this.subject,
   });
 
@@ -114,6 +118,10 @@ final class BackgroundTask {
   /// Current sub-step of a running task, if it tells it.
   final String Function(AppLocalizations l10n)? step;
 
+  /// Detail of the current sub-step (its counts, e.g. files hashed of the
+  /// files to hash), if it tells one.
+  final String Function(AppLocalizations l10n)? detail;
+
   /// What the task works on, shown under the title of its report (SPEC
   /// §5.2): the name and path of each library scanned, one per line.
   final String? subject;
@@ -135,6 +143,7 @@ final class BackgroundTask {
     bool? cancelling,
     String? error,
     Report? report,
+    String Function(AppLocalizations l10n)? detail,
   }) => BackgroundTask(
     id: id,
     label: label,
@@ -149,10 +158,12 @@ final class BackgroundTask {
     briefLog: briefLog,
     cancellable: cancellable,
     step: step,
+    detail: detail ?? this.detail,
     subject: subject,
   );
 
-  /// This task at the sub-step [step], with an unknown progress.
+  /// This task at the sub-step [step], with an unknown progress and no
+  /// detail.
   BackgroundTask _atStep(String Function(AppLocalizations l10n) step) =>
       BackgroundTask(
         id: id,

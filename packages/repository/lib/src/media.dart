@@ -12,6 +12,7 @@ import 'media_plan.dart';
 import 'mounted_folder_storage.dart';
 import 'node_file.dart';
 import 'plugin_names.dart';
+import 'progress_throttle.dart';
 import 'project_file.dart';
 import 'scaffold.dart';
 import 'scanner.dart' show ScanResult;
@@ -55,9 +56,17 @@ Map<String, List<String>> mediaUsage(ScanResult result) {
 /// node file ([MigrationFix.parentLevels]). For an [AttachFile]: the entry
 /// of its file, the target folder, the names it holds and those of its
 /// `Unsorted/` folder.
-Future<FixFacts> gatherFix(RepositoryStorage storage, MigrationFix fix) async {
+///
+/// [onProgress] receives, after each project read (not for an
+/// [AttachFile]), the count of projects read of the projects known so far:
+/// the projects of the versions, and the subprojects found since.
+Future<FixFacts> gatherFix(
+  RepositoryStorage storage,
+  MigrationFix fix, {
+  void Function(int done, int total)? onProgress,
+}) async {
   if (fix is AttachFile) return _gatherAttach(storage, fix);
-  final facts = await _gatherProjects(storage, fix);
+  final facts = await _gatherProjects(storage, fix, onProgress);
   return facts.withTitles(await _titlesWithUnsorted(storage, fix, facts));
 }
 
@@ -95,6 +104,7 @@ Future<Set<String>> _titlesWithUnsorted(
 Future<FixFacts> _gatherProjects(
   RepositoryStorage storage,
   MigrationFix fix,
+  void Function(int done, int total)? onProgress,
 ) async {
   final root = fix is MoveProject ? parentOf(fix.path) : fix.path;
   final shallow = fix is OrganizeTitle && !fix.titleFolder;
@@ -187,6 +197,10 @@ Future<FixFacts> _gatherProjects(
     missingParents: missingParents,
   );
 
+  // Projects read, and known: those of the versions, then the subprojects
+  // found.
+  var read = 0;
+  var known = fix.versions.length;
   Future<bool> gather(String path) async {
     try {
       projects[path] = await _readFacts(storage, path, mediaNames);
@@ -194,6 +208,8 @@ Future<FixFacts> _gatherProjects(
     } on FormatException catch (error) {
       unreadable[path] = error.message;
       return false;
+    } finally {
+      onProgress?.call(++read, known);
     }
   }
 
@@ -210,7 +226,9 @@ Future<FixFacts> _gatherProjects(
       if (found.isDirectory || !isProjectFile(file)) continue;
       final proxy = '$file$proxySuffix';
       if (await storage.stat(proxy) case final entry?) files[proxy] = entry;
-      if (!projects.containsKey(file) && !await gather(file)) return facts();
+      if (projects.containsKey(file)) continue;
+      known++;
+      if (!await gather(file)) return facts();
     }
   }
   return facts();
@@ -306,12 +324,17 @@ Future<ProjectFacts> _readFacts(
 /// is made): each project is read, patched and written one at a time.
 /// Returns the report: what [plan] leaves intact or reports, then what was
 /// done. Stops at the first error, which it throws: the changes made so
-/// far stay (their undo is the migration's).
-Future<Report> applyPlan(RepositoryStorage storage, MediaPlan plan) async {
+/// far stay (their undo is the migration's). [onProgress] receives the
+/// count of operations done of the operations planned, after each one.
+Future<Report> applyPlan(
+  RepositoryStorage storage,
+  MediaPlan plan, {
+  void Function(int done, int total)? onProgress,
+}) async {
   final items = <ReportKind, List<ReportItem>>{};
   void add(ReportKind kind, ReportItem item) =>
       items.putIfAbsent(kind, () => []).add(item);
-  for (final op in plan.operations) {
+  for (final (i, op) in plan.operations.indexed) {
     switch (op) {
       case MoveFile(:final from, :final to, :final role):
         await storage.move(from, to);
@@ -356,6 +379,7 @@ Future<Report> applyPlan(RepositoryStorage storage, MediaPlan plan) async {
           add(ReportKind.mediaNormalized, ReportItem(path));
         }
     }
+    onProgress?.call(i + 1, plan.operations.length);
   }
   return plan.blocked + Report(items);
 }
@@ -399,10 +423,24 @@ final class PreviewCancelled implements Exception {
   const PreviewCancelled();
 }
 
+/// Where a preview of fixes stands ([planFixesOn]): its [step]
+/// ([TaskStep.read], then [TaskStep.plan]) for the fix [index] (from 1) of
+/// [total], whose title is [subject]; while reading, [done] of the [known]
+/// projects read ([gatherFix]), null otherwise.
+typedef PreviewProgress = ({
+  TaskStep step,
+  int index,
+  int total,
+  String subject,
+  int? done,
+  int? known,
+});
+
 /// Plans of the [fixes] of the library folder [root] (dry run, SPEC §5.8
 /// step 4), by path of fix ([gatherFix], [planFix]), computed in one
 /// isolate (nothing is written). A fix that cannot be gathered gets a plan
-/// with no operation and its error as [ReportKind.fixFailed].
+/// with no operation and its error as [ReportKind.fixFailed]. Where it
+/// stands is given to [onProgress], throttled ([ProgressThrottle]).
 ///
 /// The isolate is not killed on [PlanPreview.cancel] (on Windows, the
 /// files it reads would stay open): it stops reading at the next chunk,
@@ -411,6 +449,7 @@ PlanPreview planFixesOn(
   String root,
   List<MigrationFix> fixes, {
   required Map<String, List<String>> usage,
+  void Function(PreviewProgress progress)? onProgress,
 }) {
   final port = ReceivePort();
   final plans = Completer<Map<String, MediaPlan>>();
@@ -427,6 +466,8 @@ PlanPreview planFixesOn(
       case final SendPort port:
         control = port;
         if (cancelled) port.send(null);
+      case final PreviewProgress progress:
+        if (!plans.isCompleted) onProgress?.call(progress);
       case final Map<String, MediaPlan> result:
         if (!plans.isCompleted) plans.complete(result);
       case null:
@@ -478,10 +519,29 @@ Future<void> _preview(
   final control = ReceivePort();
   control.listen((_) => storage.cancelled = true);
   port.send(control.sendPort);
+  final throttle = ProgressThrottle();
   try {
     port.send({
-      for (final fix in fixes)
-        fix.path: await _planOrError(storage, fix, usage),
+      for (final (i, fix) in fixes.indexed)
+        fix.path: await _planOrError(storage, fix, usage, (
+          step, {
+          done,
+          known,
+        }) {
+          if (done == null) {
+            throttle.reset();
+          } else if (!throttle.pass(done, known!)) {
+            return;
+          }
+          port.send((
+            step: step,
+            index: i + 1,
+            total: fixes.length,
+            subject: fix.target,
+            done: done,
+            known: known,
+          ));
+        }),
     });
   } on PreviewCancelled {
     // Nothing more to send.
@@ -552,13 +612,25 @@ final class _CancellableStorage implements RepositoryStorage {
   // coverage:ignore-end
 }
 
+/// The plan of [fix], or a plan with no operation and its error; tells
+/// [progress] where it stands: each step as it starts, then the projects
+/// read ([gatherFix]).
 Future<MediaPlan> _planOrError(
   RepositoryStorage storage,
   MigrationFix fix,
   Map<String, List<String>> usage,
+  void Function(TaskStep step, {int? done, int? known}) progress,
 ) async {
   try {
-    return planFix(fix, await gatherFix(storage, fix), usage: usage);
+    progress(TaskStep.read);
+    final facts = await gatherFix(
+      storage,
+      fix,
+      onProgress: (done, known) =>
+          progress(TaskStep.read, done: done, known: known),
+    );
+    progress(TaskStep.plan);
+    return planFix(fix, facts, usage: usage);
   } on PreviewCancelled {
     rethrow;
   } on Object catch (error) {

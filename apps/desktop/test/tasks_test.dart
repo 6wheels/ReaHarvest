@@ -9,7 +9,8 @@ import 'package:reaharvest/l10n/app_localizations.dart';
 import 'package:reaharvest/state/tasks.dart';
 import 'package:reaharvest/theme/app_theme.dart';
 import 'package:reaharvest/ui/dialogs/error_dialog.dart';
-import 'package:reaharvest/ui/kit/kit.dart' show GlassPane, Led, LedMode;
+import 'package:reaharvest/ui/kit/kit.dart'
+    show GlassPane, Led, LedMode, StepProgress;
 import 'package:reaharvest/ui/shell/foreground_task_host.dart';
 import 'package:reaharvest/ui/shell/foreground_lock.dart';
 import 'package:reaharvest/ui/shell/foreground_wait.dart';
@@ -643,12 +644,26 @@ void main() {
       final hold = Completer<void>();
       final running = tasks().run((l10n) => 'Fix', (task) async {
         task.step((l10n) => 'Fix 1 of 2');
-        task.progress(0.5);
+        task.progress(0.5, detail: (l10n) => '3 / 6 operations');
         await hold.future;
         task.checkCancelled();
       }, foreground: true);
       await settle(tester);
       expect(find.text('Fix 1 of 2'), findsWidgets);
+      // The step, its detail and its progress in the popup; the detail
+      // after the step in the zone.
+      Finder inPopup(Finder finder) =>
+          find.descendant(of: find.byType(AlertDialog), matching: finder);
+      expect(inPopup(find.byType(StepProgress)), findsOneWidget);
+      expect(inPopup(find.text('3 / 6 operations')), findsOneWidget);
+      expect(inPopup(find.text(' 50%')), findsOneWidget);
+      expect(
+        find.textContaining(
+          'Fix 1 of 2  ·  3 / 6 operations',
+          findRichText: true,
+        ),
+        findsOneWidget,
+      );
       await tester.tapAt(const Offset(2, 2));
       await settle(tester);
       expect(find.byType(AlertDialog), findsOneWidget);

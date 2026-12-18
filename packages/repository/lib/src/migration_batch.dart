@@ -6,6 +6,7 @@ import 'package:reaharvest_domain/reaharvest_domain.dart';
 import 'fixes.dart';
 import 'migration.dart';
 import 'mounted_folder_storage.dart';
+import 'progress_throttle.dart';
 import 'undo.dart';
 
 /// Outcome of a batch of migration fixes: its [report] (library paths), the
@@ -73,13 +74,22 @@ Future<BatchResult> runMigrationBatch(
     );
     for (final (i, fix) in fixes.indexed) {
       checkCancelled();
-      reporter.step(TaskStep.fix, index: i + 1, total: fixes.length);
-      reporter.progress(i / fixes.length);
+      reporter.step(
+        TaskStep.fix,
+        index: i + 1,
+        total: fixes.length,
+        subject: fix.target,
+      );
       final previousFix = migration.journal.lastFix;
       Report done;
       var threw = false;
       try {
-        done = await applyFixes(migration, [fix], usage: usage);
+        done = await applyFixes(
+          migration,
+          [fix],
+          usage: usage,
+          onProgress: reporter.progress,
+        );
       } on Object catch (error) {
         // A line of its journal could not be written.
         threw = true;
@@ -260,10 +270,15 @@ Future<T> _runOn<T>(String root, TaskReporter reporter, _Job<T> job) async {
       case final SendPort port:
         control = port;
         if (cancelled) port.send(null);
-      case (final TaskStep step, final int? index, final int? total):
-        reporter.step(step, index: index, total: total);
-      case final double value:
-        reporter.progress(value);
+      case (
+        final TaskStep step,
+        final int? index,
+        final int? total,
+        final String? subject,
+      ):
+        reporter.step(step, index: index, total: total, subject: subject);
+      case (final int done, final int total):
+        reporter.progress(done, total);
       case (final String text, final bool warning):
         reporter.log(text, warning: warning);
       case _Done(:final value):
@@ -294,11 +309,15 @@ Future<void> _spawn<T>(String root, _Job<T> job, SendPort events) =>
       }
     });
 
-/// [TaskReporter] of the isolate: sends the events to [_events].
+/// [TaskReporter] of the isolate: sends the events to [_events], the
+/// progress throttled ([ProgressThrottle]) so that the batch is not slowed
+/// by its messages.
 final class _PortReporter implements TaskReporter {
   _PortReporter(this._events);
 
   final SendPort _events;
+
+  final _throttle = ProgressThrottle();
 
   final _cancelled = Completer<void>();
 
@@ -308,11 +327,15 @@ final class _PortReporter implements TaskReporter {
   }
 
   @override
-  void step(TaskStep step, {int? index, int? total}) =>
-      _events.send((step, index, total));
+  void step(TaskStep step, {int? index, int? total, String? subject}) {
+    _throttle.reset();
+    _events.send((step, index, total, subject));
+  }
 
   @override
-  void progress(double value) => _events.send(value);
+  void progress(int done, int total) {
+    if (_throttle.pass(done, total)) _events.send((done, total));
+  }
 
   @override
   bool get isCancelled => _cancelled.isCompleted;
