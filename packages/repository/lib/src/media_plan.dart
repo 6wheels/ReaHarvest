@@ -908,6 +908,20 @@ final class _Planner {
     }
   }
 
+  /// Whether [name] is [wanted] (when usable) or any `wanted (n)` variant
+  /// with n ≥ 2, written as [_free] writes it, case-insensitive: even when
+  /// a lower rank is free.
+  static bool _isFolderOf(String name, String wanted) {
+    final lower = name.toLowerCase();
+    final base = wanted.toLowerCase();
+    if (lower == base) return _usable(wanted);
+    if (!lower.startsWith('$base (') || !lower.endsWith(')')) return false;
+    final digits = lower.substring(base.length + 2, lower.length - 1);
+    final n = int.tryParse(digits);
+    // Only the form [_free] writes: `(2)`, not `(02)` nor `(+2)`.
+    return n != null && n >= 2 && '$n' == digits;
+  }
+
   /// Lowercase paths of the version folders given so far.
   final claimed = <String>{};
 
@@ -937,10 +951,10 @@ final class _Planner {
     // What moves: the folder of a project alone in it, else the project.
     final current = locate(alone ? parentOf(source) : source);
     final currentDir = alone ? current : parentOf(current);
+    // Already in its folder, or in a `name (n)` variant of it: it stays.
     final stays =
         parentOf(currentDir).toLowerCase() == versionsFolder.toLowerCase() &&
-        p.posix.basename(currentDir).toLowerCase() == v.folder.toLowerCase() &&
-        _usable(v.folder) &&
+        _isFolderOf(p.posix.basename(currentDir), v.folder) &&
         !claimed.contains(currentDir.toLowerCase());
     // A project using it as a subproject would lose it.
     if (!stays && !alone && !fix.force) {
