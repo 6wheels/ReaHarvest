@@ -574,6 +574,29 @@ void main() {
       ]);
     });
 
+    test('a media only named by a take of another project is moved', () {
+      // Take names are not searched (#296): `take.wav` is not in `named`.
+      final plan = planFix(
+        organize([
+          version('$song/v1/a.rpp', 'Verse'),
+          version('$song/b.rpp', 'b'),
+        ]),
+        facts(
+          files: {'$song/v1/Media/take.wav'},
+          projects: {'$song/v1/a.rpp': project([]), '$song/b.rpp': project([])},
+        ),
+      );
+
+      expect(
+        plan.blocked.items,
+        isNot(contains(ReportKind.referencedByPlugin)),
+      );
+      expect(files(plan), [
+        'move $song/v1 -> $song/Versions/Verse',
+        'move $song/b.rpp -> $song/Versions/b/b.rpp',
+      ]);
+    });
+
     test('the other files follow a title folder moved', () {
       final plan = planFix(
         OrganizeTitle(song, 'Band/Album/New', [

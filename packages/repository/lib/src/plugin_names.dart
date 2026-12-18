@@ -5,7 +5,8 @@ final _base64Line = RegExp(r'^[A-Za-z0-9+/]+={0,2}$');
 
 /// Names of [fileNames] that appear in [projectText] outside the `FILE`
 /// lines of its `SOURCE` chunks and the `ORIGINAL_FILENAME` lines of the
-/// `EXT` chunk of an `ITEM` (SPEC §4.3): in plain text, or in the
+/// `EXT` chunk of an `ITEM`, and the `NAME` lines of an `ITEM` (take names,
+/// REAPER names a take after its file) (SPEC §4.3): in plain text, or in the
 /// decoded base64 lines of a plugin state, as UTF-8 or UTF-16LE. A name is
 /// the file name with its extension, searched as a substring, ignoring
 /// case. A false positive only keeps a file where it is.
@@ -48,7 +49,10 @@ Set<String> namedOutsideSources(
         chunks.length >= 2 &&
         chunks.last == 'EXT' &&
         chunks[chunks.length - 2] == 'ITEM';
-    if (!isSourceFile && !isItemOriginal) plain.writeln(line.toLowerCase());
+    final isTakeName = chunks.lastOrNull == 'ITEM' && line.startsWith('NAME ');
+    if (!isSourceFile && !isItemOriginal && !isTakeName) {
+      plain.writeln(line.toLowerCase());
+    }
     if (line.length % 4 == 0 && _base64Line.hasMatch(line)) {
       run.add(base64.decode(line));
       continue;
