@@ -3,15 +3,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../state/tasks.dart';
-import '../../theme/app_theme.dart';
-import 'task_progress.dart';
+import '../kit/kit.dart';
 import 'tasks_zone.dart';
 
 /// Width of the popup.
 const _width = 360.0;
 
-/// The popup of [task]: its label, its step or its waiting, its progress
-/// and Cancel ([onCancel]).
+/// The popup of [task]: its label, its progress with its step (or its
+/// waiting) and the detail of the step, and Cancel ([onCancel]).
 class ProgressPopup extends ConsumerWidget {
   const ProgressPopup(this.task, {required this.onCancel, super.key});
 
@@ -26,18 +25,11 @@ class ProgressPopup extends ConsumerWidget {
       title: Text(task.label(l10n)),
       content: SizedBox(
         width: _width,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              taskStep(task, l10n) ?? '',
-              style: Theme.of(context).textTheme.bodySmall
-                  ?.copyWith(color: context.colors.muted),
-            ),
-            const SizedBox(height: Space.s),
-            TaskProgress(task),
-          ],
+        child: StepProgress(
+          taskProgress(task),
+          // A line kept for the step: the popup does not jump when it comes.
+          step: taskStep(task, l10n) ?? '',
+          detail: taskDetail(task, l10n),
         ),
       ),
       actions: [?action],

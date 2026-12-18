@@ -307,6 +307,7 @@ class FakeMigrationActions extends MigrationActions {
     LibraryId library,
     List<MigrationFix> fixes, {
     RootKind source = RootKind.workspace,
+    void Function(PreviewProgress progress)? onProgress,
   }) => (
     plans: Future.value({
       for (final f in fixes)

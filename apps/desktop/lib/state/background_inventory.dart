@@ -11,6 +11,7 @@ import 'package:reaharvest_repository/reaharvest_repository.dart';
 
 import 'navigation.dart';
 import 'providers.dart';
+import 'task_steps.dart';
 import 'tasks.dart';
 
 final _log = Logger('library.migration');
@@ -107,8 +108,9 @@ final backgroundInventoriesProvider = Provider<BackgroundInventories>(
 );
 
 /// [TaskReporter] of a migration step over the [task] of the library
-/// [name]: steps shown with their labels, log lines prefixed with the
-/// library. Cancelled with the task, or when [stop] completes.
+/// [name]: steps shown with their labels, progress with the detail of its
+/// counts, log lines prefixed with the library. Cancelled with the task, or
+/// when [stop] completes.
 final class MigrationTaskReporter implements TaskReporter {
   MigrationTaskReporter(this.task, this.name, {this.stop});
 
@@ -116,17 +118,31 @@ final class MigrationTaskReporter implements TaskReporter {
   final String name;
   final Completer<void>? stop;
 
-  @override
-  void step(TaskStep step, {int? index, int? total}) => task.step(
-    (l10n) => switch (step) {
-      TaskStep.inventory => l10n.taskStepInventory,
-      TaskStep.fix => l10n.taskStepFix(index!, total!),
-      TaskStep.check => l10n.taskStepCheck,
-    },
-  );
+  /// The step being run: what its counts are.
+  TaskStep _step = TaskStep.inventory;
 
   @override
-  void progress(double value) => task.progress(value);
+  void step(TaskStep step, {int? index, int? total, String? subject}) {
+    _step = step;
+    task.step(
+      (l10n) => taskStepLabel(
+        l10n,
+        step,
+        index: index,
+        total: total,
+        subject: subject,
+      ),
+    );
+  }
+
+  @override
+  void progress(int done, int total) {
+    final step = _step;
+    task.progress(
+      done / total,
+      detail: (l10n) => taskStepDetail(l10n, step, done, total),
+    );
+  }
 
   @override
   bool get isCancelled => task.isCancelled || (stop?.isCompleted ?? false);

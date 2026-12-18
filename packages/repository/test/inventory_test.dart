@@ -37,12 +37,15 @@ void main() {
       ..put('.collab/m/member.json', '{}')
       ..put('.migration/old/inventory.json', '{}')
       ..put('a/w.rpp${MountedFolderStorage.tempSuffix}', 'tmp');
-    final progress = <double>[];
+    final progress = <String>[];
 
     final inventory = Inventory(storage, folder);
     expect(inventory.isComplete, isFalse);
     expect(await Inventory.read(storage, folder), isNull);
-    await inventory.take(hash, onProgress: progress.add);
+    await inventory.take(
+      hash,
+      onProgress: (done, total) => progress.add('$done/$total'),
+    );
 
     expect(inventory.isComplete, isTrue);
     expect(
@@ -51,7 +54,8 @@ void main() {
     );
     expect(inventory.files['a/v.rpp']!.hash, 'project');
     expect(inventory.files['a/v.rpp']!.size, 7);
-    expect(progress.last, 1);
+    // Files hashed of the files to hash.
+    expect(progress, ['1/3', '2/3', '3/3']);
     final saved = lines();
     expect(saved, hasLength(4));
     expect(saved.first.keys, ['path', 'size', 'modified', 'hash']);
@@ -262,16 +266,17 @@ void main() {
         ..put(inventory.originalPath('song/v.rpp'), 'project')
         ..put('song/v.rpp', 'rewritten, longer');
       hashed.clear();
-      final progress = <double>[];
+      final progress = <String>[];
 
       final report = await inventory.check(
         hash,
         locate: (p) => p == 'song/take.wav' ? 'song/Media/take.wav' : p,
-        onProgress: progress.add,
+        onProgress: (done, total) => progress.add('$done/$total'),
       );
 
       expect(report.isEmpty, isTrue);
-      expect(progress.last, 1);
+      // Files checked of the files inventoried.
+      expect(progress, ['1/2', '2/2']);
       // Only the copy, whose date differs, is hashed again.
       expect(hashed, ['$folder/originals/song/v.rpp']);
     });

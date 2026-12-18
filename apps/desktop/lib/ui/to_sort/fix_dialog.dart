@@ -7,6 +7,7 @@ import 'package:reaharvest_repository/reaharvest_repository.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../state/migration_actions.dart';
+import '../../state/task_steps.dart';
 import '../../theme/app_theme.dart';
 import '../kit/kit.dart';
 import '../dialogs/report_dialog.dart';
@@ -54,6 +55,11 @@ class _FixPreviewState extends ConsumerState<FixPreview> {
   List<(MigrationFix, MediaPlan)>? _plans;
   Object? _error;
 
+  /// Where the computation stands, and the count of fixes of the libraries
+  /// before the one it is in.
+  PreviewProgress? _progress;
+  var _before = 0;
+
   int get _count => widget.fixes.values.fold(0, (n, f) => n + f.length);
 
   @override
@@ -69,7 +75,20 @@ class _FixPreviewState extends ConsumerState<FixPreview> {
     try {
       for (final MapEntry(key: (library, source), value: fixes)
           in widget.fixes.entries) {
-        final preview = actions.preview(library, fixes, source: source);
+        final before = plans.length;
+        final preview = actions.preview(
+          library,
+          fixes,
+          source: source,
+          onProgress: (progress) {
+            if (mounted) {
+              setState(() {
+                _progress = progress;
+                _before = before;
+              });
+            }
+          },
+        );
         _previews.add(preview);
         final byPath = await preview.plans;
         for (final fix in fixes) {
@@ -93,6 +112,28 @@ class _FixPreviewState extends ConsumerState<FixPreview> {
     super.dispose();
   }
 
+  /// The progress of the computation: its step for the fix it is at (of
+  /// all the fixes) and the projects read; unknown before the first step
+  /// and while planning.
+  Widget _previewProgress(AppLocalizations l10n) {
+    final progress = _progress;
+    if (progress == null) {
+      return StepProgress(null, step: l10n.fixPreviewLoading);
+    }
+    final (:step, :index, :subject, :done, :known, total: _) = progress;
+    return StepProgress(
+      done == null ? null : done / known!,
+      step: taskStepLabel(
+        l10n,
+        step,
+        index: _before + index,
+        total: _count,
+        subject: subject,
+      ),
+      detail: done == null ? null : taskStepDetail(l10n, step, done, known!),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -107,7 +148,7 @@ class _FixPreviewState extends ConsumerState<FixPreview> {
             l10n.fixPreviewFailed('$error'),
             style: muted,
           ),
-          (null, _) => BusyLabel(l10n.fixPreviewLoading, busy: true),
+          (null, _) => _previewProgress(l10n),
           (final plans?, _) => SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,

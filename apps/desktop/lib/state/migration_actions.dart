@@ -32,17 +32,19 @@ class MigrationActions {
   /// Plans of the migration [fixes] of the root [source] of [library], by
   /// path of fix (dry run, SPEC §5.8 step 4, [planFixesOn]): computed in an
   /// isolate, from the media usage of that indexed root; nothing is
-  /// written.
+  /// written. Where it stands is given to [onProgress].
   PlanPreview preview(
     LibraryId library,
     List<MigrationFix> fixes, {
     RootKind source = RootKind.workspace,
+    void Function(PreviewProgress progress)? onProgress,
   }) {
     final entry = ref.libraryEntry(library);
     return planFixesOn(
       entry.rootOf(source),
       fixes,
       usage: _usage(library, source),
+      onProgress: onProgress,
     );
   }
 

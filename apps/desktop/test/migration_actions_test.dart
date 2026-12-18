@@ -637,9 +637,9 @@ void main() {
     expect(known.knows(['Artist', 'Live']), isTrue);
     expect(steps, [
       'Inventory of the files',
-      'Fix 1 of 3',
-      'Fix 2 of 3',
-      'Fix 3 of 3',
+      'Fix 1 of 3: Artist/New/One',
+      'Fix 2 of 3: Artist/New/Two',
+      'Fix 3 of 3: Artist/Live/Three',
       'Checking that no file is lost',
       'Updating the library',
     ]);
@@ -650,17 +650,17 @@ void main() {
       containsAllInOrder([
         'tasks Fix 3 items: started',
         'tasks Fix 3 items: Inventory of the files',
-        'tasks Fix 3 items: Fix 1 of 3',
+        'tasks Fix 3 items: Fix 1 of 3: Artist/New/One',
         startsWith(
           'library.migration $name: '
           'organizeTitle Artist/One/One -> Artist/New/One',
         ),
-        'tasks Fix 3 items: Fix 2 of 3',
+        'tasks Fix 3 items: Fix 2 of 3: Artist/New/Two',
         startsWith(
           'library.migration $name: '
           'organizeTitle Artist/Two/Two -> Artist/New/Two',
         ),
-        'tasks Fix 3 items: Fix 3 of 3',
+        'tasks Fix 3 items: Fix 3 of 3: Artist/Live/Three',
         'tasks Fix 3 items: Checking that no file is lost',
         'library.migration $name: inventory checked, no file lost',
         'tasks Fix 3 items: Updating the library',
@@ -796,7 +796,8 @@ void main() {
     final l10n = lookupAppLocalizations(const Locale('en'));
     container.listen(tasksProvider, (_, tasks) {
       final task = tasks.last;
-      if (task.step?.call(l10n) == 'Fix 1 of 2' && !task.cancelling) {
+      if (task.step?.call(l10n) == 'Fix 1 of 2: Artist/New/One' &&
+          !task.cancelling) {
         container.read(tasksProvider.notifier).cancel(task.id);
       }
     });

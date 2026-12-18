@@ -103,9 +103,10 @@ void main() {
     await tester.drag(progress, const Offset(-40, 0));
     await tester.pump();
 
-    // What reads the value follows it: the two meters and their labels...
-    expect(rebuilt['Meter'], 2);
-    expect(rebuilt['_Specimen'], 2);
+    // What reads the value follows it: the two meters, the meters of the
+    // two step progresses, and their labels...
+    expect(rebuilt['Meter'], 4);
+    expect(rebuilt['_Specimen'], 4);
     // ...no section is rebuilt, nor the application.
     expect(rebuilt['_SectionView'], isNull);
     expect(rebuilt['MaterialApp'], isNull);

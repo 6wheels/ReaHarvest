@@ -8,16 +8,19 @@ import 'package:test/test.dart';
 
 import 'memory_storage.dart';
 
-/// Test reporter: records the steps (`fix 1/2`), progress and log lines
-/// (`I text` or `W text`); cancelled from the step [cancelAt] on; [onStep]
-/// runs after each step is recorded.
+/// Test reporter: records the steps (`fix 1/2`), their subjects, the
+/// progress (`2/3`), steps and progress in order in [events], and the log
+/// lines (`I text` or `W text`); cancelled from the step [cancelAt] on;
+/// [onStep] runs after each step is recorded.
 final class Reporter implements TaskReporter {
   Reporter({this.cancelAt, this.onStep});
 
   final String? cancelAt;
   final void Function(String step)? onStep;
   final steps = <String>[];
-  final progresses = <double>[];
+  final subjects = <String>[];
+  final progresses = <String>[];
+  final events = <String>[];
   final logs = <String>[];
   final _cancelled = Completer<void>();
 
@@ -27,15 +30,20 @@ final class Reporter implements TaskReporter {
   }
 
   @override
-  void step(TaskStep step, {int? index, int? total}) {
+  void step(TaskStep step, {int? index, int? total, String? subject}) {
     final label = index == null ? step.name : '${step.name} $index/$total';
     steps.add(label);
+    events.add(label);
+    if (subject != null) subjects.add(subject);
     if (label == cancelAt) cancel();
     onStep?.call(label);
   }
 
   @override
-  void progress(double value) => progresses.add(value);
+  void progress(int done, int total) {
+    progresses.add('$done/$total');
+    events.add('$done/$total');
+  }
 
   @override
   bool get isCancelled => _cancelled.isCompleted;
@@ -123,7 +131,18 @@ void main() {
       ]),
     );
     expect(reporter.steps, ['inventory', 'fix 1/2', 'fix 2/2', 'check']);
-    expect(reporter.progresses.last, 1);
+    // Each fix tells its title.
+    expect(reporter.subjects, ['New/One', 'New/Two']);
+    // The inventory and its check count the files, each fix its
+    // operations, to the last one.
+    final events = reporter.events;
+    expect(events.take(4), ['inventory', '1/3', '2/3', '3/3']);
+    expect(events.skip(events.length - 4), ['check', '1/3', '2/3', '3/3']);
+    final complete = matches(r'^([1-9]\d*)/\1$');
+    expect(events[events.indexOf('fix 1/2') + 1], startsWith('1/'));
+    expect(events[events.indexOf('fix 2/2') + 1], startsWith('1/'));
+    expect(events[events.indexOf('fix 2/2') - 1], complete);
+    expect(events[events.indexOf('check') - 1], complete);
     expect(reporter.logs, [
       startsWith('I organizeTitle One -> New/One\n'),
       startsWith('I organizeTitle Two -> New/Two\n'),
@@ -423,7 +442,15 @@ void main() {
         isTrue,
       );
       expect(reporter.steps, ['inventory', 'fix 1/2', 'fix 2/2', 'check']);
-      expect(reporter.progresses, isNotEmpty);
+      expect(reporter.subjects, ['New/One', 'New/Two']);
+      // Throttled: the first and the last count of each step get through.
+      final events = reporter.events;
+      final complete = matches(r'^([1-9]\d*)/\1$');
+      for (final step in ['fix 1/2', 'fix 2/2', 'check']) {
+        expect(events[events.indexOf(step) - 1], complete);
+        expect(events[events.indexOf(step) + 1], startsWith('1/'));
+      }
+      expect(events.last, complete);
       expect(reporter.logs.last, 'I inventory checked, no file lost');
     });
 

@@ -199,7 +199,7 @@ void main() {
       tasks,
     ) {
       final step = tasks.lastOrNull?.step?.call(en);
-      if (!changed && step == 'Fix 1 of 1') {
+      if (!changed && (step?.startsWith('Fix 1 of 1:') ?? false)) {
         changed = true;
         media.writeAsStringSync('changed', mode: FileMode.append);
       }

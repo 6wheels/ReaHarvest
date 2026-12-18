@@ -132,7 +132,8 @@ class _ToSort extends Notifier<List<ToSortLibrary>> {
   void rescan(List<ToSortLibrary> libraries) => state = libraries;
 }
 
-/// Migration actions recording the fixes, their plans given by [plans].
+/// Migration actions recording the fixes, their plans given by [plans];
+/// a preview tells [progress], then its plans come once [hold] completes.
 class _Migration extends MigrationActions {
   _Migration(super.ref);
 
@@ -141,6 +142,8 @@ class _Migration extends MigrationActions {
   final previewedSources = <RootKind>[];
   final fixedSources = <RootKind>[];
   Map<String, MediaPlan> plans = const {};
+  List<PreviewProgress> progress = const [];
+  Completer<void>? hold;
   Object? previewError;
   Object? fixError;
   var cancelled = 0;
@@ -150,18 +153,31 @@ class _Migration extends MigrationActions {
     LibraryId library,
     List<MigrationFix> fixes, {
     RootKind source = RootKind.workspace,
+    void Function(PreviewProgress progress)? onProgress,
   }) {
     previewed.add(fixes);
     previewedSources.add(source);
+    // After the dialog is built, as from the isolate.
+    final told = Future.microtask(() {
+      for (final p in progress) {
+        onProgress?.call(p);
+      }
+      return hold?.future;
+    });
     return (
       plans: switch (previewError) {
         final error? => Future.error(error),
-        null => Future.value({
-          for (final f in fixes)
-            f.path:
-                plans[f.path] ??
-                (operations: const <MediaOperation>[], blocked: const Report()),
-        }),
+        null => told.then(
+          (_) => {
+            for (final f in fixes)
+              f.path:
+                  plans[f.path] ??
+                  (
+                    operations: const <MediaOperation>[],
+                    blocked: const Report(),
+                  ),
+          },
+        ),
       },
       cancel: () async => cancelled++,
     );
@@ -898,6 +914,70 @@ organizeTitle Jazz/Song -> Jazz/_Unassigned/Song, forced
           .label(lookupAppLocalizations(const Locale('en'))),
       contains('busy'),
     );
+  });
+
+  testWidgets('shows the progress of the preview: step and projects read', (
+    tester,
+  ) async {
+    await pump(tester, [
+      band(candidates: [_composed, _copy]),
+    ]);
+    // Reading the projects of the second fix.
+    migration
+      ..hold = Completer<void>()
+      ..progress = const [
+        (
+          step: TaskStep.read,
+          index: 2,
+          total: 2,
+          subject: 'Artist/Album/Copy',
+          done: 3,
+          known: 4,
+        ),
+      ];
+    await tester.tap(find.text('Fix…'));
+    // Built, told, rebuilt.
+    for (var i = 0; i < 3; i++) {
+      await tester.pump();
+    }
+
+    expect(find.byType(StepProgress), findsOne);
+    expect(
+      find.text('Reading the projects of fix 2 of 2: Artist/Album/Copy'),
+      findsOne,
+    );
+    expect(find.text('3 / 4 projects'), findsOne);
+    expect(find.text(' 75%'), findsOne);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+
+    // Planning: the meter sweeps, then the plans come.
+    migration
+      ..hold = Completer<void>()
+      ..progress = const [
+        (
+          step: TaskStep.plan,
+          index: 1,
+          total: 2,
+          subject: 'Rock/_Unassigned/Song',
+          done: null,
+          known: null,
+        ),
+      ];
+    await tester.tap(find.text('Fix…'));
+    // Built, told, rebuilt.
+    for (var i = 0; i < 3; i++) {
+      await tester.pump();
+    }
+    expect(
+      find.text('Planning the media of fix 1 of 2: Rock/_Unassigned/Song'),
+      findsOne,
+    );
+    expect(find.text('---'), findsOne);
+    migration.hold!.complete();
+    await tester.pumpAndSettle();
+    expect(find.byType(StepProgress), findsNothing);
+    expect(find.text('Preview: what will be done'), findsOne);
   });
 
   testWidgets('moves a project to the title the user names', (tester) async {

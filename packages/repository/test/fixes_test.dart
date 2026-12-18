@@ -915,6 +915,27 @@ void main() {
     expect(media('$song/Versions/v/v.rpp'), r'Media\a.wav');
   });
 
+  test('counts the operations done of the operations planned', () async {
+    title(song);
+    put('$song/a.rpp', rpp(['x.wav']));
+    put('$song/x.wav', 'x');
+    final m = await migration();
+    final fix = organize(song, [version('$song/a.rpp')]);
+    final planned = planFix(
+      fix,
+      await gatherFix(storage, fix),
+      usage: const {},
+    ).operations.length;
+    final progress = <String>[];
+
+    await applyFixes(m, [
+      fix,
+    ], onProgress: (done, total) => progress.add('$done/$total'));
+
+    expect(progress, [for (var i = 1; i <= planned; i++) '$i/$planned']);
+    expect(planned, greaterThan(1));
+  });
+
   group('preview', () {
     test('plans the fixes of a library folder, nothing written', () async {
       title(song);
@@ -945,6 +966,42 @@ void main() {
       ));
       expect(plans['Gone']!.blocked.items[ReportKind.fixFailed], hasLength(1));
       expect(file('$song/a.rpp').existsSync(), isTrue);
+    });
+
+    test('tells its steps and the projects read', () async {
+      title(song);
+      // A subproject, found while reading: the projects known grow.
+      put('$song/a.rpp', rpp(['sub.rpp']));
+      put('$song/sub.rpp', rpp([]));
+      put('Other/b.rpp', rpp([]));
+      final progress = <String>[];
+
+      final preview = planFixesOn(
+        root.path,
+        [
+          organize(song, [version('$song/a.rpp')]),
+          organize('Other', [version('Other/b.rpp')]),
+        ],
+        usage: const {},
+        onProgress: (p) => progress.add(
+          [
+            '${p.step.name} ${p.index}/${p.total} ${p.subject}',
+            if (p.done != null) '${p.done}/${p.known}',
+          ].join(' '),
+        ),
+      );
+      await preview.plans;
+      await preview.cancel();
+
+      expect(progress, [
+        'read 1/2 $song',
+        'read 1/2 $song 1/1',
+        'read 1/2 $song 2/2',
+        'plan 1/2 $song',
+        'read 2/2 Other',
+        'read 2/2 Other 1/1',
+        'plan 2/2 Other',
+      ]);
     });
 
     test('a cancelled preview fails at once', () async {

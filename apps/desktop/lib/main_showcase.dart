@@ -184,7 +184,8 @@ class _ShowcaseTasks extends TasksNotifier {
       id: 6,
       label: (l10n) => l10n.taskFix(3),
       progress: 0.42,
-      step: (l10n) => l10n.taskStepFix(2, 3),
+      step: (l10n) => l10n.taskStepFix(2, 3, 'Artist/Album/Song'),
+      detail: (l10n) => l10n.taskDetailOperations(17, 40),
     ),
   ];
 }
@@ -669,6 +670,34 @@ class _UiShowcaseAppState extends State<UiShowcaseApp> {
             (loading) => _Specimen(
               'Meter — unknown progress',
               child: Meter(loading ? null : 0.3),
+            ),
+          ),
+          _Live(
+            _progress,
+            (progress) => _Specimen(
+              'StepProgress — step and detail',
+              child: StepProgress(
+                progress,
+                step: 'Fix 2 of 3: Artist/Album/Song',
+                detail: '${(progress * 40).round()} / 40 operations',
+              ),
+            ),
+          ),
+          _Live(
+            _loading,
+            (loading) => _Specimen(
+              'StepProgress — unknown progress, step only',
+              child: StepProgress(
+                loading ? null : 0.3,
+                step: 'Planning the media of fix 1 of 1: Artist/Song',
+              ),
+            ),
+          ),
+          _Live(
+            _progress,
+            (progress) => _Specimen(
+              'StepProgress — without legend',
+              child: StepProgress(progress),
             ),
           ),
           _Specimen(

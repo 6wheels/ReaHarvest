@@ -610,4 +610,98 @@ void main() {
     expect(names(), ['v1', 'v1 (2)']);
     expect(tree(), before);
   });
+
+  testWidgets('a fix shows its steps and their progress, then its report '
+      '(#301)', (tester) async {
+    const song = 'Artist/Album/Song';
+    h.copyCleanProject('Band/$song/Versions/v1/v1.rpp');
+    h.copyCleanProject('Band/$song/mixing/final.rpp');
+    await h.writeSettings();
+    await h.start(tester);
+    await tapText(tester, 'Later');
+    await h.addLibrary(
+      tester,
+      'Band',
+      Layout.classic(),
+      knownValues: const [
+        KnownValue('Artist', [KnownValue('Album')]),
+      ],
+    );
+    final id = h.settings.libraries.single.id;
+    final library = h.container.read(indexedLibrariesProvider)[id]!;
+    final result = h.container.read(localIndexProvider).scanResult(id)!;
+    final fix = proposeFix(
+      result.candidates.singleWhere((c) => c.root == song),
+      library,
+      nodes: result.nodes,
+    );
+
+    // The preview reads the projects, then plans the media.
+    final previewed = <String>[];
+    final preview = h.migration.preview(
+      id,
+      [fix],
+      onProgress: (p) => previewed.add(
+        [p.step.name, if (p.done != null) '${p.done}/${p.known}'].join(' '),
+      ),
+    );
+    await tester.runAsync(() async {
+      await preview.plans;
+      await preview.cancel();
+    });
+    expect(previewed.first, 'read');
+    expect(previewed, contains('read 2/2'));
+    expect(previewed.last, 'plan');
+
+    // Each step of the batch, with the detail of its counts as it goes.
+    final en = lookupAppLocalizations(const Locale('en'));
+    final seen = <String>[];
+    final listening = h.container.listen<List<BackgroundTask>>(tasksProvider, (
+      _,
+      tasks,
+    ) {
+      final task = tasks.lastOrNull;
+      if (task == null || !task.isRunning) return;
+      final line = [?task.step?.call(en), ?task.detail?.call(en)].join(' | ');
+      if (seen.lastOrNull != line) seen.add(line);
+    });
+    addTearDown(listening.close);
+
+    await runFixes(tester, h, id, [fix]);
+
+    final complete = RegExp(r'^(\d+) / \1 ');
+    String lastOf(String step) =>
+        seen.lastWhere((l) => l.startsWith('$step | '));
+    expect(
+      [
+        for (final line in seen)
+          if (!line.contains(' | ')) line,
+      ],
+      containsAllInOrder([
+        'Inventory of the files',
+        'Fix 1 of 1: $song',
+        'Checking that no file is lost',
+        'Updating the library',
+      ]),
+    );
+    for (final (step, unit) in [
+      ('Inventory of the files', 'files'),
+      ('Fix 1 of 1: $song', 'operations'),
+      ('Checking that no file is lost', 'files'),
+    ]) {
+      final detail = lastOf(step).split(' | ').last;
+      expect(detail, matches(complete), reason: step);
+      expect(detail, endsWith(' $unit'), reason: step);
+    }
+    // Then the report opens, under the label of the task.
+    expect(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.text(en.taskFix(1)),
+      ),
+      findsOne,
+    );
+    expect(find.textContaining(lost), findsNothing);
+    await tapText(tester, 'Close');
+  });
 }
