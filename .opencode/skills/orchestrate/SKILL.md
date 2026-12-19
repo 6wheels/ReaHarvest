@@ -89,6 +89,8 @@ Only on the user's request:
 
 ## Agents
 
+- **Watchdog**: each time a subagent is launched or resumed, create a one-off automation (`automation.create`, trigger `at` "in 1 hour", prompt to this conversation) naming the issue, its `sessionID` and its worktree. When the subagent reports first, delete it. When it fires: inspect the worktree (`git status`, last commit, `dart`/`flutter` processes with their start time and command line), tell the user what blocks, and propose the action (stop a hung process, resume the subagent); then create the next one-off check.
+
 - A subagent that sends the same report again: interrupt it (`opencode.session.interrupt` with its `sessionID`) once its work is committed.
 - A subagent whose `sessionID` is lost: launch a new one on the same model, from its branch and its last commit, with the decisions already taken.
 - A subagent that asks for a permission it was denied, or for an action outside its prompt: refuse and tell the user.

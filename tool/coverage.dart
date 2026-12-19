@@ -18,6 +18,8 @@
 // - `app` merges the widget tests and the integration tests (run on
 //   Windows, or on macOS with `--device=macos`), generated localizations
 //   excluded.
+// - A test process still running after 45 minutes is stopped with its
+//   children, and the run fails.
 // - Uncovered lines that cannot be tested carry a justified
 //   `// coverage:ignore-line|start|end|file` comment, honored by both runners.
 
@@ -28,6 +30,10 @@ const _target = 95.0;
 
 final _root = Directory.current.path;
 final _out = '$_root${Platform.pathSeparator}coverage';
+
+/// Longest run of one test process: a hung run fails instead of blocking
+/// (a local integration batch of every file stays well below it).
+const _timeout = Duration(minutes: 45);
 
 /// Generated entry point of an integration batch, in `apps/desktop`.
 const _batchEntry = 'integration_test/batch.g.dart';
@@ -226,9 +232,29 @@ Future<void> _run(
     runInShell: true,
     mode: ProcessStartMode.inheritStdio,
   );
-  final code = await process.exitCode;
+  final code = await process.exitCode.timeout(
+    _timeout,
+    onTimeout: () {
+      _killTree(process.pid);
+      _fail(
+        'Tests in $directory still running after ${_timeout.inMinutes} min: '
+        'stopped.',
+      );
+    },
+  );
   if (code != 0) _fail('Tests failed in $directory (exit code $code).');
   if (!report.existsSync()) _fail('No coverage report written by $directory.');
+}
+
+/// Stops the process [pid] and its children: the test runner started through
+/// a shell spawns the test processes, which a plain kill leaves running.
+void _killTree(int pid) {
+  if (Platform.isWindows) {
+    Process.runSync('taskkill', ['/PID', '$pid', '/T', '/F']);
+  } else {
+    Process.runSync('pkill', ['-KILL', '-P', '$pid']);
+    Process.killPid(pid, ProcessSignal.sigkill);
+  }
 }
 
 /// Whether a source file (path with `/` separators) is measured in [suite].
