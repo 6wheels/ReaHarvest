@@ -44,6 +44,7 @@ Present the plan:
 
 ## 5. Verify
 
+- Run every check below in the foreground, never in the background, with an explicit shell timeout: 20 min for analyze and a package suite, 50 min for `app` (above the 45 min limit of `tool/coverage.dart`). On a timeout: stop the `dart`, `dartvm`, `flutter_tester` processes left in your worktree, run the check once again; a second timeout is reported with its output, never retried.
 - `dart format .`, then `flutter analyze` with no issue.
 - `dart tool/coverage.dart <suite>` for every suite the issue names, plus the suites of every package changed.
 - The integration test, when the issue asks for one, and its line ticked in the integration tests issue of the milestone.
