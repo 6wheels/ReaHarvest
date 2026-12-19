@@ -332,32 +332,36 @@ Future<Report> applyPlan(
   void Function(int done, int total)? onProgress,
 }) async {
   final items = <ReportKind, List<ReportItem>>{};
-  void add(ReportKind kind, ReportItem item) =>
-      items.putIfAbsent(kind, () => []).add(item);
+  final byVersion = <String, Map<ReportKind, List<ReportItem>>>{};
+  // Under its version when the plan is grouped, else with the others.
+  void add(ReportKind kind, ReportItem item, [String? version]) =>
+      (version == null ? items : byVersion.putIfAbsent(version, () => {}))
+          .putIfAbsent(kind, () => [])
+          .add(item);
   for (final (i, op) in plan.operations.indexed) {
     switch (op) {
-      case MoveFile(:final from, :final to, :final role):
+      case MoveFile(:final from, :final to, :final role, :final version):
         await storage.move(from, to);
         switch (role) {
           case FileRole.media:
-            add(ReportKind.mediaMoved, ReportItem(to, from));
+            add(ReportKind.mediaMoved, ReportItem(to, from), version);
           case FileRole.project:
-            add(ReportKind.projectMoved, ReportItem(to, from));
+            add(ReportKind.projectMoved, ReportItem(to, from), version);
           case FileRole.folder:
-            add(ReportKind.folderMoved, ReportItem(to, from));
+            add(ReportKind.folderMoved, ReportItem(to, from), version);
           case FileRole.unsorted:
-            add(ReportKind.fileUnsorted, ReportItem(to, from));
+            add(ReportKind.fileUnsorted, ReportItem(to, from), version);
           case FileRole.asset:
-            add(ReportKind.fileMovedToAssets, ReportItem(to, from));
+            add(ReportKind.fileMovedToAssets, ReportItem(to, from), version);
           case FileRole.backup:
-            add(ReportKind.backupMoved, ReportItem(to, from));
+            add(ReportKind.backupMoved, ReportItem(to, from), version);
           case FileRole.proxy:
             break;
         }
-      case CopyFile(:final from, :final to, :final role):
+      case CopyFile(:final from, :final to, :final role, :final version):
         await copyKeepingProjectDate(storage, from, to);
         if (role == FileRole.media) {
-          add(ReportKind.mediaCopied, ReportItem(to, from));
+          add(ReportKind.mediaCopied, ReportItem(to, from), version);
         }
       case CreateFolder(:final path):
         await storage.createDirectory(path);
@@ -374,14 +378,14 @@ Future<Report> applyPlan(
               ? updated
               : updated.withVersionStatus(id, status);
         });
-      case RewriteProject(:final path, :final reported):
+      case RewriteProject(:final path, :final reported, :final version):
         if (await _rewrite(storage, op) && reported) {
-          add(ReportKind.mediaNormalized, ReportItem(path));
+          add(ReportKind.mediaNormalized, ReportItem(path), version);
         }
     }
     onProgress?.call(i + 1, plan.operations.length);
   }
-  return plan.blocked + Report(items);
+  return plan.blocked + _done(plan.blocked, items, byVersion);
 }
 
 /// Makes [op]; returns whether the project changed.
@@ -641,4 +645,36 @@ Future<MediaPlan> _planOrError(
       }),
     );
   }
+}
+
+/// What was done, [items] of the title and [byVersion], under the title and
+/// the versions of the [planned] report when it is grouped; else all together.
+Report _done(
+  Report planned,
+  Map<ReportKind, List<ReportItem>> items,
+  Map<String, Map<ReportKind, List<ReportItem>>> byVersion,
+) {
+  if (planned.groups.isEmpty) {
+    return Report({
+      for (final kind in {
+        ...items.keys,
+        ...byVersion.values.expand((m) => m.keys),
+      })
+        kind: [
+          ...?items[kind],
+          for (final lines in byVersion.values) ...?lines[kind],
+        ],
+    });
+  }
+  final headers = {for (final v in planned.groups.first.versions) v.source: v};
+  return Report.grouped([
+    ReportTitleGroup(planned.groups.first.title, Report(items), [
+      for (final MapEntry(key: source, value: lines) in byVersion.entries)
+        ReportVersionGroup(
+          source,
+          headers[source]?.label ?? source,
+          report: Report(lines),
+        ),
+    ]),
+  ]);
 }

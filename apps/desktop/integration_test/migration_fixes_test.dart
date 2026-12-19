@@ -12,6 +12,7 @@ import 'package:reaharvest/state/providers.dart';
 import 'package:reaharvest/state/tasks.dart';
 import 'package:reaharvest/ui/library/title_card.dart';
 import 'package:reaharvest/ui/library_setup/first_run_wizard.dart';
+import 'package:reaharvest/ui/to_sort/to_sort_page.dart';
 import 'package:reaharvest/ui/to_sort/version_fields.dart';
 import 'package:reaharvest/window_shown.dart';
 import 'package:reaharvest_domain/reaharvest_domain.dart';
@@ -92,8 +93,9 @@ void main() {
     await runFixes(tester, h, id, fixes);
     // The title placed too high, and the status subfolder holding one
     // project: its version folder.
-    expect(find.text('Folders moved · 2'), findsOne);
-    expect(find.text('Projects moved into their version folder · 1'), findsOne);
+    final counts = await reportCounts(tester);
+    expect(counts['Folders moved'], 2);
+    expect(counts['Projects moved into their version folder'], 1);
     expect(find.textContaining(lost), findsNothing);
     await tapText(tester, 'Close');
 
@@ -165,7 +167,8 @@ void main() {
       () => h.tasks.length > before && !h.tasks[before].isRunning,
       reason: 'move done',
     );
-    expect(find.text('Projects moved into their version folder · 1'), findsOne);
+    final moved = await reportCounts(tester);
+    expect(moved['Projects moved into their version folder'], 1);
     expect(find.textContaining(lost), findsNothing);
     await tapText(tester, 'Close');
     expect(
@@ -249,9 +252,10 @@ void main() {
     );
 
     await runFixes(tester, h, id, [fix]);
-    expect(find.text('Projects moved into their version folder · 3'), findsOne);
-    expect(find.text('Members set from the name of a folder · 1'), findsOne);
-    expect(find.text('Statuses set from the name of a folder · 1'), findsOne);
+    final counts = await reportCounts(tester);
+    expect(counts['Projects moved into their version folder'], 3);
+    expect(counts['Members set from the name of a folder'], 1);
+    expect(counts['Statuses set from the name of a folder'], 1);
     expect(find.textContaining(lost), findsNothing);
     await tapText(tester, 'Close');
 
@@ -416,7 +420,8 @@ void main() {
         if (candidate.root == 'Artist/Album/Song')
           proposeFix(candidate, library, nodes: result.nodes),
     ]);
-    expect(find.text('REAPER backups moved with their project · 3'), findsOne);
+    final counts = await reportCounts(tester);
+    expect(counts['REAPER backups moved with their project'], 3);
     expect(find.textContaining(lost), findsNothing);
     await tapText(tester, 'Close');
 
@@ -664,6 +669,83 @@ void main() {
     ]) {
       expect(File(h.path(path)).existsSync(), isTrue, reason: path);
     }
+  });
+
+  testWidgets('the preview of a title groups its operations by version, '
+      'the report too (#302)', (tester) async {
+    const song = 'Artist/Album/Song';
+    // Two versions.
+    h.copyCleanProject('Band/$song/a/v1.rpp');
+    h.copyCleanProject('Band/$song/b/v1.rpp');
+    await h.writeSettings();
+    await h.start(tester);
+    await tapText(tester, 'Later');
+    await h.addLibrary(
+      tester,
+      'Band',
+      Layout.classic(),
+      knownValues: const [
+        KnownValue('Artist', [KnownValue('Album')]),
+      ],
+    );
+    await tester.tap(find.textContaining('TO SORT //'));
+    await tester.pumpAndSettle();
+    final page = find.byType(ToSortPage);
+    Finder inPage(Finder f) => find.descendant(of: page, matching: f);
+    await showToSort(tester, inPage(find.text('Song')));
+    await tester.tap(inPage(find.text('Song')));
+    await tester.pumpAndSettle();
+    await tapText(tester, 'Fix…');
+
+    // One group per version, with its target folder, collapsed.
+    Finder folder(String name) => find.byWidgetPredicate(
+      (w) =>
+          w is Text &&
+          (w.data ?? '').startsWith('Folder: ') &&
+          // Absolute in the report, with the separator of the system.
+          (w.data ?? '').replaceAll(r'\', '/').endsWith('/Versions/$name'),
+    );
+    final plan = find.descendant(
+      of: find.byType(AlertDialog),
+      matching: find.text(song),
+    );
+    await waitFor(
+      tester,
+      () => plan.evaluate().isNotEmpty,
+      reason: 'preview computed',
+    );
+    await tester.tap(plan);
+    await tester.pumpAndSettle();
+    expect(folder('v1'), findsOne);
+    expect(folder('v1 (2)'), findsOne);
+    final dialog = find.byType(AlertDialog);
+    expect(
+      find.descendant(of: dialog, matching: find.text('v1')),
+      findsNWidgets(2),
+    );
+    // The operations of a version stay hidden until it is opened.
+    expect(
+      find.descendant(of: dialog, matching: find.textContaining('Move ')),
+      findsNothing,
+    );
+
+    // Fixed: the report is grouped the same way.
+    final before = h.tasks.length;
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.widgetWithText(FilledButton, 'Fix 1 item'),
+      ),
+    );
+    await waitFor(
+      tester,
+      () => h.tasks.length > before && !h.tasks[before].isRunning,
+      reason: 'batch done',
+    );
+    expect(find.textContaining(lost), findsNothing);
+    expect(folder('v1'), findsOne);
+    expect(folder('v1 (2)'), findsOne);
+    await tapText(tester, 'Close');
   });
 
   testWidgets('a fix shows its steps and their progress, then its report '

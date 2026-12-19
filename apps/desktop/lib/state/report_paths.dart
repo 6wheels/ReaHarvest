@@ -22,20 +22,16 @@ const _pathDetails = {
 
 /// [report] of the library at [root], with absolute paths, details
 /// included.
-Report rootedReport(String root, Report report) => Report({
-  for (final MapEntry(key: kind, value: items) in report.items.entries)
-    kind: [
-      for (final item in items)
-        switch (item.detail) {
-          final detail? when _pathDetails.contains(kind) => ReportItem(
-            _absolute(root, item.path),
-            [for (final line in detail.split('\n')) _absolute(root, line)]
-                .join('\n'),
-          ),
-          _ => item.withPath(_absolute(root, item.path)),
-        },
-    ],
-});
+Report rootedReport(String root, Report report) => report.map(
+  (kind, item) => switch (item.detail) {
+    final detail? when _pathDetails.contains(kind) => ReportItem(
+      _absolute(root, item.path),
+      [for (final line in detail.split('\n')) _absolute(root, line)].join('\n'),
+    ),
+    _ => item.withPath(_absolute(root, item.path)),
+  },
+  path: (path) => _absolute(root, path),
+);
 
 /// Absolute path of the project file of [version] of [title], in the
 /// library [entry] (in the root of the title).

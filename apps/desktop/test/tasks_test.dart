@@ -10,7 +10,7 @@ import 'package:reaharvest/state/tasks.dart';
 import 'package:reaharvest/theme/app_theme.dart';
 import 'package:reaharvest/ui/dialogs/error_dialog.dart';
 import 'package:reaharvest/ui/kit/kit.dart'
-    show GlassPane, Led, LedMode, StepProgress;
+    show DisclosureTile, GlassPane, Led, LedMode, StepProgress;
 import 'package:reaharvest/ui/shell/foreground_task_host.dart';
 import 'package:reaharvest/ui/shell/foreground_lock.dart';
 import 'package:reaharvest/ui/shell/foreground_wait.dart';
@@ -435,6 +435,95 @@ void main() {
     expect(task.state, TaskState.failed);
     expect(task.report, report);
     expect(task.error, isNull);
+  });
+
+  testWidgets('a fix report is grouped by title, then by version', (
+    tester,
+  ) async {
+    await pumpZone(tester);
+    await tasks().run(
+      (l10n) => 'Fix',
+      (_) async => Report.grouped([
+        ReportTitleGroup(
+          '/lib/Song',
+          const Report({
+            ReportKind.fileMovedToAssets: [
+              ReportItem('/lib/Song/Assets/n.txt'),
+            ],
+          }),
+          [
+            const ReportVersionGroup(
+              '/lib/Song/a.rpp',
+              'Take',
+              owner: 'Alice',
+              folder: '/lib/Song/Versions/Take',
+              report: Report({
+                ReportKind.mediaMoved: [
+                  ReportItem('/lib/Song/Versions/Take/Media/x.wav'),
+                  ReportItem('/lib/Song/Versions/Take/Media/y.wav'),
+                ],
+              }),
+            ),
+            const ReportVersionGroup('/lib/Song/b.rpp', 'Quiet'),
+            const ReportVersionGroup(
+              '/lib/Song/c.rpp',
+              'Gone',
+              report: Report({
+                ReportKind.missingMedia: [ReportItem('/lib/Song/c.rpp')],
+              }),
+            ),
+            const ReportVersionGroup(
+              '/lib/Song/d.rpp',
+              'Skipped',
+              report: Report({
+                ReportKind.targetExists: [ReportItem('/lib/Song/d.rpp')],
+              }),
+            ),
+            const ReportVersionGroup(
+              '/lib/Song/e.rpp',
+              'Broken',
+              report: Report({
+                ReportKind.fixFailed: [ReportItem('/lib/Song/e.rpp')],
+              }),
+            ),
+          ],
+        ),
+      ]),
+      openReport: true,
+    );
+    await settle(tester);
+
+    // The title as a paragraph with its own lines, then a collapsed group
+    // per version holding lines, none for a version without.
+    expect(find.text('/lib/Song'), findsOneWidget);
+    expect(find.text('Moved to Assets · 1'), findsOneWidget);
+    expect(find.text('Take · Alice'), findsOneWidget);
+    expect(find.text('Folder: /lib/Song/Versions/Take'), findsOneWidget);
+    expect(find.text('2 lines'), findsOneWidget);
+    expect(find.text('Quiet'), findsNothing);
+    // The state of each version as a light, as in the preview.
+    Finder lightOf(String header, Color color, [LedMode? mode]) =>
+        find.descendant(
+          of: find.ancestor(
+            of: find.text(header),
+            matching: find.byType(DisclosureTile),
+          ),
+          matching: find.byWidgetPredicate(
+            (w) =>
+                w is Led &&
+                w.color == color &&
+                w.mode == (mode ?? LedMode.steady),
+          ),
+        );
+    final colors = AppColors.light;
+    expect(lightOf('Take · Alice', colors.ledGreen), findsOneWidget);
+    expect(lightOf('Gone', colors.ledAmber), findsOneWidget);
+    expect(lightOf('Skipped', colors.ledAmber), findsOneWidget);
+    expect(lightOf('Broken', colors.ledRed, LedMode.blink), findsOneWidget);
+    expect(find.text('Media moved · 2'), findsNothing);
+    await tester.tap(find.text('Take · Alice'));
+    await settle(tester);
+    expect(find.text('Media moved · 2'), findsOneWidget);
   });
 
   testWidgets('reports open at the end, then from the zone', (tester) async {

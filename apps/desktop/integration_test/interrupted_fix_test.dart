@@ -123,7 +123,8 @@ void main() {
         const FixVersion(take, folder: 'take', label: 'take'),
       ], level: 'title'),
     ]);
-    expect(find.text('Projects moved into their version folder · 1'), findsOne);
+    final counts = await reportCounts(tester);
+    expect(counts['Projects moved into their version folder'], 1);
     expect(h.tasks.last.state, TaskState.done);
     // The take names of the project are not plugin references (#296).
     expect(

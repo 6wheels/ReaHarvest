@@ -926,6 +926,83 @@ organizeTitle Jazz/Song -> Jazz/_Unassigned/Song, forced
     );
   });
 
+  testWidgets('previews the plan of a title by version', (tester) async {
+    await pump(tester, [
+      band(candidates: [_composed]),
+    ]);
+    migration.plans = {
+      'Jazz/Song': (
+        operations: const [
+          MoveFile('Jazz/loose.txt', 'Jazz/Song/Assets/loose.txt'),
+          MoveFile(
+            'Jazz/Song/a.rpp',
+            'Jazz/Song/Versions/Take/a.rpp',
+            version: 'Jazz/Song/a.rpp',
+          ),
+          RewriteProject('Jazz/Song/Versions/Take/a.rpp', {
+            'x': 'y',
+          }, version: 'Jazz/Song/a.rpp'),
+        ],
+        blocked: Report.grouped([
+          ReportTitleGroup('Rock/_Unassigned/Song', const Report(), [
+            ReportVersionGroup(
+              'Jazz/Song/a.rpp',
+              'Take',
+              owner: 'Alice',
+              status: 'final',
+              folder: 'Jazz/Song/Versions/Take',
+            ),
+            ReportVersionGroup(
+              'Jazz/Song/b.rpp',
+              'Other',
+              report: Report({
+                ReportKind.missingMedia: [
+                  ReportItem('Jazz/Song/b.rpp', 'gone.wav'),
+                ],
+              }),
+            ),
+            ReportVersionGroup('Jazz/Song/c.rpp', 'Same', folder: 'Jazz/Song'),
+            ReportVersionGroup(
+              'Jazz/Song/d.rpp',
+              'Broken',
+              report: Report({
+                ReportKind.fixFailed: [ReportItem('Jazz/Song/d.rpp', 'bad')],
+              }),
+            ),
+          ]),
+        ]),
+      ),
+    };
+    await tester.tap(find.text('Fix…'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Move Jazz/Song → Rock/_Unassigned/Song'));
+    await tester.pumpAndSettle();
+
+    // What belongs to no version, then one collapsed group per version.
+    expect(
+      find.text('Move Jazz/loose.txt → Jazz/Song/Assets/loose.txt'),
+      findsOne,
+    );
+    expect(find.text('Take · Alice · final'), findsOne);
+    expect(find.text('Folder: Jazz/Song/Versions/Take'), findsOne);
+    expect(find.text('1 to move · 0 to copy · 1 project to rewrite'), findsOne);
+    expect(find.text('Other'), findsOne);
+    expect(find.text('Left as it is'), findsNWidgets(2));
+    expect(find.text('Nothing to change'), findsOne);
+    expect(find.text('Rewrite Jazz/Song/Versions/Take/a.rpp'), findsNothing);
+
+    await tester.tap(find.text('Take · Alice · final'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Move Jazz/Song/a.rpp → Jazz/Song/Versions/Take/a.rpp'),
+      findsOne,
+    );
+    expect(find.text('Rewrite Jazz/Song/Versions/Take/a.rpp'), findsOne);
+    await tester.tap(find.text('Other'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('gone.wav'), findsOne);
+  });
+
   testWidgets('shows the progress of the preview: step and projects read', (
     tester,
   ) async {
