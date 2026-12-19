@@ -101,80 +101,11 @@ class _ReportDialog extends StatelessWidget {
             : SingleChildScrollView(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    for (final (kind, items) in report.sections)
-                      DisclosureTile(
-                        // The level as a light: blinking for an error, dark
-                        // when skipped, steady otherwise; the sections are in
-                        // the order of the levels.
-                        leading: SizedBox(
-                          width: IconSize.l,
-                          child: Center(
-                            child: switch (kind.level) {
-                              ReportLevel.error => Led(
-                                c.ledRed,
-                                mode: LedMode.blink,
-                              ),
-                              ReportLevel.warning => Led(c.ledAmber),
-                              ReportLevel.skipped => Led(c.muted, lit: false),
-                              ReportLevel.done => Led(c.ledGreen),
-                            },
-                          ),
-                        ),
-                        title: Text(
-                          '${reportKindLabel(l10n, kind)} · ${items.length}',
-                        ),
-                        children: [
-                          if (kind == ReportKind.referencedByPlugin)
-                            Padding(
-                              padding: const EdgeInsets.only(bottom: Space.xs),
-                              child: Text(
-                                l10n.reportReferencedByPluginHint,
-                                style: muted,
-                              ),
-                            ),
-                          if (kind == ReportKind.projectCopy)
-                            Padding(
-                              padding: const EdgeInsets.only(bottom: Space.xs),
-                              child: Text(
-                                l10n.reportProjectCopyHint,
-                                style: muted,
-                              ),
-                            ),
-                          if (kind == ReportKind.otherFile)
-                            Padding(
-                              padding: const EdgeInsets.only(bottom: Space.xs),
-                              child: Text(
-                                l10n.reportOtherFileHint,
-                                style: muted,
-                              ),
-                            ),
-                          for (final item in items)
-                            Padding(
-                              padding: const EdgeInsets.only(bottom: Space.xs),
-                              child: SelectableText.rich(
-                                TextSpan(
-                                  text: item.path,
-                                  style: context.type.caption,
-                                  children: [
-                                    if (item.detail case final detail?)
-                                      TextSpan(text: '\n$detail', style: muted),
-                                    if (item.level case final level?)
-                                      TextSpan(
-                                        text: _expectedLevelText(l10n, level),
-                                        style: muted,
-                                      ),
-                                    if (item.target case final target?)
-                                      TextSpan(
-                                        text: '\n${l10n.reportTarget(target)}',
-                                        style: muted,
-                                      ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
+                    ...reportSections(context, Report(report.ungrouped)),
+                    for (final group in report.groups)
+                      ..._titleGroup(context, group),
                   ],
                 ),
               ),
@@ -187,4 +118,134 @@ class _ReportDialog extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Header of the group of [version] in a fix preview or report: its label,
+/// owner and status, then the folder it ends in.
+Widget versionHeader(
+  BuildContext context,
+  ReportVersionGroup version, {
+  String? counts,
+}) {
+  final l10n = AppLocalizations.of(context);
+  final muted = context.type.caption.copyWith(color: context.colors.muted);
+  return Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text([version.label, ?version.owner, ?version.status].join(' · ')),
+      Text(
+        version.folder == null
+            ? l10n.fixVersionUnchanged
+            : l10n.fixVersionFolder(version.folder!),
+        style: muted,
+      ),
+      if (counts != null) Text(counts, style: muted),
+    ],
+  );
+}
+
+/// The title group: its name, its own lines, then one collapsed group per
+/// version.
+List<Widget> _titleGroup(BuildContext context, ReportTitleGroup group) => [
+  Padding(
+    padding: const EdgeInsets.only(top: Space.s, bottom: Space.xs),
+    child: SelectableText(group.title, style: context.type.item),
+  ),
+  ...reportSections(context, group.report),
+  for (final version in group.versions)
+    if (!version.report.isEmpty)
+      DisclosureTile(
+        // As in the preview: blinking red on an error, amber when something
+        // is left as it is, green otherwise.
+        leading: SizedBox(
+          width: IconSize.l,
+          child: Center(
+            child: version.report.hasErrors
+                ? Led(context.colors.ledRed, mode: LedMode.blink)
+                : version.report.hasWarnings || _skipped(version.report)
+                ? Led(context.colors.ledAmber)
+                : Led(context.colors.ledGreen),
+          ),
+        ),
+        title: versionHeader(
+          context,
+          version,
+          counts: AppLocalizations.of(context).reportLineCount(
+            version.report.items.values.fold(0, (n, l) => n + l.length),
+          ),
+        ),
+        children: reportSections(context, version.report),
+      ),
+];
+
+/// Whether [report] holds a line that was skipped.
+bool _skipped(Report report) =>
+    report.sections.any((s) => s.$1.level == ReportLevel.skipped);
+
+/// One collapsed section per kind of [report], problems first.
+List<Widget> reportSections(BuildContext context, Report report) {
+  final l10n = AppLocalizations.of(context);
+  final c = context.colors;
+  final muted = context.type.caption.copyWith(color: c.muted);
+  return [
+    for (final (kind, items) in report.sections)
+      DisclosureTile(
+        // The level as a light: blinking for an error, dark
+        // when skipped, steady otherwise; the sections are in
+        // the order of the levels.
+        leading: SizedBox(
+          width: IconSize.l,
+          child: Center(
+            child: switch (kind.level) {
+              ReportLevel.error => Led(c.ledRed, mode: LedMode.blink),
+              ReportLevel.warning => Led(c.ledAmber),
+              ReportLevel.skipped => Led(c.muted, lit: false),
+              ReportLevel.done => Led(c.ledGreen),
+            },
+          ),
+        ),
+        title: Text('${reportKindLabel(l10n, kind)} · ${items.length}'),
+        children: [
+          if (kind == ReportKind.referencedByPlugin)
+            Padding(
+              padding: const EdgeInsets.only(bottom: Space.xs),
+              child: Text(l10n.reportReferencedByPluginHint, style: muted),
+            ),
+          if (kind == ReportKind.projectCopy)
+            Padding(
+              padding: const EdgeInsets.only(bottom: Space.xs),
+              child: Text(l10n.reportProjectCopyHint, style: muted),
+            ),
+          if (kind == ReportKind.otherFile)
+            Padding(
+              padding: const EdgeInsets.only(bottom: Space.xs),
+              child: Text(l10n.reportOtherFileHint, style: muted),
+            ),
+          for (final item in items)
+            Padding(
+              padding: const EdgeInsets.only(bottom: Space.xs),
+              child: SelectableText.rich(
+                TextSpan(
+                  text: item.path,
+                  style: context.type.caption,
+                  children: [
+                    if (item.detail case final detail?)
+                      TextSpan(text: '\n$detail', style: muted),
+                    if (item.level case final level?)
+                      TextSpan(
+                        text: _expectedLevelText(l10n, level),
+                        style: muted,
+                      ),
+                    if (item.target case final target?)
+                      TextSpan(
+                        text: '\n${l10n.reportTarget(target)}',
+                        style: muted,
+                      ),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
+  ];
 }

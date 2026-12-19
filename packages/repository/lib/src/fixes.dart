@@ -296,9 +296,14 @@ Future<Report> applyFixes(
       report += await applyPlan(storage, plan, onProgress: onProgress);
     } on Object catch (error) {
       await journal.endFix(number, ok: false);
-      report += Report({
-        ReportKind.fixFailed: [ReportItem(fix.path, '$error')],
-      });
+      report += Report.grouped([
+        ReportTitleGroup(
+          fix.target,
+          Report({
+            ReportKind.fixFailed: [ReportItem(fix.path, '$error')],
+          }),
+        ),
+      ]);
       continue;
     }
     await journal.endFix(number, ok: true);

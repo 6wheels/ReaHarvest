@@ -196,23 +196,17 @@ class _PlanTile extends StatelessWidget {
     final counts = countPlan(plan);
     final failed = plan.blocked.items.containsKey(ReportKind.fixFailed);
     final nothing = plan.operations.isEmpty && plan.blocked.isEmpty;
-    final lines = [
-      for (final op in plan.operations)
-        switch (op) {
-          MoveFile(:final from, :final to) => l10n.fixOpMove(from, to),
-          CopyFile(:final from, :final to) => l10n.fixOpCopy(from, to),
-          RewriteProject(:final path) => l10n.fixOpRewrite(path),
-          CreateTitle(:final dir) ||
-          CreateNode(:final dir) => l10n.fixOpNode(joinPath(dir, nodeFileName)),
-          _ => null,
-        },
-      for (final (kind, items) in plan.blocked.sections)
-        for (final item in items)
-          l10n.fixOpBlocked(
-            reportKindLabel(l10n, kind),
-            [item.path, ?item.detail].join(' · '),
-          ),
-    ].nonNulls;
+    final groups = plan.blocked.groups;
+    // Grouped by version when the plan is (SPEC §5.2): the lines of the title
+    // first, then a collapsed group per version.
+    final title = groups.firstOrNull;
+    final lines = _lines(
+      l10n,
+      title == null
+          ? plan.operations
+          : plan.operations.where((op) => _versionOf(op) == null),
+      title?.report ?? plan.blocked,
+    );
     return DisclosureTile(
       // Blinking red when it fails, amber when it leaves files as they are,
       // green otherwise.
@@ -235,26 +229,111 @@ class _PlanTile extends StatelessWidget {
                 : l10n.toSortMove(fix.path, fix.target),
           ),
           Text(
-            nothing
-                ? l10n.fixPreviewNothing
-                : [
-                    l10n.fixCountMoved(counts.moved),
-                    l10n.fixCountCopied(counts.copied),
-                    l10n.fixCountRewritten(counts.rewritten),
-                    if (counts.blocked > 0)
-                      l10n.fixCountBlocked(counts.blocked),
-                  ].join(' · '),
+            nothing ? l10n.fixPreviewNothing : _countsText(l10n, counts),
             style: muted,
           ),
         ],
       ),
       children: [
-        for (final line in lines)
-          Padding(
-            padding: const EdgeInsets.only(bottom: Space.xs),
-            child: SelectableText(line, style: context.type.caption),
-          ),
+        for (final line in lines) _Line(line),
+        for (final version in title?.versions ?? const <ReportVersionGroup>[])
+          _VersionTile(version, [
+            for (final op in plan.operations)
+              if (_versionOf(op) == version.source) op,
+          ]),
       ],
     );
   }
 }
+
+/// The version an operation belongs to; null for the title.
+String? _versionOf(MediaOperation op) => switch (op) {
+  MoveFile(:final version) ||
+  CopyFile(:final version) ||
+  CreateFolder(:final version) ||
+  SetVersionEntries(:final version) ||
+  RewriteProject(:final version) => version,
+  _ => null,
+};
+
+/// The lines of [operations], then of what [blocked] leaves as it is.
+List<String> _lines(
+  AppLocalizations l10n,
+  Iterable<MediaOperation> operations,
+  Report blocked,
+) => [
+  for (final op in operations)
+    switch (op) {
+      MoveFile(:final from, :final to) => l10n.fixOpMove(from, to),
+      CopyFile(:final from, :final to) => l10n.fixOpCopy(from, to),
+      RewriteProject(:final path) => l10n.fixOpRewrite(path),
+      CreateTitle(:final dir) ||
+      CreateNode(:final dir) => l10n.fixOpNode(joinPath(dir, nodeFileName)),
+      _ => null,
+    },
+  for (final (kind, items) in blocked.sections)
+    for (final item in items)
+      l10n.fixOpBlocked(
+        reportKindLabel(l10n, kind),
+        [item.path, ?item.detail].join(' · '),
+      ),
+].nonNulls.toList();
+
+class _Line extends StatelessWidget {
+  const _Line(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: Space.xs),
+    child: SelectableText(text, style: context.type.caption),
+  );
+}
+
+/// One version of a title: its header with its counts, then its operations
+/// and what it leaves as it is, collapsed.
+class _VersionTile extends StatelessWidget {
+  const _VersionTile(this.version, this.operations);
+
+  final ReportVersionGroup version;
+  final List<MediaOperation> operations;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final c = context.colors;
+    final counts = countPlan((operations: operations, blocked: version.report));
+    final failed = version.report.items.containsKey(ReportKind.fixFailed);
+    final nothing = operations.isEmpty && version.report.isEmpty;
+    return DisclosureTile(
+      leading: SizedBox(
+        width: IconSize.l,
+        child: Center(
+          child: failed
+              ? Led(c.ledRed, mode: LedMode.blink)
+              : counts.blocked > 0
+              ? Led(c.ledAmber)
+              : Led(c.ledGreen),
+        ),
+      ),
+      title: versionHeader(
+        context,
+        version,
+        counts: nothing ? l10n.fixPreviewNothing : _countsText(l10n, counts),
+      ),
+      children: [
+        for (final line in _lines(l10n, operations, version.report))
+          _Line(line),
+      ],
+    );
+  }
+}
+
+/// The counts of a plan, on one line.
+String _countsText(AppLocalizations l10n, MediaPlanCounts counts) => [
+  l10n.fixCountMoved(counts.moved),
+  l10n.fixCountCopied(counts.copied),
+  l10n.fixCountRewritten(counts.rewritten),
+  if (counts.blocked > 0) l10n.fixCountBlocked(counts.blocked),
+].join(' · ');

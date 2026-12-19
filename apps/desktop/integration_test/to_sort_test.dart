@@ -131,7 +131,8 @@ void main() {
     await showToSort(tester, inPage(find.text('1 selected')));
     await tapText(tester, 'Fix…');
     await confirm(tester);
-    expect(find.text('Folders moved · 2'), findsOne);
+    final counts = await reportCounts(tester);
+    expect(counts['Folders moved'], 2);
     await tapText(tester, 'Close');
     expect(
       File(h.path('Band/Artist/_Unassigned/Lonely/Versions/First take/v1.rpp'))

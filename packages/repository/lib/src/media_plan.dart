@@ -147,11 +147,20 @@ sealed class MediaOperation {
 
 /// Moves the file or folder [from] to [to].
 final class MoveFile extends MediaOperation {
-  const MoveFile(this.from, this.to, {this.role = FileRole.media});
+  const MoveFile(
+    this.from,
+    this.to, {
+    this.role = FileRole.media,
+    this.version,
+  });
 
   final String from;
   final String to;
   final FileRole role;
+
+  /// Project (library path) of the version it belongs to; null for the
+  /// title.
+  final String? version;
 
   @override
   String toString() => 'move $from -> $to';
@@ -159,11 +168,20 @@ final class MoveFile extends MediaOperation {
 
 /// Copies [from] to [to], its original left in place.
 final class CopyFile extends MediaOperation {
-  const CopyFile(this.from, this.to, {this.role = FileRole.media});
+  const CopyFile(
+    this.from,
+    this.to, {
+    this.role = FileRole.media,
+    this.version,
+  });
 
   final String from;
   final String to;
   final FileRole role;
+
+  /// Project (library path) of the version it belongs to; null for the
+  /// title.
+  final String? version;
 
   @override
   String toString() => 'copy $from -> $to';
@@ -171,9 +189,13 @@ final class CopyFile extends MediaOperation {
 
 /// Creates the folder [path] (`Media/`, `Renders/` of a version).
 final class CreateFolder extends MediaOperation {
-  const CreateFolder(this.path);
+  const CreateFolder(this.path, {this.version});
 
   final String path;
+
+  /// Project (library path) of the version it belongs to; null for the
+  /// title.
+  final String? version;
 
   @override
   String toString() => 'create $path/';
@@ -211,7 +233,11 @@ final class SetVersionEntries extends MediaOperation {
     required this.label,
     this.owner,
     this.status,
+    this.version,
   });
+
+  /// Project (library path) of the version it belongs to.
+  final String? version;
 
   final String titleDir;
   final VersionId id;
@@ -238,7 +264,12 @@ final class RewriteProject extends MediaOperation {
     this.renderPattern,
     this.versionId,
     this.reported = true,
+    this.version,
   });
+
+  /// Project (library path) of the version it belongs to; null for a
+  /// subproject, which belongs to the title.
+  final String? version;
 
   final String path;
   final Map<String, String> references;
@@ -395,7 +426,7 @@ MediaPlan _planAttach(
 ) {
   MediaPlan failed(String detail) => (
     operations: const [],
-    blocked: Report({
+    blocked: _titled(fix.target, {
       ReportKind.fixFailed: [ReportItem(fix.path, detail)],
     }),
   );
@@ -421,7 +452,7 @@ MediaPlan _planAttach(
         (projects.toList()..sort()).join('\n');
     return (
       operations: const [],
-      blocked: Report({
+      blocked: _titled(fix.target, {
         if (referencing.isNotEmpty)
           ReportKind.referencedByProject: [
             ReportItem(fix.path, lines(referencing)),
@@ -435,7 +466,7 @@ MediaPlan _planAttach(
     // The file is kept: one item for it, naming the projects.
     return (
       operations: const [],
-      blocked: Report({
+      blocked: _titled(fix.target, {
         ReportKind.projectUnreadable: [
           ReportItem(
             fix.path,
@@ -467,9 +498,13 @@ MediaPlan _planAttach(
       if (existing == null) CreateFolder(folder),
       MoveFile(fix.path, joinPath(folder, free), role: FileRole.unsorted),
     ],
-    blocked: const Report(),
+    blocked: _titled(fix.target, const {}),
   );
 }
+
+/// The report of a plan of the title [title]: [lines] under it.
+Report _titled(String title, Map<ReportKind, List<ReportItem>> lines) =>
+    Report.grouped([ReportTitleGroup(title, Report(lines))]);
 
 /// State of one [planFix].
 final class _Planner {
@@ -541,8 +576,14 @@ final class _Planner {
     return current;
   }
 
-  void move(String from, String to, FileRole role, {bool? folder}) {
-    operations.add(MoveFile(from, to, role: role));
+  void move(
+    String from,
+    String to,
+    FileRole role, {
+    bool? folder,
+    String? version,
+  }) {
+    operations.add(MoveFile(from, to, role: role, version: version));
     moves.add((from, to));
     final key = from.toLowerCase();
     if (!(folder ?? role == FileRole.folder)) {
@@ -572,15 +613,49 @@ final class _Planner {
     return created.contains(key) || _origin.containsKey(key);
   }
 
-  void report(ReportKind kind, ReportItem item) =>
-      reported.putIfAbsent(kind, () => []).add(item);
+  /// Lines of each version (by project), reported apart from the ones of
+  /// the title.
+  final versionReports = <String, Map<ReportKind, List<ReportItem>>>{};
+
+  /// Version folder of each version organized, by project.
+  final folders = <String, String>{};
+
+  /// Reports [item] under the version [version] (its project), or under
+  /// the title.
+  void report(ReportKind kind, ReportItem item, {String? version}) =>
+      (version == null
+              ? reported
+              : versionReports.putIfAbsent(version, () => {}))
+          .putIfAbsent(kind, () => [])
+          .add(item);
 
   MediaPlan blocked(ReportKind kind, String detail) => (
     operations: const [],
-    blocked: Report({
-      kind: [ReportItem(fix.path, detail)],
-    }),
+    blocked: Report.grouped([
+      ReportTitleGroup(
+        target,
+        Report({
+          kind: [ReportItem(fix.path, detail)],
+        }),
+      ),
+    ]),
   );
+
+  /// The report of the plan: what is left as it is, by title, then by
+  /// version (every version of the fix, with the folder it ends in).
+  Report get _report => Report.grouped([
+    ReportTitleGroup(target, Report(reported), [
+      for (final v in fix.versions)
+        ReportVersionGroup(
+          v.source,
+          v.label,
+          owner: v.ownerName ?? v.owner?.toString(),
+          status: v.status,
+          folder: folders[v.source],
+          report: Report(versionReports[v.source] ?? const {}),
+        ),
+    ]),
+  ]);
 
   MediaPlan plan() {
     if (facts.unreadable.isNotEmpty) {
@@ -704,7 +779,7 @@ final class _Planner {
       _rewriteSubproject(file, to, written);
     }
     if (inPlace) _planAssets(referenced);
-    return (operations: operations, blocked: Report(reported));
+    return (operations: operations, blocked: _report);
   }
 
   /// Moves the other files of the title, flat, into its `Assets/`, after
@@ -805,12 +880,17 @@ final class _Planner {
     referenced.addAll(refs.keys);
     if (missing.isEmpty && external.isEmpty) return refs;
     if (missing.isNotEmpty) {
-      report(ReportKind.missingMedia, ReportItem(v.source, missing.join('\n')));
+      report(
+        ReportKind.missingMedia,
+        ReportItem(v.source, missing.join('\n')),
+        version: v.source,
+      );
     }
     if (external.isNotEmpty) {
       report(
         ReportKind.externalMedia,
         ReportItem(v.source, external.join('\n')),
+        version: v.source,
       );
     }
     // Forced: organized anyway, the references not found left as written.
@@ -1003,6 +1083,7 @@ final class _Planner {
             _free(v.folder, v.owner == null ? null : v.ownerName),
           );
     claimed.add(versionDir.toLowerCase());
+    folders[source] = versionDir;
     final relocated = versionDir != currentDir;
     // What the version folder holds now: its current folder, unless the
     // project moves alone into a new one.
@@ -1036,12 +1117,13 @@ final class _Planner {
     }
     if (relocated) {
       if (alone) {
-        move(current, versionDir, FileRole.folder);
+        move(current, versionDir, FileRole.folder, version: source);
       } else {
         move(
           current,
           joinPath(versionDir, p.posix.basename(source)),
           FileRole.project,
+          version: source,
         );
         final proxy = '$source$proxySuffix';
         if (_now.containsKey(proxy.toLowerCase())) {
@@ -1049,22 +1131,27 @@ final class _Planner {
             locate(proxy),
             joinPath(versionDir, p.posix.basename(proxy)),
             FileRole.proxy,
+            version: source,
           );
         }
         _moveBackups(source, versionDir);
       }
       if (p.posix.basename(versionDir) != v.folder) {
-        report(ReportKind.fileRenamed, ReportItem(versionDir, v.folder));
+        report(
+          ReportKind.fileRenamed,
+          ReportItem(versionDir, v.folder),
+          version: source,
+        );
       }
     }
     for (final folder in [media, joinPath(versionDir, rendersFolderName)]) {
       if (!exists(folder)) {
-        operations.add(CreateFolder(folder));
+        operations.add(CreateFolder(folder, version: source));
         created.add(folder.toLowerCase());
       }
     }
     for (final MapEntry(key: key, value: to) in placed.entries) {
-      _bring(files[key]!, to, keep: _shared(key, source));
+      _bring(files[key]!, to, keep: _shared(key, source), version: source);
     }
     final references = <String, String>{};
     for (final ref in project.references) {
@@ -1111,6 +1198,7 @@ final class _Planner {
           label: v.label,
           owner: v.owner,
           status: v.status,
+          version: source,
         ),
       );
     }
@@ -1127,16 +1215,25 @@ final class _Planner {
           renderFile: render,
           renderPattern: pattern,
           versionId: id != adopted ? id : null,
+          version: source,
         ),
       );
     }
     rewrittenRefs[source.toLowerCase()] = references;
     if (!mediaOnly) {
       if (v.ownerFolder case final folder? when v.owner != null) {
-        report(ReportKind.ownerFromFolder, ReportItem(path, folder));
+        report(
+          ReportKind.ownerFromFolder,
+          ReportItem(path, folder),
+          version: source,
+        );
       }
       if (v.statusFolder case final folder? when v.status != null) {
-        report(ReportKind.statusFromFolder, ReportItem(path, folder));
+        report(
+          ReportKind.statusFromFolder,
+          ReportItem(path, folder),
+          version: source,
+        );
       }
     }
     return null;
@@ -1163,6 +1260,7 @@ final class _Planner {
         joinPath(versionDir, p.posix.basename(e.path)),
         FileRole.backup,
         folder: e.isDirectory,
+        version: source,
       );
     }
   }
@@ -1198,7 +1296,13 @@ final class _Planner {
   /// Leaves the version [v], whose files are [files], as it is, reported
   /// with the [failure] it returns.
   String _leave(FixVersion v, Map<String, String> files, String failure) {
-    report(ReportKind.fixFailed, ReportItem(v.source, failure));
+    // Nothing moves: no target folder to show.
+    folders.remove(v.source);
+    report(
+      ReportKind.fixFailed,
+      ReportItem(v.source, failure),
+      version: v.source,
+    );
     pinned.addAll(files.keys);
     return failure;
   }
@@ -1241,14 +1345,19 @@ final class _Planner {
   /// Brings [file] to [to]: copied if [keep], moved otherwise; a subproject
   /// takes its proxy file along, and its references follow it once every
   /// file is placed.
-  void _bring(String file, String to, {required bool keep}) {
+  void _bring(
+    String file,
+    String to, {
+    required bool keep,
+    required String version,
+  }) {
     final now = locate(file);
     void bring(String from, String target, FileRole role) {
       if (keep) {
-        operations.add(CopyFile(from, target, role: role));
+        operations.add(CopyFile(from, target, role: role, version: version));
         created.add(target.toLowerCase());
       } else {
-        move(from, target, role);
+        move(from, target, role, version: version);
       }
     }
 
