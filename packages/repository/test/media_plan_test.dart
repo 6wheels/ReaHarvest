@@ -184,6 +184,62 @@ void main() {
       expect(plan.blocked.items[ReportKind.missingMedia], hasLength(1));
     });
 
+    test('the operations and the report keep the version of each item', () {
+      final plan = planFix(
+        organize([
+          version('$song/v1/a.rpp', 'Take'),
+          version('$song/b.rpp', 'b'),
+        ]),
+        facts(
+          files: {'$song/v1/Media/x.wav'},
+          projects: {
+            '$song/v1/a.rpp': project([r'Media\x.wav']),
+            '$song/b.rpp': project([r'v1\Media\x.wav', 'gone.wav']),
+          },
+        ),
+      );
+
+      final [take, left] = plan.blocked.groups.single.versions;
+      expect(plan.blocked.groups.single.title, song);
+      expect(plan.blocked.groups.single.report.isEmpty, isTrue);
+      expect(take.label, 'Take');
+      expect(take.folder, '$song/Versions/Take');
+      expect(take.report.isEmpty, isTrue);
+      // Left intact: no folder, and the reason under its version.
+      expect(left.folder, isNull);
+      expect(left.report.items[ReportKind.missingMedia], hasLength(1));
+      expect(plan.blocked.items[ReportKind.missingMedia], hasLength(1));
+      expect(
+        {
+          for (final op in plan.operations)
+            if (op is MoveFile) op.version,
+          for (final op in plan.operations)
+            if (op is CopyFile) op.version,
+          for (final op in plan.operations)
+            if (op is RewriteProject) op.version,
+          for (final op in plan.operations)
+            if (op is SetVersionEntries) op.version,
+        },
+        {'$song/v1/a.rpp'},
+      );
+    });
+
+    test('what belongs to no version stays under the title', () {
+      final plan = planFix(
+        organize([version('$song/a.rpp', 'a')]),
+        facts(
+          files: {'$song/x.wav', '$song/notes.txt'},
+          projects: {
+            '$song/a.rpp': project(['x.wav'], named: {'notes.txt'}),
+          },
+        ),
+      );
+
+      final group = plan.blocked.groups.single;
+      expect(group.report.items[ReportKind.referencedByPlugin], hasLength(1));
+      expect(group.versions.single.report.isEmpty, isTrue);
+    });
+
     test('a title is not moved away from what a version left uses', () {
       final plan = planFix(
         OrganizeTitle(song, 'Band/Other/Song', [
@@ -247,6 +303,24 @@ void main() {
         plan.blocked.items[ReportKind.fixFailed]!.single.detail,
         '$song/a.rpp: Name taken in its media folder: x.wav',
       );
+    });
+
+    test('a version left for a name clash shows no target folder', () {
+      final plan = planFix(
+        organize([version('$song/a.rpp', 'a'), version('$song/b.rpp', 'b')]),
+        facts(
+          files: {'$song/one/x.wav', '$song/two/x.wav', '$song/y.wav'},
+          projects: {
+            '$song/a.rpp': project([r'one\x.wav', r'two\x.wav']),
+            '$song/b.rpp': project(['y.wav']),
+          },
+        ),
+      );
+
+      final [left, organized] = plan.blocked.groups.single.versions;
+      expect(left.report.items[ReportKind.fixFailed], hasLength(1));
+      expect(left.folder, isNull);
+      expect(organized.folder, '$song/Versions/b');
     });
 
     test('a project moved into its own folder moves alone', () {
@@ -1514,6 +1588,44 @@ void main() {
       ..put('$song/old/bass.wav', 'bass')
       ..put('$song/audio/x.wav', 'x')
       ..put('$song/audio/y.wav', 'y');
+
+    test('reports what was done under its title, then its version', () async {
+      title();
+      final plan = planFix(fix, await gatherFix(storage, fix));
+
+      final report = await applyPlan(storage, plan);
+
+      final group = report.groups.single;
+      expect(group.title, song);
+      final [a, b] = group.versions;
+      expect(
+        [a.source, a.label, a.folder],
+        ['$song/a.rpp', 'a', '$song/Versions/a'],
+      );
+      expect(b.folder, '$song/Versions/b');
+      expect(a.report.items[ReportKind.mediaMoved], isNull);
+      expect(b.report.items[ReportKind.mediaMoved], hasLength(2));
+      expect(a.report.items[ReportKind.mediaCopied], hasLength(2));
+      expect(a.report.items[ReportKind.mediaNormalized], [
+        const ReportItem('$song/Versions/a/a.rpp'),
+      ]);
+      // The flat view still holds every line.
+      expect(report.items[ReportKind.mediaNormalized], hasLength(2));
+    });
+
+    test('a plan without groups reports its lines together', () async {
+      title();
+      final plan = planFix(fix, await gatherFix(storage, fix));
+
+      final report = await applyPlan(storage, (
+        operations: plan.operations,
+        blocked: const Report(),
+      ));
+
+      expect(report.groups, isEmpty);
+      expect(report.items[ReportKind.mediaMoved], hasLength(2));
+      expect(report.items[ReportKind.mediaNormalized], hasLength(2));
+    });
 
     test('makes the operations in order, one project at a time', () async {
       title();

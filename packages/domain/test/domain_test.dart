@@ -614,6 +614,124 @@ void main() {
       expect(const ReportItem('a').hashCode, const ReportItem('a').hashCode);
       expect(const ReportItem('a', 'x'), isNot(const ReportItem('a')));
     });
+
+    group('groups', () {
+      Report grouped(
+        String title,
+        String source,
+        ReportKind kind,
+        String path,
+      ) => Report.grouped([
+        ReportTitleGroup(
+          title,
+          const Report({
+            ReportKind.fileMovedToAssets: [ReportItem('t')],
+          }),
+          [
+            ReportVersionGroup(
+              source,
+              'Take',
+              owner: 'Alice',
+              status: 'final',
+              folder: 'T/Versions/Take',
+              report: Report({
+                kind: [ReportItem(path)],
+              }),
+            ),
+          ],
+        ),
+      ]);
+
+      test('are seen by the flat view, by level too', () {
+        final report =
+            grouped('T', 'T/a.rpp', ReportKind.fixFailed, 'T/a.rpp') +
+            const Report({
+              ReportKind.scanFailed: [ReportItem('z')],
+            });
+
+        expect(report.items.keys, {
+          ReportKind.fileMovedToAssets,
+          ReportKind.fixFailed,
+          ReportKind.scanFailed,
+        });
+        expect(report.hasErrors, isTrue);
+        expect(report.ungrouped.keys, {ReportKind.scanFailed});
+        expect(report.sections.map((s) => s.$1), [
+          ReportKind.scanFailed,
+          ReportKind.fixFailed,
+          ReportKind.fileMovedToAssets,
+        ]);
+      });
+
+      test('of the same title and version are merged by +', () {
+        final sum =
+            grouped('T', 'T/a.rpp', ReportKind.mediaMoved, 'x') +
+            grouped('T', 'T/a.rpp', ReportKind.mediaCopied, 'y') +
+            grouped('U', 'U/b.rpp', ReportKind.mediaMoved, 'z');
+
+        expect(sum.groups.map((g) => g.title), ['T', 'U']);
+        final merged = sum.groups.first;
+        expect(merged.report.items[ReportKind.fileMovedToAssets], hasLength(2));
+        expect(merged.versions, hasLength(1));
+        expect(merged.versions.single.label, 'Take');
+        expect(merged.versions.single.report.items.keys, {
+          ReportKind.mediaMoved,
+          ReportKind.mediaCopied,
+        });
+        // Without groups, the sum has none.
+        expect((const Report() + const Report()).groups, isEmpty);
+      });
+
+      test('a version with a new source is added to its title', () {
+        final sum =
+            grouped('T', 'T/a.rpp', ReportKind.mediaMoved, 'x') +
+            grouped('T', 'T/b.rpp', ReportKind.mediaMoved, 'y');
+
+        expect(sum.groups.single.versions.map((v) => v.source), [
+          'T/a.rpp',
+          'T/b.rpp',
+        ]);
+      });
+
+      test('are kept when the lines and header paths are mapped', () {
+        final mapped = grouped('T', 'T/a.rpp', ReportKind.mediaMoved, 'x').map(
+          (kind, item) => item.withPath('/lib/${item.path}'),
+          path: (path) => '/lib/$path',
+        );
+
+        final group = mapped.groups.single;
+        expect(group.title, '/lib/T');
+        expect(group.report.items[ReportKind.fileMovedToAssets], [
+          const ReportItem('/lib/t'),
+        ]);
+        final version = group.versions.single;
+        expect(version.folder, '/lib/T/Versions/Take');
+        expect(version.owner, 'Alice');
+        expect(version.status, 'final');
+        expect(version.source, 'T/a.rpp');
+        expect(version.report.items[ReportKind.mediaMoved], [
+          const ReportItem('/lib/x'),
+        ]);
+        // A version left as it is has no folder to map.
+        final left = Report.grouped([
+          const ReportTitleGroup('T', Report(), [
+            ReportVersionGroup('T/a.rpp', 'a'),
+          ]),
+        ]).map((kind, item) => item, path: (path) => '/lib/$path');
+        expect(left.groups.single.versions.single.folder, isNull);
+        // Without a path mapping, the headers are kept.
+        expect(const Report().map((kind, item) => item).groups, isEmpty);
+        expect(
+          grouped(
+            'T',
+            'T/a.rpp',
+            ReportKind.mediaMoved,
+            'x',
+          ).map((kind, item) => item).groups.single.title,
+          'T',
+        );
+      });
+    });
   });
 
   group('known values', () {

@@ -371,3 +371,34 @@ Future<void> runFixes(
     reason: 'batch done',
   );
 }
+
+/// Opens the version groups of the report on screen (the sections of a fix
+/// report lie in them, collapsed), then the lines count of each of its
+/// sections by label, summed over the groups: `Media moved · 2` is 2.
+Future<Map<String, int>> reportCounts(WidgetTester tester) async {
+  final groups = find.descendant(
+    of: find.byType(AlertDialog),
+    matching: find.textContaining(RegExp(r'^\d+ lines?$')),
+  );
+  for (var i = 0; i < groups.evaluate().length; i++) {
+    await tester.ensureVisible(groups.at(i));
+    await tester.tap(groups.at(i), warnIfMissed: false);
+    await tester.pumpAndSettle();
+  }
+  final counts = <String, int>{};
+  final section = RegExp(r'^(.+) · (\d+)$');
+  for (final text
+      in find
+          .descendant(of: find.byType(AlertDialog), matching: find.byType(Text))
+          .evaluate()
+          .map((e) => (e.widget as Text).data ?? '')) {
+    if (section.firstMatch(text) case final match?) {
+      counts.update(
+        match[1]!,
+        (n) => n + int.parse(match[2]!),
+        ifAbsent: () => int.parse(match[2]!),
+      );
+    }
+  }
+  return counts;
+}

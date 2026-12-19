@@ -94,7 +94,8 @@ void main() {
     final original = File(take).readAsBytesSync();
 
     await fixSection(tester, lift);
-    expect(find.text('Projects moved into their version folder · 1'), findsOne);
+    final next = await reportCounts(tester);
+    expect(next['Projects moved into their version folder'], 1);
     expect(find.textContaining(lost), findsNothing);
     expect(h.tasks.last.state, TaskState.done);
     // The take names of the project are not plugin references (#296).
@@ -171,7 +172,8 @@ void main() {
 
     // The next batch resumes that inventory instead of starting another.
     await fixSection(tester, ballad);
-    expect(find.text('Folders moved · 1'), findsOne);
+    final counts = await reportCounts(tester);
+    expect(counts['Folders moved'], 1);
     expect(find.textContaining(lost), findsNothing);
     await tapText(tester, 'Close');
     expect(
@@ -215,7 +217,8 @@ void main() {
       h.tasks.last.report!.items[ReportKind.fileLost]!.single.path,
       endsWith('01-261108_1921.wav'),
     );
-    expect(find.text('Folders moved · 1'), findsOne);
+    final counts = await reportCounts(tester);
+    expect(counts['Folders moved'], 1);
     await tapText(tester, 'Close');
     expect(
       File(h.path('Band/Artist/Live/Ballad/Versions/v1/v1.rpp')).existsSync(),
@@ -224,7 +227,8 @@ void main() {
 
     // The next batch takes a fresh inventory, holding the change: no gap.
     await fixSection(tester, lift);
-    expect(find.text('Projects moved into their version folder · 1'), findsOne);
+    final next = await reportCounts(tester);
+    expect(next['Projects moved into their version folder'], 1);
     expect(find.textContaining(lost), findsNothing);
     expect(h.tasks.last.state, TaskState.done);
     // The take names of the project are not plugin references (#296).
