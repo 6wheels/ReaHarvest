@@ -1,4 +1,4 @@
-import 'package:flutter/services.dart';
+﻿import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:reaharvest/l10n/app_localizations.dart';
@@ -200,14 +200,73 @@ void main() {
       of: v1,
       matching: find.byWidgetPredicate((w) => w is Dropdown),
     );
+    final switches = find.descendant(
+      of: v1,
+      matching: find.byType(LightSwitch),
+    );
     await tab(tester);
     expect(focusIn(fields.at(0)), isTrue, reason: 'label');
-    await tab(tester);
-    expect(focusIn(fields.at(1)), isTrue, reason: 'folder');
     await tab(tester);
     expect(focusIn(drops.at(0)), isTrue, reason: 'owner');
     await tab(tester);
     expect(focusIn(drops.at(1)), isTrue, reason: 'status');
+    await tab(tester);
+    expect(focusIn(switches), isTrue, reason: 'folder switch');
+    // The folder differs from the label: editable.
+    await tab(tester);
+    expect(focusIn(fields.at(1)), isTrue, reason: 'folder');
+    await tab(tester);
+    expect(focusIn(find.byKey(next)), isTrue, reason: 'next version');
+  });
+
+  testWidgets('a folder following its label is skipped by the tab', (
+    tester,
+  ) async {
+    const next = Key('next');
+    await pump(
+      tester,
+      SizedBox(
+        width: 700,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            VersionFields(
+              key: const Key('v1'),
+              project: 'take.rpp',
+              version: const FixVersion(
+                'A/take.rpp',
+                folder: 'Take',
+                label: 'Take',
+              ),
+              onChanged: (_) {},
+            ),
+            VersionFields(
+              key: next,
+              project: 'take2.rpp',
+              version: const FixVersion(
+                'A/take2.rpp',
+                folder: 'Take',
+                label: 'Take',
+              ),
+              onChanged: (_) {},
+            ),
+          ],
+        ),
+      ),
+    );
+    final v1 = find.byKey(const Key('v1'));
+    await tab(tester);
+    expect(
+      focusIn(find.descendant(of: v1, matching: find.byType(TextField)).first),
+      isTrue,
+      reason: 'label',
+    );
+    await tab(tester);
+    expect(
+      focusIn(find.descendant(of: v1, matching: find.byType(LightSwitch))),
+      isTrue,
+      reason: 'switch',
+    );
     await tab(tester);
     expect(focusIn(find.byKey(next)), isTrue, reason: 'next version');
   });

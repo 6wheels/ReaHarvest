@@ -163,6 +163,14 @@ bool isValidFolderName(String name) =>
     !name.endsWith(' ') &&
     !RegExp(r'[<>:"/\\|?*\x00-\x1F]').hasMatch(name);
 
+/// [name] made a valid folder name ([isValidFolderName]): each reserved
+/// character replaced by `_`, leading dots and spaces and trailing dots and
+/// spaces removed. Empty when nothing is left.
+String folderForLabel(String name) => name
+    .replaceAll(RegExp(r'[<>:"/\\|?*\x00-\x1F]'), '_')
+    .replaceFirst(RegExp(r'^[.\s]+'), '')
+    .replaceFirst(RegExp(r'[.\s]+$'), '');
+
 /// Whether [error] is a read failure (I/O error) or invalid content (bad
 /// syntax or shape): the file is then unreadable, not a bug.
 bool isReadFailure(Object error) =>

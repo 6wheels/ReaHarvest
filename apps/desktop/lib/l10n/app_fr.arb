@@ -490,6 +490,7 @@
   "toSortForceHint": "Ranger quand même les versions dont des médias manquent ou sont ailleurs, ou utilisées par un projet hors de la correction : ces références restent telles quelles, REAPER les demande à l'ouverture du projet.",
   "toSortVersionLabel": "Label",
   "toSortVersionFolder": "Dossier",
+  "toSortEditFolder": "Modifier le nom du dossier",
   "toSortVersionStatus": "Statut",
   "noMember": "Aucun membre",
   "toSortSameStatus": "Même statut pour toutes les versions",

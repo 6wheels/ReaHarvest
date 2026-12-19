@@ -230,19 +230,26 @@ FixVersion _version(
       if (status != null) statusFolder = folder;
     }
   }
+  final owner = library.members.isEmpty
+      ? null
+      : knownOwner != null
+      ? MemberId(knownOwner)
+      : member;
+  final labelFolder = folderForLabel(label);
+  final stemFolder = folderForLabel(stem);
   return FixVersion(
     source,
-    folder: isValidFolderName(label)
-        ? label
-        : isValidFolderName(stem)
-        ? stem
+    folder: labelFolder.isNotEmpty
+        ? labelFolder
+        : stemFolder.isNotEmpty
+        ? stemFolder
         : 'Version',
     label: label,
-    owner: library.members.isEmpty
-        ? null
-        : knownOwner != null
-        ? MemberId(knownOwner)
-        : member,
+    owner: owner,
+    ownerName: library.members
+        .where((m) => m.id == owner)
+        .map((m) => m.name)
+        .firstOrNull,
     status: knownStatus ?? status,
     // No member declared: no folder matched.
     ownerFolder: knownOwner == null ? memberFolder : null,

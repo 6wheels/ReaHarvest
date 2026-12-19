@@ -193,7 +193,7 @@ organizeTitle Artist/Album/Song -> Artist/Album/Song
       expect(adopted.status, 'done');
     });
 
-    test('a label that cannot name a folder: the file name', () async {
+    test('a label that cannot name a folder: made valid', () async {
       const id = '01JKNOWNVERSION0000000001';
       storage
         ..put(
@@ -213,15 +213,70 @@ organizeTitle Artist/Album/Song -> Artist/Album/Song
       final fix = await propose('Artist/Album/Song');
 
       expect(fix.versions.single.label, 'A/B');
-      expect(fix.versions.single.folder, 'v');
+      expect(fix.versions.single.folder, 'A_B');
     });
 
-    test('no valid name: a default folder name', () async {
+    test('a file name that needs trimming: the folder is trimmed', () async {
       storage.put('Artist/Album/Song/take..rpp', _project);
 
       final fix = await propose('Artist/Album/Song');
 
+      expect(fix.versions.single.label, 'take.');
+      expect(fix.versions.single.folder, 'take');
+    });
+
+    test('nothing valid left: the file name, then a default', () async {
+      const id = '01JKNOWNVERSION0000000002';
+      storage
+        ..put(
+          'Artist/Album/Song/v.rpp',
+          _project.replaceFirst(
+            '>\n',
+            '  <EXTSTATE\n    <REAHARVEST\n      VERSIONID $id\n'
+                '    >\n  >\n>\n',
+          ),
+        )
+        ..put(
+          'Artist/Album/Song/.node.json',
+          '{"nodeId":"${newUlid()}","level":"title",'
+              '"versionLabels":{"$id":".."}}',
+        );
+
+      final fix = await propose('Artist/Album/Song');
+
+      expect(fix.versions.single.folder, 'v');
+      expect(folderForLabel('..'), isEmpty);
+      expect(folderForLabel(' . '), isEmpty);
+    });
+
+    test('label and file name both empty once made valid: Version', () async {
+      storage.put('Artist/Album/Song/...rpp', _project);
+
+      final fix = await propose('Artist/Album/Song');
+
+      expect(fix.versions.single.label, '..');
       expect(fix.versions.single.folder, 'Version');
+    });
+
+    test('the folder is made valid from a label, as the plan names it', () {
+      expect(folderForLabel('Mix: v2?'), 'Mix_ v2_');
+      expect(folderForLabel('  .a/b\\c. '), 'a_b_c');
+      expect(folderForLabel('v1'), 'v1');
+      expect(isValidFolderName(folderForLabel('<>|*"')), isTrue);
+    });
+
+    test('the owner name is proposed with the owner', () async {
+      storage.put('Artist/Album/Song/Alice/a.rpp', _project);
+
+      final fix = await propose(
+        'Artist/Album/Song',
+        library: _library(members: [_alice]),
+      );
+
+      expect(fix.versions.single.owner, _alice.id);
+      expect(fix.versions.single.ownerName, 'Alice');
+      final none = await propose('Artist/Album/Song');
+      expect(none.versions.single.ownerName, isNull);
     });
 
     test('a title placed too high goes to its target', () async {

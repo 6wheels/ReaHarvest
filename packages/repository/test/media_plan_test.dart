@@ -847,6 +847,276 @@ void main() {
       }
     });
 
+    group('name of a version folder on a clash (#303)', () {
+      const versions = '$song/Versions';
+      FixVersion owned(
+        String source,
+        String folder,
+        String? name, {
+        String? ownerName,
+      }) => FixVersion(
+        source,
+        folder: folder,
+        label: folder,
+        owner: name == null ? null : MemberId(name),
+        ownerName: name == null ? null : ownerName ?? name,
+      );
+
+      MediaPlan planned(
+        List<FixVersion> list, {
+        Set<String> dirs = const {},
+        Set<String> files = const {},
+      }) => planFix(
+        organize(list),
+        facts(
+          files: files,
+          dirs: {if (dirs.isNotEmpty) versions, ...dirs},
+          projects: {for (final v in list) v.source: project(const [])},
+        ),
+      );
+
+      test('two versions of the same label, two owners: the second one is '
+          'named after its member', () {
+        final plan = planned([
+          owned('$song/a.rpp', 'v1', 'ferier'),
+          owned('$song/b.rpp', 'v1', 'bebR'),
+        ]);
+
+        expect(files(plan), [
+          'move $song/a.rpp -> $versions/v1/a.rpp',
+          'move $song/b.rpp -> $versions/v1 - bebR/b.rpp',
+        ]);
+      });
+
+      test('then the (n) variant, never a member and (n)', () {
+        final plan = planned([
+          owned('$song/a.rpp', 'v1', 'bebR'),
+          owned('$song/b.rpp', 'v1', 'bebR'),
+          owned('$song/c.rpp', 'v1', 'bebR'),
+          owned('$song/d.rpp', 'v1', 'bebR'),
+        ]);
+
+        expect(files(plan), [
+          'move $song/a.rpp -> $versions/v1/a.rpp',
+          'move $song/b.rpp -> $versions/v1 - bebR/b.rpp',
+          'move $song/c.rpp -> $versions/v1 (2)/c.rpp',
+          'move $song/d.rpp -> $versions/v1 (3)/d.rpp',
+        ]);
+      });
+
+      test('without owner, the (n) variant as before', () {
+        final plan = planned([
+          owned('$song/a.rpp', 'v1', null),
+          owned('$song/b.rpp', 'v1', null),
+        ]);
+
+        expect(files(plan), [
+          'move $song/a.rpp -> $versions/v1/a.rpp',
+          'move $song/b.rpp -> $versions/v1 (2)/b.rpp',
+        ]);
+      });
+
+      test('a folder already there is never reused nor touched', () {
+        final plan = planned(
+          [owned('$song/a.rpp', 'v1', 'bebR')],
+          dirs: {'$versions/v1', '$versions/v1/Media'},
+        );
+
+        expect(files(plan), ['move $song/a.rpp -> $versions/v1 - bebR/a.rpp']);
+        for (final op in plan.operations) {
+          switch (op) {
+            case MoveFile(:final from, :final to):
+              expect(from, isNot(startsWith('$versions/v1/')));
+              expect(to, isNot(startsWith('$versions/v1/')));
+            case CopyFile(:final to):
+            case CreateFolder(path: final to):
+              expect(to, isNot(startsWith('$versions/v1/')));
+            default:
+          }
+        }
+      });
+
+      test('both names taken, in any case: the (n) variant', () {
+        final plan = planned(
+          [owned('$song/a.rpp', 'v1', 'bebR')],
+          dirs: {'$versions/V1', '$versions/v1 - BEBR'},
+        );
+
+        expect(files(plan), ['move $song/a.rpp -> $versions/v1 (2)/a.rpp']);
+      });
+
+      test('a file of the same name in Versions is never reused', () {
+        final plan = planned(
+          [owned('$song/a.rpp', 'v1', 'bebR')],
+          dirs: {'$versions/v1'},
+          files: {'$versions/v1 - bebR'},
+        );
+
+        // The file itself goes to Assets (an other file): never a target.
+        expect(files(plan).first, 'move $song/a.rpp -> $versions/v1 (2)/a.rpp');
+        expect(
+          files(plan).where((f) => f.endsWith('-> $versions/v1 - bebR')),
+          isEmpty,
+        );
+        expect(
+          files(plan).where((f) => f.contains('-> $versions/v1 - bebR/')),
+          isEmpty,
+        );
+      });
+
+      test('a reserved name gets (n), not the member', () {
+        for (final name in ['Media', 'renders', 'Backups', 'Versions']) {
+          final plan = planned([
+            owned('$song/a.rpp', name, 'bebR'),
+            owned('$song/b.rpp', name, 'ferier'),
+          ]);
+
+          expect(files(plan), [
+            'move $song/a.rpp -> $versions/$name (2)/a.rpp',
+            'move $song/b.rpp -> $versions/$name (3)/b.rpp',
+          ], reason: name);
+        }
+      });
+
+      test('the member name is made valid; unusable, the (n) variant', () {
+        final plan = planned([
+          owned('$song/a.rpp', 'v1', 'x'),
+          owned('$song/b.rpp', 'v1', 'y', ownerName: 'a/b:c'),
+          owned('$song/c.rpp', 'v1', 'z', ownerName: '..'),
+          owned('$song/d.rpp', 'v1', 'w', ownerName: ' Sam. '),
+        ]);
+
+        expect(files(plan), [
+          'move $song/a.rpp -> $versions/v1/a.rpp',
+          'move $song/b.rpp -> $versions/v1 - a_b_c/b.rpp',
+          'move $song/c.rpp -> $versions/v1 (2)/c.rpp',
+          'move $song/d.rpp -> $versions/v1 - Sam/d.rpp',
+        ]);
+      });
+
+      test('no two versions get the same folder, whatever the case and the '
+          'order, and none an existing one', () {
+        final owners = <(String?, String?)>[
+          ('bebR', 'bebR'),
+          ('BEBR', 'bebR'),
+          ('ferier', 'ferier'),
+          (null, null),
+          ('bebR', 'bebR'),
+          ('ferier', 'ferier'),
+        ];
+        const existing = {'v1', 'V1 - FERIER', 'v1 (3)'};
+        for (var shift = 0; shift < owners.length; shift++) {
+          final order = [...owners.skip(shift), ...owners.take(shift)];
+          final plan = planned(
+            [
+              for (final (i, (name, shown)) in order.indexed)
+                owned(
+                  '$song/p$i.rpp',
+                  i.isEven ? 'v1' : 'V1',
+                  name,
+                  ownerName: shown,
+                ),
+            ],
+            dirs: {for (final d in existing) '$versions/$d'},
+          );
+          final targets = [
+            for (final op in plan.operations)
+              if (op is MoveFile && op.role == FileRole.project)
+                op.to.substring(0, op.to.lastIndexOf('/')).toLowerCase(),
+          ];
+
+          expect(targets, hasLength(order.length), reason: '$order');
+          expect(targets.toSet(), hasLength(targets.length), reason: '$order');
+          for (final d in existing) {
+            expect(
+              targets,
+              isNot(contains('$versions/$d'.toLowerCase())),
+              reason: '$order',
+            );
+          }
+        }
+      });
+
+      FixVersion inFolder(String name, String? member, {String? ownerName}) =>
+          owned('$versions/$name/a.rpp', 'v1', member, ownerName: ownerName);
+      MediaPlan plannedIn(String name, String? member, {String? ownerName}) =>
+          planFix(
+            organize([inFolder(name, member, ownerName: ownerName)]),
+            facts(
+              dirs: {versions, '$versions/$name'},
+              projects: {'$versions/$name/a.rpp': project(const [])},
+            ),
+          );
+
+      test('a version stays in <folder> - <its member>, in any case', () {
+        for (final name in ['v1 - bebR', 'V1 - BEBR']) {
+          final plan = plannedIn(name, 'bebR');
+
+          expect(files(plan), isEmpty, reason: name);
+          expect(plan.blocked.items[ReportKind.fileRenamed], isNull);
+        }
+      });
+
+      test('a version does not stay in the folder of another member', () {
+        final plan = plannedIn('v1 - bebR', 'ferier');
+
+        expect(files(plan), ['move $versions/v1 - bebR -> $versions/v1']);
+      });
+
+      test('a version without owner does not stay in a member folder', () {
+        final plan = plannedIn('v1 - bebR', null);
+
+        expect(files(plan), ['move $versions/v1 - bebR -> $versions/v1']);
+      });
+
+      test('<folder> - <member> (n) is not its folder', () {
+        for (final name in ['v1 - bebR (2)', 'v1 - bebR (3)']) {
+          final plan = plannedIn(name, 'bebR');
+
+          expect(files(plan), [
+            'move $versions/$name -> $versions/v1',
+          ], reason: name);
+        }
+      });
+
+      test('a member suffix is not a folder of a reserved name', () {
+        final plan = planFix(
+          organize([owned('$versions/Media - bebR/a.rpp', 'Media', 'bebR')]),
+          facts(
+            dirs: {versions, '$versions/Media - bebR'},
+            projects: {'$versions/Media - bebR/a.rpp': project(const [])},
+          ),
+        );
+
+        expect(files(plan), [
+          'move $versions/Media - bebR -> $versions/Media (2)',
+        ]);
+      });
+
+      test('organized twice, versions of the same label stay where they '
+          'are', () {
+        const one = '$versions/v1';
+        const two = '$versions/v1 - bebR';
+        List<String> planAgain(List<FixVersion> list) => files(
+          planFix(
+            organize(list),
+            facts(
+              dirs: {versions, one, two},
+              projects: {
+                '$one/a.rpp': project(const []),
+                '$two/b.rpp': project(const []),
+              },
+            ),
+          ),
+        );
+        final a = owned('$one/a.rpp', 'v1', 'ferier');
+        final b = owned('$two/b.rpp', 'v1', 'bebR');
+
+        expect(planAgain([a, b]), isEmpty);
+        expect(planAgain([b, a]), isEmpty);
+      });
+    });
+
     group('render folder and backups (#263)', () {
       /// Render folder and pattern written by each project rewrite of
       /// [plan], by path.

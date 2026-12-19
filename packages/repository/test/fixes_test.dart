@@ -1109,6 +1109,33 @@ void main() {
       status: 'mixing',
     );
     expect('$chosen', 'a/b.rpp -> F, L, m, mixing');
+    // The name of the owner follows it, and only it.
+    expect(chosen.ownerName, isNull);
+    final named = v.withChoices(
+      folder: 'F',
+      label: 'L',
+      owner: const MemberId('m'),
+      ownerName: 'Max',
+    );
+    expect(named.ownerName, 'Max');
+    // Kept while the owner is, never given to another owner.
+    final kept = named.withChoices(
+      folder: 'F',
+      label: 'L',
+      owner: const MemberId('m'),
+      status: 'mixing',
+    );
+    expect(kept.ownerName, 'Max');
+    expect(
+      named
+          .withChoices(folder: 'F', label: 'L', owner: const MemberId('x'))
+          .ownerName,
+      isNull,
+    );
+    expect(
+      v.withChoices(folder: 'F', label: 'L', ownerName: 'Max').ownerName,
+      isNull,
+    );
     // The folder of a value kept only.
     expect(chosen.ownerFolder, 'a/m');
     expect(chosen.statusFolder, isNull);

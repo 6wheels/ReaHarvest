@@ -13,6 +13,7 @@ final class FixVersion {
     required this.folder,
     required this.label,
     this.owner,
+    this.ownerName,
     this.status,
     this.ownerFolder,
     this.statusFolder,
@@ -22,7 +23,8 @@ final class FixVersion {
   final String source;
 
   /// Name of its version folder in the target title (its file keeps its
-  /// name); a free `name (n)` variant if taken.
+  /// name); on a clash `<folder> - <ownerName>` when it has an owner, then
+  /// a free `name (n)` variant (SPEC §5.8 step 4).
   final String folder;
 
   /// Its label (SPEC §4.2).
@@ -30,6 +32,10 @@ final class FixVersion {
 
   /// Its owner; null when the library declares no members.
   final MemberId? owner;
+
+  /// Name of [owner], used to name its folder on a clash; null without
+  /// owner.
+  final String? ownerName;
 
   /// Its status, if any (SPEC §5.9).
   final String? status;
@@ -49,12 +55,17 @@ final class FixVersion {
     required String folder,
     required String label,
     MemberId? owner,
+    String? ownerName,
     String? status,
   }) => FixVersion(
     source,
     folder: folder,
     label: label,
     owner: owner,
+    // The name of the owner kept while the owner is: never another's.
+    ownerName: owner == null
+        ? null
+        : ownerName ?? (owner == this.owner ? this.ownerName : null),
     status: status,
     ownerFolder: owner == this.owner ? ownerFolder : null,
     statusFolder: status == this.status ? statusFolder : null,
