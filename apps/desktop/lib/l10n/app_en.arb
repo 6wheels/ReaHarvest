@@ -166,6 +166,7 @@
   "sortHint": "The project moves into this title, with its media, and its media paths are updated.",
   "invalidFolderName": "Invalid folder name",
   "invalidLevelName": "Invalid level name",
+  "reservedLevelName": "Name reserved by the application",
   "toAdoptHint": "ReaHarvest does not know these versions yet. Adopting one writes its identity into the project.",
   "versionLabel": "Label",
   "adopt": "Adopt",

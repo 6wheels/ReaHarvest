@@ -148,6 +148,7 @@
   "sortHint": "Le projet est déplacé dans ce titre avec ses médias, et les chemins de ses médias sont mis à jour.",
   "invalidFolderName": "Nom de dossier invalide",
   "invalidLevelName": "Nom de niveau invalide",
+  "reservedLevelName": "Nom réservé par l'application",
   "toAdoptHint": "ReaHarvest ne connaît pas encore ces versions. Adopter une version inscrit son identité dans le projet.",
   "versionLabel": "Libellé",
   "adopt": "Adopter",
