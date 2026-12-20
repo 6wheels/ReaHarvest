@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:reaharvest_domain/reaharvest_domain.dart';
 import 'package:reaharvest_library/reaharvest_library.dart' show LibraryEntry;
 import 'package:reaharvest_repository/reaharvest_repository.dart'
-    show isValidFolderName;
+    show isReservedOutsideTitle, isValidFolderName;
 
 import '../../l10n/app_localizations.dart';
 import '../../state/library_catalog.dart';
@@ -191,8 +191,17 @@ class _AddValueState extends State<_AddValue> {
 
   bool get _valid {
     final name = _controller.text.trim();
-    return isValidFolderName(name) && !widget.taken.contains(name);
+    return isValidFolderName(name) &&
+        !isReservedOutsideTitle(name) &&
+        !widget.taken.contains(name);
   }
+
+  /// The error shown for the typed name: reserved names (SPEC §3.2) have
+  /// their own message.
+  String _error(AppLocalizations l10n) =>
+      isReservedOutsideTitle(_controller.text.trim())
+      ? l10n.reservedLevelName
+      : l10n.invalidLevelName;
 
   void _add() {
     if (!_valid) return;
@@ -210,7 +219,7 @@ class _AddValueState extends State<_AddValue> {
       hintText: widget.label,
       errorText: _controller.text.trim().isEmpty || _valid
           ? null
-          : AppLocalizations.of(context).invalidLevelName,
+          : _error(AppLocalizations.of(context)),
       prefixIcon: const Icon(Icons.add_rounded, size: IconSize.m),
       prefixIconConstraints: const BoxConstraints(minWidth: IconSize.action),
       border: InputBorder.none,
