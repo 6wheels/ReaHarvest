@@ -46,6 +46,10 @@ abstract interface class RepositoryStorage {
   /// everything below it (explicit purge only, SPEC §5.4).
   Future<void> delete(String path);
 
+  /// Removes the folder [path] only when it is empty: throws, removing
+  /// nothing, when it holds anything (never recursive, SPEC §5.8 step 5).
+  Future<void> deleteEmptyDirectory(String path);
+
   /// Sets the modification date of the file [path] (a project rewritten by
   /// the migration keeps its version date, SPEC §4.2).
   Future<void> setModified(String path, DateTime modified);

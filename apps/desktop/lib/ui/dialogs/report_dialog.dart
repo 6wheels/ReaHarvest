@@ -4,6 +4,7 @@ import 'package:reaharvest_domain/reaharvest_domain.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/app_theme.dart';
 import '../kit/kit.dart';
+import '../common/formats.dart';
 import '../common/layout_labels.dart';
 
 /// Width of the dialog.
@@ -57,6 +58,11 @@ String reportKindLabel(AppLocalizations l10n, ReportKind kind) =>
       ReportKind.referencedByPlugin => l10n.reportReferencedByPlugin,
       ReportKind.otherFile => l10n.reportOtherFile,
       ReportKind.fileMovedToAssets => l10n.reportFileMovedToAssets,
+      ReportKind.leftover => l10n.reportLeftover,
+      ReportKind.leftoverUnsorted => l10n.reportLeftoverUnsorted,
+      ReportKind.folderRemoved => l10n.reportFolderRemoved,
+      ReportKind.folderKept => l10n.reportFolderKept,
+      ReportKind.leftoversKept => l10n.reportLeftoversKept,
       ReportKind.referencedByProject => l10n.reportReferencedByProject,
       ReportKind.projectUnreadable => l10n.reportProjectUnreadable,
       ReportKind.libraryUnavailable => l10n.reportLibraryUnavailable,
@@ -69,6 +75,13 @@ String reportKindLabel(AppLocalizations l10n, ReportKind kind) =>
       ReportKind.statusFromFolder => l10n.reportStatusFromFolder,
       ReportKind.fixUndone => l10n.reportFixUndone,
     };
+
+/// The [detail] of a line of [kind] as shown: the size of a leftover (its
+/// bytes in the report), else as it is.
+String reportDetail(ReportKind kind, String detail) =>
+    kind == ReportKind.leftover
+    ? formatSize(int.tryParse(detail) ?? 0)
+    : detail;
 
 class _ReportDialog extends StatelessWidget {
   const _ReportDialog(this.title, this.report, this.subject);
@@ -221,6 +234,11 @@ List<Widget> reportSections(BuildContext context, Report report) {
               padding: const EdgeInsets.only(bottom: Space.xs),
               child: Text(l10n.reportOtherFileHint, style: muted),
             ),
+          if (kind == ReportKind.leftover)
+            Padding(
+              padding: const EdgeInsets.only(bottom: Space.xs),
+              child: Text(l10n.reportLeftoverHint, style: muted),
+            ),
           for (final item in items)
             Padding(
               padding: const EdgeInsets.only(bottom: Space.xs),
@@ -230,7 +248,10 @@ List<Widget> reportSections(BuildContext context, Report report) {
                   style: context.type.caption,
                   children: [
                     if (item.detail case final detail?)
-                      TextSpan(text: '\n$detail', style: muted),
+                      TextSpan(
+                        text: '\n${reportDetail(kind, detail)}',
+                        style: muted,
+                      ),
                     if (item.level case final level?)
                       TextSpan(
                         text: _expectedLevelText(l10n, level),

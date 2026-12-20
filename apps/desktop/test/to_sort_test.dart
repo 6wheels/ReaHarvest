@@ -926,6 +926,56 @@ organizeTitle Jazz/Song -> Jazz/_Unassigned/Song, forced
     );
   });
 
+  testWidgets('lists the leftovers of a title with their size, previews '
+      'their cleaning (#304)', (tester) async {
+    const song = 'Artist/Album/Song';
+    await pump(tester, [
+      band(
+        candidates: [
+          ScanCandidate(
+            root: song,
+            title: song,
+            versions: [_version('Versions/v1/v1.rpp')],
+            issues: const Report({
+              ReportKind.leftover: [
+                ReportItem('$song/Drafting', '2048'),
+                ReportItem('$song/x.reapeaks', '12'),
+              ],
+            }),
+          ),
+        ],
+      ),
+    ]);
+
+    expect(find.text('Leftovers · 2'), findsOne);
+    expect(find.text('  Drafting · 2.0 KB'), findsOne);
+    expect(find.text('  x.reapeaks · 12 B'), findsOne);
+
+    migration.plans = {
+      song: (
+        operations: const [
+          CreateFolder('$song/Unsorted'),
+          MoveFile(
+            '$song/Drafting',
+            '$song/Unsorted/Drafting',
+            role: FileRole.leftover,
+          ),
+          RemoveFolder('$song/Empty'),
+        ],
+        blocked: const Report(),
+      ),
+    };
+    await tester.tap(find.text('Fix…'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(song));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Move $song/Drafting → $song/Unsorted/Drafting'),
+      findsOne,
+    );
+    expect(find.text('Remove the empty folder $song/Empty'), findsOne);
+  });
+
   testWidgets('previews the plan of a title by version', (tester) async {
     await pump(tester, [
       band(candidates: [_composed]),

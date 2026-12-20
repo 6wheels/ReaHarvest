@@ -171,6 +171,7 @@ final class Version {
     this.media = const [],
     this.recordPath,
     this.renderFile,
+    this.namedFiles = const [],
   });
 
   /// Path of the `.RPP` relative to the title folder, `/`-separated:
@@ -224,6 +225,12 @@ final class Version {
   /// Render target (`RENDER_FILE`) as written; null when absent or unknown.
   final String? renderFile;
 
+  /// Names of the files of its title folder that the project names outside
+  /// its media references (a plugin state, SPEC §4.3), as found when the
+  /// project was read: such a file is never a leftover (SPEC §5.8 step 3);
+  /// empty when unknown.
+  final List<String> namedFiles;
+
   bool get isAdopted => metadata != null;
 
   /// [fileName] as shown: below the `Versions/` folder of a layout title
@@ -263,6 +270,7 @@ final class Version {
     media: media,
     recordPath: recordPath,
     renderFile: renderFile,
+    namedFiles: namedFiles,
   );
 
   /// Version identity used for statuses: the version id, or [fileName] when

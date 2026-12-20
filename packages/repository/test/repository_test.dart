@@ -74,6 +74,10 @@ final class CountingStorage implements RepositoryStorage {
   Future<void> delete(String path) => inner.delete(path);
 
   @override
+  Future<void> deleteEmptyDirectory(String path) =>
+      inner.deleteEmptyDirectory(path);
+
+  @override
   Future<void> setModified(String path, DateTime modified) =>
       inner.setModified(path, modified);
 }
@@ -143,6 +147,20 @@ void main() {
         () => storage.move('a/b/c.txt', 'a/.trash/c.txt'),
         throwsA(isA<FileSystemException>()),
       );
+    });
+
+    test('removes an empty folder only (#304)', () async {
+      await storage.createDirectory('a/empty');
+      await storage.write('a/full/x.txt', Stream.value(utf8.encode('x')));
+
+      await storage.deleteEmptyDirectory('a/empty');
+      await expectLater(
+        storage.deleteEmptyDirectory('a/full'),
+        throwsA(isA<FileSystemException>()),
+      );
+
+      expect(await storage.stat('a/empty'), isNull);
+      expect(exists('a/full/x.txt'), isTrue);
     });
 
     test('appends to a file, created with its folders', () async {
@@ -744,6 +762,155 @@ void main() {
       expect(result.issues.items[ReportKind.otherFile], [
         const ReportItem('band/album/song/score.pdf'),
       ]);
+    });
+
+    group('leftovers (#304)', () {
+      const title = 'band/album/song';
+      // References a take, and names an impulse response in a plugin state.
+      const project = '''
+<REAPER_PROJECT 0.1 "7.0" 0
+  RECORD_PATH "Media" ""
+  <TRACK
+    <ITEM
+      <SOURCE WAVE
+        FILE "..\\..\\takes\\used.wav"
+      >
+    >
+    <FXCHAIN
+      <VST "VST: ReaVerb" reaverb.dll 0 "" 0
+        hall.wav
+      >
+    >
+  >
+>
+''';
+
+      void dir(String path) =>
+          Directory(p.joinAll([root.path, ...path.split('/')]))
+              .createSync(recursive: true);
+
+      List<ReportItem>? leftovers(ScanResult result) =>
+          result.issues.items[ReportKind.leftover];
+
+      test('are reported with their size, the kept files aside', () async {
+        final lib = library(Layout.classic());
+        put('$title/Versions/v1/v1.rpp', project);
+        put('$title/x.reapeaks', 'peaks');
+        put('$title/Drafting/old.wav', 'abc');
+        put('$title/Drafting/sub/p.reapeaks', 'de');
+        dir('$title/Empty/inner');
+        put('$title/Versions/stray/n.reapeaks', 'n');
+        put('$title/Versions/y.reapeaks', 'y');
+        // Kept: referenced, named by a plugin, an other file, system and
+        // node files, the reserved folders, a project and what is beside.
+        put('$title/takes/used.wav', 'u');
+        put('$title/plugins/hall.wav', 'h');
+        put('$title/score.pdf', 's');
+        put('$title/desktop.ini', 'd');
+        put('$title/Assets/a.wav', 'a');
+        put('$title/Unsorted/b.wav', 'b');
+        put('$title/.trash/c.wav', 'c');
+        put('$title/Blocked/q.rpp', unknown);
+        put('$title/Blocked/q.reapeaks', 'q');
+
+        final result = await scan(storage, lib);
+
+        expect(leftovers(result), [
+          const ReportItem('$title/Drafting', '5'),
+          const ReportItem('$title/Empty', '0'),
+          const ReportItem('$title/Versions/stray', '1'),
+          const ReportItem('$title/Versions/y.reapeaks', '1'),
+          const ReportItem('$title/x.reapeaks', '5'),
+        ]);
+        final v1 = result.titles.single.versions.single;
+        expect(v1.namedFiles, ['hall.wav']);
+        // The title scan finds the same.
+        final again = await scanTitle(
+          storage,
+          lib,
+          result.titles.single,
+          stored: result,
+        );
+        expect(again.issues.items[ReportKind.leftover], leftovers(result));
+      });
+
+      test('the names a plugin holds are kept with the version', () async {
+        final lib = library(Layout.classic());
+        put('$title/Versions/v1/v1.rpp', project);
+        put('$title/plugins/hall.wav', 'h');
+        final counting = CountingStorage(storage);
+        final first = await scan(counting, lib);
+        counting.reads.clear();
+
+        final second = await scan(counting, lib, previous: first);
+
+        expect(counting.reads, isNot(contains('$title/Versions/v1/v1.rpp')));
+        expect(second.titles.single.versions.single.namedFiles, ['hall.wav']);
+        expect(leftovers(second), isNull);
+      });
+
+      test('a project beside them keeps them in place', () async {
+        final lib = library(Layout.classic());
+        put('$title/loose.rpp', unknown);
+        put('$title/loose.reapeaks', 'l');
+        dir('$title/Empty');
+        put('$title/Versions/v1/v1.rpp', unknown);
+        put('$title/Versions/v2.rpp', unknown);
+        put('$title/Versions/v2.reapeaks', 'l');
+
+        final result = await scan(storage, lib);
+
+        expect(leftovers(result), isNull);
+      });
+
+      test('an unreadable project keeps what is around it', () async {
+        final lib = library(Layout.classic());
+        const bad = '<REAPER_PROJECT  <TRACK';
+        put('$title/Versions/v1/v1.rpp', unknown);
+        put('$title/Old/bad.rpp', bad);
+        put('$title/Old/x.reapeaks', 'x');
+        dir('$title/Old/empty');
+        put('$title/y.reapeaks', 'y');
+
+        final inFolder = await scan(storage, lib);
+        put('$title/root.rpp', bad);
+        final atRoot = await scan(storage, lib);
+
+        expect(inFolder.corrupted, contains('$title/Old/bad.rpp'));
+        expect(leftovers(inFolder), [
+          const ReportItem('$title/y.reapeaks', '1'),
+        ]);
+        // Beside it, every entry of the title folder stays.
+        expect(leftovers(atRoot), isNull);
+      });
+
+      test('a title whose leftovers are in Unsorted is not listed', () async {
+        final lib = library(Layout.classic());
+        put('$title/Versions/v1/v1.rpp', blankProject);
+        put('$title/Versions/v1/Media/.keep.wav', '');
+        put('$title/Unsorted/Drafting/x.reapeaks', 'x');
+        put('$title/Unsorted/old.wav', 'o');
+
+        final result = await scan(storage, lib);
+
+        expect(leftovers(result), isNull);
+        expect(
+          result.candidates.single.issues.items.keys.where(
+            (k) => !mediaKinds.contains(k),
+          ),
+          isEmpty,
+        );
+      });
+
+      test('none above the title level', () async {
+        final lib = library(Layout.classic());
+        put('band/loose.rpp', unknown);
+        put('band/loose.reapeaks', 'l');
+
+        final result = await scan(storage, lib);
+
+        expect(leftovers(result), isNull);
+      });
     });
 
     test('a free tree reports no file outside any title', () async {

@@ -74,9 +74,12 @@ Future<bool> _sameContent(RepositoryStorage storage, String a, String b) async {
 ///   with the date of the line; the content it had, unless it is already
 ///   the one of the copy, is kept first under `<migration>/replaced/`;
 /// - a created file still there is moved to `<migration>/undone/`, unless
-///   an earlier move of the fix, already undone, put a file back there.
+///   an earlier move of the fix, already undone, put a file back there;
+/// - a folder removed by the fix is created again;
+/// - a folder created by the fix is removed when it is empty, left in
+///   place otherwise.
 ///
-/// Nothing is deleted. Each step can be repeated: an interrupted undo is
+/// No file is deleted. Each step can be repeated: an interrupted undo is
 /// run again from the start. Throws before any change if a rewrite has no
 /// copy or a line names a path outside the library (a copy outside the
 /// migration folder); throws, leaving the fix to undo, if a step fails.
@@ -94,7 +97,10 @@ Future<Report> undoFix(
       case {'op': 'move', 'from': final String from, 'to': final String to}:
         _checkInLibrary(from);
         _checkInLibrary(to);
-      case {'op': 'create', 'path': final String path}:
+      case {
+        'op': 'create' || 'createDir' || 'removeDir',
+        'path': final String path,
+      }:
         _checkInLibrary(path);
       case {
         'op': 'rewrite',
@@ -164,6 +170,23 @@ Future<Report> undoFix(
             path,
             await freePath(storage, '${migration.folder}/undone/$path'),
           );
+        }
+      case {'op': 'removeDir', 'path': final String path}:
+        // Created again where its folder is (already there on a resumed
+        // undo); on a resumed undo, its folder may be moved back already.
+        final parent = parentOf(path);
+        if (parent.isEmpty || await storage.stat(parent) != null) {
+          await storage.createDirectory(path);
+        }
+      case {'op': 'createDir', 'path': final String path}:
+        // Removed only when empty: a file put there since stays with it.
+        if (await storage.stat(path) case StorageEntry(isDirectory: true)
+            when (await storage.list(path)).isEmpty) {
+          try {
+            await storage.deleteEmptyDirectory(path);
+          } on Object {
+            // A file came in since its check: the folder stays, with it.
+          }
         }
     }
   }

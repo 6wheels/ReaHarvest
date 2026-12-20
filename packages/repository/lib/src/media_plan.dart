@@ -3,6 +3,7 @@ import 'package:reaharvest_domain/reaharvest_domain.dart';
 
 import 'conventions.dart';
 import 'fixes.dart';
+import 'leftovers.dart';
 import 'library_path.dart';
 import 'node_file.dart';
 import 'scaffold.dart';
@@ -65,7 +66,17 @@ final class FixFacts {
     this.unsortedNames = const {},
     this.titles = const {},
     this.missingParents = const {},
+    this.others = const {},
+    this.othersUnreadable = const {},
   });
+
+  /// Facts of the other projects of the title folder the fix cleans of its
+  /// leftovers (#304), outside the fix, by path: what they use stays.
+  final Map<String, ProjectFacts> others;
+
+  /// Those of [others] that cannot be read, by path, with the reason: the
+  /// title is then not cleaned.
+  final Map<String, String> othersUnreadable;
 
   /// Lowercase paths of the titles holding an `Unsorted` folder on the way
   /// to a file of the fix: only there is `Unsorted` a reserved folder.
@@ -86,6 +97,8 @@ final class FixFacts {
     unsortedNames: unsortedNames,
     titles: titles,
     missingParents: missingParents,
+    others: others,
+    othersUnreadable: othersUnreadable,
   );
 
   /// Every entry of the folder of the fix (its candidate root, or the
@@ -137,8 +150,18 @@ final class FixFacts {
 /// What a moved or copied file is, for the report: [unsorted] for a file
 /// found outside any title, moved into the `Unsorted/` folder of a title;
 /// [asset] for an other file, moved into the `Assets/` of its title;
-/// [backup] for a REAPER backup of a project, file or folder, moved with it.
-enum FileRole { media, proxy, project, folder, unsorted, asset, backup }
+/// [backup] for a REAPER backup of a project, file or folder, moved with it;
+/// [leftover] for a leftover of a title folder, moved into its `Unsorted/`.
+enum FileRole {
+  media,
+  proxy,
+  project,
+  folder,
+  unsorted,
+  asset,
+  backup,
+  leftover,
+}
 
 /// One operation of a [MediaPlan], applied in order.
 sealed class MediaOperation {
@@ -199,6 +222,17 @@ final class CreateFolder extends MediaOperation {
 
   @override
   String toString() => 'create $path/';
+}
+
+/// Removes the folder [path], left without file by the fix, when it is
+/// still empty (SPEC §5.8 step 5).
+final class RemoveFolder extends MediaOperation {
+  const RemoveFolder(this.path);
+
+  final String path;
+
+  @override
+  String toString() => 'remove $path/';
 }
 
 /// Creates the title [dir]: its node file, at the layout [level].
@@ -295,8 +329,9 @@ final class RewriteProject extends MediaOperation {
 /// its reason ([ReportKind.missingMedia], [ReportKind.externalMedia],
 /// [ReportKind.referencedByPlugin], [ReportKind.referencedByProject],
 /// [ReportKind.projectUnreadable], [ReportKind.targetExists],
-/// [ReportKind.fixFailed]), and the owners and statuses proposed from a
-/// folder name ([ReportKind.ownerFromFolder], [ReportKind.statusFromFolder]).
+/// [ReportKind.fixFailed], [ReportKind.leftoversKept]), and the owners and
+/// statuses proposed from a folder name ([ReportKind.ownerFromFolder],
+/// [ReportKind.statusFromFolder]).
 typedef MediaPlan = ({List<MediaOperation> operations, Report blocked});
 
 /// Counts of a [MediaPlan], for its preview.
@@ -311,6 +346,7 @@ const blockingKinds = {
   ReportKind.projectUnreadable,
   ReportKind.targetExists,
   ReportKind.fixFailed,
+  ReportKind.leftoversKept,
 };
 
 /// Counts of [plan]: media moved, media copied, projects rewritten and
@@ -779,7 +815,137 @@ final class _Planner {
       _rewriteSubproject(file, to, written);
     }
     if (inPlace) _planAssets(referenced);
+    if (inPlace ? root : fix.sourceTitle case final title?) {
+      _planLeftovers(title, referenced);
+    }
     return (operations: operations, blocked: _report);
+  }
+
+  /// Cleans the title folder [title] (its path before the plan) of its
+  /// leftovers ([titleLeftovers]) once every other operation is planned
+  /// (SPEC §3.2, §5.8 step 4, #304): each one holding a file is moved,
+  /// whole, into the `Unsorted/` folder of the title (created if missing),
+  /// under a free `name (n)` variant of its name; each one holding no file
+  /// is removed, the folders below it first. Kept: the files a project of
+  /// the title (of the fix or not, [FixFacts.others]) references or names,
+  /// those a project outside the fix uses, the other files ([isOtherFile])
+  /// left. Nothing is cleaned while a project of the title is not read
+  /// (what it uses is unknown), nothing is moved while a file named
+  /// `Unsorted` lies in the title: the leftovers are then left where they
+  /// are, and the title reported with the reason
+  /// ([ReportKind.leftoversKept]).
+  void _planLeftovers(String title, Set<String> referenced) {
+    final dir = locate(title);
+    final unread = {
+      ...facts.othersUnreadable.keys,
+      for (final e in facts.entries)
+        if (!e.isDirectory &&
+            isProjectFile(e.path) &&
+            isWithin(e.path, title) &&
+            !facts.projects.containsKey(e.path) &&
+            !facts.others.containsKey(e.path) &&
+            !facts.othersUnreadable.containsKey(e.path) &&
+            !relativeTo(
+              title,
+              e.path,
+            ).split('/').any((s) => isSetAsideFolder(s) || isExcludedFolder(s)))
+          e.path,
+    };
+    if (unread.isNotEmpty) {
+      report(
+        ReportKind.leftoversKept,
+        ReportItem(
+          dir,
+          'A project of the title is not read: '
+          '${(unread.toList()..sort()).join(', ')}',
+        ),
+      );
+      return;
+    }
+    final named = {
+      for (final project in [...facts.projects.values, ...facts.others.values])
+        for (final name in project.namedFiles) name.toLowerCase(),
+    };
+    final used = {
+      ...referenced,
+      for (final MapEntry(key: path, value: project) in facts.others.entries)
+        for (final ref in project.references)
+          ?resolveReference(parentOf(path), ref)?.toLowerCase(),
+    };
+    // The entries of the title once the operations planned so far are
+    // made, by current path, with their path before the plan.
+    final origins = <String, String>{};
+    final tree = <TitleEntry>[];
+    for (final e in facts.entries) {
+      if (!isWithin(e.path, title)) continue;
+      final now = locate(e.path);
+      if (!isWithin(now, dir)) continue;
+      origins[now] = e.path;
+      tree.add((path: now, isDirectory: e.isDirectory, size: e.size));
+    }
+    bool kept(String file) {
+      final origin = origins[file]!.toLowerCase();
+      return isOtherFile(dir, file) ||
+          used.contains(origin) ||
+          usedBy.containsKey(origin) ||
+          named.contains(p.posix.basename(file).toLowerCase());
+    }
+
+    final leftovers = titleLeftovers(dir, tree, kept);
+    String? unsorted;
+    var blocked = false;
+    final names = <String>{};
+    for (final e in tree) {
+      if (parentOf(e.path).toLowerCase() == dir.toLowerCase() &&
+          p.posix.basename(e.path).toLowerCase() ==
+              unsortedFolderName.toLowerCase()) {
+        if (e.isDirectory) {
+          unsorted = e.path;
+        } else {
+          blocked = true;
+        }
+      }
+    }
+    for (final e in tree) {
+      if (unsorted != null && parentOf(e.path) == unsorted) {
+        names.add(p.posix.basename(e.path).toLowerCase());
+      }
+    }
+    final folder = unsorted ?? joinPath(dir, unsortedFolderName);
+    if (blocked && leftovers.any((l) => !l.empty)) {
+      report(
+        ReportKind.leftoversKept,
+        ReportItem(dir, 'A file named $unsortedFolderName is in $dir'),
+      );
+    }
+    for (final leftover in leftovers) {
+      if (leftover.empty) {
+        for (final path in [...leftover.folders, leftover.path]) {
+          operations.add(RemoveFolder(path));
+        }
+        continue;
+      }
+      if (blocked) continue;
+      if (!exists(folder)) {
+        operations.add(CreateFolder(folder));
+        created.add(folder.toLowerCase());
+      }
+      final name = p.posix.basename(leftover.path);
+      final stem = leftover.isDirectory
+          ? name
+          : p.posix.basenameWithoutExtension(name);
+      final ext = leftover.isDirectory ? '' : p.posix.extension(name);
+      var free = name;
+      for (var i = 2; !names.add(free.toLowerCase()); i++) {
+        free = '$stem ($i)$ext';
+      }
+      move(
+        leftover.path,
+        joinPath(folder, free),
+        FileRole.leftover,
+        folder: leftover.isDirectory,
+      );
+    }
   }
 
   /// Moves the other files of the title, flat, into its `Assets/`, after

@@ -21,7 +21,8 @@ final class MemoryStorage implements RepositoryStorage {
   final dirs = <String>{};
 
   /// Changes made, in order: `write a`, `append a`, `move a b`,
-  /// `createDirectory a`, `delete a`, `setModified a`.
+  /// `createDirectory a`, `delete a`, `deleteEmptyDirectory a`,
+  /// `setModified a`.
   final log = <String>[];
 
   /// Bytes passed to [write] and [append].
@@ -230,6 +231,20 @@ final class MemoryStorage implements RepositoryStorage {
     bool inside(String p) => p == path || p.startsWith('$path/');
     files.removeWhere((p, _) => inside(p));
     dirs.removeWhere(inside);
+  }
+
+  /// Throws a [FileSystemException], removing nothing, when [path] is not
+  /// an empty folder.
+  @override
+  Future<void> deleteEmptyDirectory(String path) async {
+    _change('deleteEmptyDirectory $path');
+    bool below(String p) => p.startsWith('$path/');
+    if (!dirs.contains(path) ||
+        dirs.any(below) ||
+        files.keys.any((p) => p == path || below(p))) {
+      throw FileSystemException('Not an empty folder', path);
+    }
+    dirs.remove(path);
   }
 
   @override

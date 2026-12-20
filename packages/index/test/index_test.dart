@@ -52,6 +52,10 @@ final class CountingStorage implements RepositoryStorage {
   Future<void> delete(String path) => inner.delete(path);
 
   @override
+  Future<void> deleteEmptyDirectory(String path) =>
+      inner.deleteEmptyDirectory(path);
+
+  @override
   Future<void> setModified(String path, DateTime modified) =>
       inner.setModified(path, modified);
 }
@@ -113,6 +117,7 @@ void main() {
     media: [if (label != null) r'Media\kick.wav'],
     recordPath: label == null ? null : 'Media',
     renderFile: label == null ? null : 'Renders',
+    namedFiles: [if (label != null) 'hall.wav'],
     metadata: label == null
         ? null
         : VersionMetadata(
@@ -214,6 +219,8 @@ void main() {
       expect(a.plugins, song.versions.first.plugins);
       expect(a.media, [r'Media\kick.wav']);
       expect((a.recordPath, a.renderFile), ('Media', 'Renders'));
+      expect(a.namedFiles, ['hall.wav']);
+      expect(t.versions.last.namedFiles, isEmpty);
       expect(t.versions.last.isAdopted, isFalse);
       expect(
         (t.versions.last.folder, t.versions.last.sampleRate),

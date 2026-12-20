@@ -25,7 +25,7 @@ typedef LibraryIssue = ({
 /// ([RootKind.name]).
 typedef _Key = (LibraryId, String);
 
-const _schemaVersion = 20;
+const _schemaVersion = 21;
 
 /// Milliseconds a writing connection waits for another writer: a library
 /// write lasts a few seconds at most.
@@ -86,6 +86,7 @@ CREATE TABLE versions (
   media TEXT NOT NULL,
   record_path TEXT,
   render_file TEXT,
+  named_files TEXT NOT NULL,
   candidate INTEGER NOT NULL,
   PRIMARY KEY (library_id, source, title_path, file_name)
 );
@@ -387,8 +388,9 @@ final class LocalIndex {
       'INSERT INTO versions (library_id, source, title_path, file_name, '
       'folder, size, sizes, sample_rate, modified, version_id, owner, label, '
       'tempo, length, track_count, item_count, plugins, media, record_path, '
-      'render_file, candidate) '
-      'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      'render_file, named_files, candidate) '
+      'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '
+      '?)',
       [
         for (final (path, v) in versions)
           [
@@ -412,6 +414,7 @@ final class LocalIndex {
             jsonEncode(v.media),
             v.recordPath,
             v.renderFile,
+            jsonEncode(v.namedFiles),
             candidate ? 1 : 0,
           ],
       ],
@@ -929,6 +932,7 @@ final class LocalIndex {
       media: (jsonDecode(r['media'] as String) as List).cast(),
       recordPath: r['record_path'] as String?,
       renderFile: r['render_file'] as String?,
+      namedFiles: (jsonDecode(r['named_files'] as String) as List).cast(),
     );
   }
 

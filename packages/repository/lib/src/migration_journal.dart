@@ -14,6 +14,8 @@ typedef _Op = ({int line, int? fix, Map<String, dynamic> json});
 /// {"op":"move","from":"Band/Song/audio/a.wav","to":"Band/Song/Media/a.wav"}
 /// {"op":"rewrite","path":"S.rpp","modified":1731300000000000,"copy":"o/S.rpp"}
 /// {"op":"create","path":"Band/Song/Media/b.wav"}
+/// {"op":"createDir","path":"Band/Song/Unsorted"}
+/// {"op":"removeDir","path":"Band/Song/Empty"}
 /// {"op":"fixEnd","fix":1,"ok":true}
 /// {"op":"undoStart","fix":2}
 /// {"op":"undoEnd","fix":2}
@@ -23,7 +25,9 @@ typedef _Op = ({int line, int? fix, Map<String, dynamic> json});
 /// its date before (microseconds since the epoch), `copy` the raw copy of its
 /// content before, in `<folder>/originals/` under its inventory path (in
 /// `<folder>/fixes/<fix>/` if not inventoried); `create` a file about to be
-/// written where none was. An undo of a fix (#94) is
+/// written where none was; `createDir` a folder about to be created where
+/// none was (by a move, a write or on its own); `removeDir` an empty folder
+/// about to be removed. An undo of a fix (#94) is
 /// between `undoStart` and `undoEnd`; the operations of a fix followed by
 /// its `undoEnd` are ignored by [locate], [origin] and [rewrittenAfter].
 final class MigrationJournal {
@@ -97,7 +101,9 @@ final class MigrationJournal {
         _undone.add((line: line, fix: fix));
       case {'op': 'move', 'from': String(), 'to': String()} ||
           {'op': 'rewrite', 'path': String(), 'modified': int()} ||
-          {'op': 'create', 'path': String()}:
+          {'op': 'create', 'path': String()} ||
+          {'op': 'createDir', 'path': String()} ||
+          {'op': 'removeDir', 'path': String()}:
         _ops.add((line: line, fix: _openFix, json: json));
     }
   }
@@ -120,8 +126,8 @@ final class MigrationJournal {
   /// Library path given to the fix [fix] when it started, or null.
   String? pathOf(int fix) => _paths[fix];
 
-  /// Operations recorded during the fix [fix], in order: `move`, `rewrite`
-  /// and `create` lines.
+  /// Operations recorded during the fix [fix], in order: `move`, `rewrite`,
+  /// `create`, `createDir` and `removeDir` lines.
   List<Map<String, dynamic>> operationsOf(int fix) => [
     for (final op in _ops)
       if (op.fix == fix) op.json,
@@ -155,6 +161,14 @@ final class MigrationJournal {
   /// Records the creation of the file [path].
   Future<void> recordCreate(String path) =>
       _append({'op': 'create', 'path': path});
+
+  /// Records the creation of the folder [path], absent before.
+  Future<void> recordCreateDir(String path) =>
+      _append({'op': 'createDir', 'path': path});
+
+  /// Records the removal of the empty folder [path].
+  Future<void> recordRemoveDir(String path) =>
+      _append({'op': 'removeDir', 'path': path});
 
   bool _isUndone(int? fix) => fix != null && _undone.any((u) => u.fix == fix);
 

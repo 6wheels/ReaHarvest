@@ -150,13 +150,14 @@ void main() {
 
       final since = await rewrittenSince(storage, position);
       expect(since.paths, {'song/b.rpp'});
-      expect(since.position, (folder: second.folder, line: 1));
+      // The creation of `song/`, then the move.
+      expect(since.position, (folder: second.folder, line: 2));
       expect((await rewrittenSince(storage, (folder: '', line: 0))).paths, {
         'a.rpp',
         'song/b.rpp',
       });
       expect(
-        (await rewrittenSince(storage, (folder: second.folder, line: 1))).paths,
+        (await rewrittenSince(storage, (folder: second.folder, line: 2))).paths,
         isEmpty,
       );
     });

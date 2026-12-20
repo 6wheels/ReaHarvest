@@ -3,6 +3,7 @@ import 'package:reaharvest_domain/reaharvest_domain.dart';
 import 'conventions.dart';
 import 'free_names.dart';
 import 'inventory.dart';
+import 'library_path.dart';
 import 'migration_journal.dart';
 import 'project_file.dart';
 
@@ -13,7 +14,9 @@ import 'project_file.dart';
 /// SPEC §4.2), and nothing is deleted. Every rewrite names a copy of the
 /// content it replaces, so that its fix can be undone (#94): the original
 /// when it is the first rewrite of an inventoried file, else a copy under
-/// `fixes/<fix>/` in the migration folder.
+/// `fixes/<fix>/` in the migration folder. The folders a fix creates are
+/// recorded before they are, and an empty folder is removed only after its
+/// removal is recorded, never with what it holds.
 final class GuardedStorage implements RepositoryStorage {
   /// Requires a complete [inventory]: no change before it.
   GuardedStorage(this._inner, this._inventory, this._journal) {
@@ -38,6 +41,7 @@ final class GuardedStorage implements RepositoryStorage {
   Future<void> write(String path, Stream<List<int>> content) async {
     final existing = await _inner.stat(path);
     if (existing == null) {
+      await _recordMissingFolders(parentOf(path));
       await _journal.recordCreate(path);
       await _inner.write(path, content);
       return;
@@ -96,14 +100,65 @@ final class GuardedStorage implements RepositoryStorage {
     if (await _inner.stat(to) != null) {
       throw StateError('Move target exists: $to');
     }
+    await _recordMissingFolders(parentOf(to));
     await _journal.recordMove(from, to);
     await _inner.move(from, to);
   }
 
   @override
-  Future<void> createDirectory(String path) => _inner.createDirectory(path);
+  Future<void> createDirectory(String path) async {
+    await _recordMissingFolders(path);
+    await _inner.createDirectory(path);
+  }
+
+  /// Records the creation of [dir] and of its missing parents, the top one
+  /// first, when they are absent: the undo removes them once empty.
+  Future<void> _recordMissingFolders(String dir) async {
+    final missing = <String>[];
+    for (var d = dir; d.isNotEmpty; d = parentOf(d)) {
+      if (await _inner.stat(d) != null) break;
+      missing.add(d);
+    }
+    for (final d in missing.reversed) {
+      await _journal.recordCreateDir(d);
+    }
+  }
 
   @override
   Future<void> delete(String path) async =>
       throw UnsupportedError('No file is deleted during a migration: $path');
+
+  /// Removes the folder [path] when it is empty (SPEC §5.8 step 5): checked
+  /// first, then the removal recorded, then made, never recursive. Throws
+  /// [FolderKept], the folder left in place, when it holds anything (a file
+  /// added since the plan) or its removal fails. A missing folder is left
+  /// as it is.
+  @override
+  Future<void> deleteEmptyDirectory(String path) async {
+    final entry = await _inner.stat(path);
+    if (entry == null) return;
+    if (!entry.isDirectory) throw FolderKept(path, 'Not a folder');
+    if ((await _inner.list(path)).isNotEmpty) {
+      throw FolderKept(path, 'Not empty');
+    }
+    await _journal.recordRemoveDir(path);
+    try {
+      await _inner.deleteEmptyDirectory(path);
+    } on Object catch (error) {
+      // Something came into it meanwhile: it stays, nothing is lost.
+      throw FolderKept(path, '$error');
+    }
+  }
+}
+
+/// Thrown by [GuardedStorage.deleteEmptyDirectory]: the folder [path] is
+/// left in place, for the [reason] given.
+final class FolderKept implements Exception {
+  const FolderKept(this.path, this.reason);
+
+  final String path;
+  final String reason;
+
+  @override
+  String toString() => 'Folder kept: $path ($reason)';
 }

@@ -126,6 +126,11 @@ final class MountedFolderStorage implements RepositoryStorage {
     }
   }
 
+  /// Not recursive: the system refuses a folder that is not empty.
+  @override
+  Future<void> deleteEmptyDirectory(String path) =>
+      Directory(_abs(path)).delete();
+
   @override
   Future<void> setModified(String path, DateTime modified) =>
       File(_abs(path)).setLastModified(modified);

@@ -55,6 +55,10 @@ final class _CountingStorage implements RepositoryStorage {
   Future<void> delete(String path) => _inner.delete(path);
 
   @override
+  Future<void> deleteEmptyDirectory(String path) =>
+      _inner.deleteEmptyDirectory(path);
+
+  @override
   Future<void> setModified(String path, DateTime modified) =>
       _inner.setModified(path, modified);
 }

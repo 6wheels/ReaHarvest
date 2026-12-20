@@ -94,14 +94,18 @@ void main() {
     // Its render folder is set too, since it rewrites the project (#263).
     expect(project.readAsStringSync(), contains('RENDER_FILE Renders'));
     expect(container.read(versionIssuesProvider(site)), isEmpty);
-    // The file beside the version is still to sort, with the title.
+    // The file beside the version is still to sort, with the title, and the
+    // folder its media left, empty: a leftover (#304).
     expect(
       container
           .read(
             titleIssuesProvider((id, RootKind.workspace, 'Artist/Album/Song')),
           )
-          .map((i) => i.kind),
-      [ReportKind.otherFile],
+          .map((i) => (i.kind, i.item.path)),
+      [
+        (ReportKind.otherFile, 'Artist/Album/Song/score.pdf'),
+        (ReportKind.leftover, 'Artist/Album/Song/wave'),
+      ],
     );
   });
 

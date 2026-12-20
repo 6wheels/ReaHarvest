@@ -7,6 +7,7 @@ import 'package:reaharvest_rpp/reaharvest_rpp.dart';
 
 import 'conventions.dart';
 import 'fixes.dart';
+import 'guarded_storage.dart';
 import 'library_path.dart';
 import 'media_plan.dart';
 import 'mounted_folder_storage.dart';
@@ -46,7 +47,8 @@ Map<String, List<String>> mediaUsage(ScanResult result) {
 }
 
 /// Gathers the facts of [fix] for [planFix], by reads only: the listing of
-/// its folder (the candidate root, or the folder of the project moved;
+/// its folder (the candidate root, or the folder of the project moved, its
+/// source title when it has one;
 /// recursive unless it is the library root or a candidate placed above the
 /// title level); the facts of its projects and of the subprojects they
 /// reference, each read once, one at a time, its text not kept (gathering
@@ -108,17 +110,26 @@ Future<FixFacts> _gatherProjects(
 ) async {
   final root = fix is MoveProject ? parentOf(fix.path) : fix.path;
   final shallow = fix is OrganizeTitle && !fix.titleFolder;
+  // The title a project moves out of, to clean it after (#304).
+  final listed = fix is MoveProject ? fix.sourceTitle ?? root : root;
   final entries = await storage.list(
-    root,
-    recursive: root.isNotEmpty && !shallow,
+    listed,
+    recursive: listed.isNotEmpty && !shallow,
   );
   // Names a plugin state may hold: the media of the folder, and the other
   // files of a title folder (they go to its `Assets/`).
   final others = fix is OrganizeTitle && fix.titleFolder;
+  // The title folder the fix cleans of its leftovers (#304): every file of
+  // it may be named, and its other projects are read too.
+  final cleaned = fix is OrganizeTitle
+      ? (fix.titleFolder ? fix.path : null)
+      : fix.sourceTitle;
   final mediaNames = {
     for (final e in entries)
       if (!e.isDirectory &&
-          (isMediaFile(e.path) || (others && isOtherFile(root, e.path))))
+          (isMediaFile(e.path) ||
+              (others && isOtherFile(root, e.path)) ||
+              (cleaned != null && !isProjectFile(e.path))))
         p.posix.basename(e.path),
   };
   final projects = <String, ProjectFacts>{};
@@ -175,6 +186,8 @@ Future<FixFacts> _gatherProjects(
       }
     }
   }
+  final otherProjects = <String, ProjectFacts>{};
+  final othersUnreadable = <String, String>{};
   final missingParents = <String, String>{};
   final segments = fix.target.split('/');
   for (final (i, level) in fix.parentLevels.indexed) {
@@ -195,6 +208,8 @@ Future<FixFacts> _gatherProjects(
     targetVersionNames: targetVersionNames,
     targetIds: targetIds,
     missingParents: missingParents,
+    others: otherProjects,
+    othersUnreadable: othersUnreadable,
   );
 
   // Projects read, and known: those of the versions, then the subprojects
@@ -229,6 +244,36 @@ Future<FixFacts> _gatherProjects(
       if (projects.containsKey(file)) continue;
       known++;
       if (!await gather(file)) return facts();
+    }
+  }
+  if (cleaned != null) {
+    // The other projects of the title: what they use is not a leftover.
+    final rest = [
+      for (final e in entries)
+        if (!e.isDirectory &&
+            isProjectFile(e.path) &&
+            isWithin(e.path, cleaned) &&
+            !sources.contains(e.path.toLowerCase()) &&
+            !projects.containsKey(e.path) &&
+            !relativeTo(
+              cleaned,
+              e.path,
+            ).split('/').any((s) => isSetAsideFolder(s) || isExcludedFolder(s)))
+          e.path,
+    ];
+    known += rest.length;
+    for (final path in rest) {
+      try {
+        otherProjects[path] = await _readFacts(storage, path, mediaNames);
+      } on Object catch (error) {
+        // Any read failure (a locked file too) stops the cleaning only.
+        if (!isReadFailure(error)) rethrow;
+        othersUnreadable[path] = error is FormatException
+            ? error.message
+            : '$error';
+      } finally {
+        onProgress?.call(++read, known);
+      }
     }
   }
   return facts();
@@ -355,8 +400,20 @@ Future<Report> applyPlan(
             add(ReportKind.fileMovedToAssets, ReportItem(to, from), version);
           case FileRole.backup:
             add(ReportKind.backupMoved, ReportItem(to, from), version);
+          case FileRole.leftover:
+            add(ReportKind.leftoverUnsorted, ReportItem(to, from), version);
           case FileRole.proxy:
             break;
+        }
+      case RemoveFolder(:final path):
+        // Already gone: nothing removed, nothing to report.
+        if (await storage.stat(path) == null) break;
+        try {
+          await storage.deleteEmptyDirectory(path);
+          add(ReportKind.folderRemoved, ReportItem(path));
+        } on FolderKept catch (kept) {
+          // Not empty any more: left in place, the fix goes on.
+          add(ReportKind.folderKept, ReportItem(path, kept.reason));
         }
       case CopyFile(:final from, :final to, :final role, :final version):
         await copyKeepingProjectDate(storage, from, to);
@@ -608,6 +665,10 @@ final class _CancellableStorage implements RepositoryStorage {
 
   @override
   Future<void> delete(String path) =>
+      throw UnsupportedError('Preview: no write');
+
+  @override
+  Future<void> deleteEmptyDirectory(String path) =>
       throw UnsupportedError('Preview: no write');
 
   @override
