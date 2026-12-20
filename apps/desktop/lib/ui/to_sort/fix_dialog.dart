@@ -267,6 +267,7 @@ List<String> _lines(
       MoveFile(:final from, :final to) => l10n.fixOpMove(from, to),
       CopyFile(:final from, :final to) => l10n.fixOpCopy(from, to),
       RewriteProject(:final path) => l10n.fixOpRewrite(path),
+      RemoveFolder(:final path) => l10n.fixOpRemoveFolder(path),
       CreateTitle(:final dir) ||
       CreateNode(:final dir) => l10n.fixOpNode(joinPath(dir, nodeFileName)),
       _ => null,

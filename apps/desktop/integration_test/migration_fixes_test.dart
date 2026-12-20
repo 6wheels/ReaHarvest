@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart' hide Title;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:path/path.dart' as p;
 import 'package:reaharvest/l10n/app_localizations.dart';
 import 'package:reaharvest/state/navigation.dart';
 import 'package:reaharvest/state/providers.dart';
@@ -30,8 +31,9 @@ List<int> utf16le(String text) => [
 /// batch, the inventory check passing (SPEC §5.8 step 4, #148): a title
 /// organized into version folders (a project below a version folder, a
 /// status subfolder), a title placed too high moved to its position, a
-/// loose project moved into a title from its card (#149); every project
-/// opens with no new missing media. `flutter test integration_test/migration_fixes_test.dart
+/// loose project moved into a title from its card (#149); the leftovers of
+/// a title cleaned into its `Unsorted/` (#304); every project opens with no
+/// new missing media. `flutter test integration_test/migration_fixes_test.dart
 /// -d windows`.
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
@@ -441,6 +443,92 @@ void main() {
     // Rescanned: nothing is left to sort.
     expect(index.issues(kind: ReportKind.renderFileForm), isEmpty);
     expect(h.container.read(toSortCountProvider), 0);
+  });
+
+  testWidgets('organizing a title cleans its leftovers into Unsorted, its '
+      'undo gives the tree back (#304)', (tester) async {
+    const song = 'Band/Artist/Album/Song';
+    // A project deep in a member folder, a peak file and an unreferenced
+    // take beside it, an empty folder, a peak file at the root.
+    h.copyCleanProject('$song/Drafting/Goyo/v1/x.rpp');
+    for (final path in [
+      '$song/Drafting/Goyo/v1/x.rpp.reapeaks',
+      '$song/Drafting/Goyo/v1/old take.wav',
+      '$song/song.reapeaks',
+    ]) {
+      File(h.path(path))
+        ..createSync(recursive: true)
+        ..writeAsStringSync(path);
+    }
+    Directory(h.path('$song/Empty')).createSync();
+    await h.writeSettings();
+    await h.start(tester);
+    await tapText(tester, 'Later');
+    await h.addLibrary(
+      tester,
+      'Band',
+      Layout.classic(),
+      knownValues: const [
+        KnownValue('Artist', [KnownValue('Album')]),
+      ],
+    );
+    final id = h.settings.libraries.single.id;
+    final library = h.container.read(indexedLibrariesProvider)[id]!;
+    final result = h.container.read(localIndexProvider).scanResult(id)!;
+    final dir = Directory(h.path(song));
+    List<String> tree() => [
+      for (final e in dir.listSync(recursive: true))
+        p.relative(e.path, from: dir.path).replaceAll(r'\', '/'),
+    ]..sort();
+    final before = tree();
+
+    // Listed in "To sort", its leftovers of now among its items.
+    final candidate = result.candidates.single;
+    expect(candidate.issues.items[ReportKind.leftover]?.map((i) => i.path), [
+      'Artist/Album/Song/Empty',
+      'Artist/Album/Song/song.reapeaks',
+    ]);
+    expect(h.container.read(toSortCountProvider), isNonZero);
+
+    await runFixes(tester, h, id, [
+      proposeFix(candidate, library, nodes: result.nodes),
+    ]);
+    final counts = await reportCounts(tester);
+    expect(counts['Leftovers moved into the Unsorted folder of the title'], 2);
+    expect(counts['Empty folders removed'], 1);
+    expect(find.textContaining(lost), findsNothing);
+    await tapText(tester, 'Close');
+
+    // Only its reserved folders and its node file are left.
+    expect(
+      [for (final e in dir.listSync()) p.relative(e.path, from: dir.path)]
+        ..sort(),
+      ['.node.json', 'Unsorted', 'Versions'],
+    );
+    for (final path in [
+      'Unsorted/Drafting/Goyo/v1/x.rpp.reapeaks',
+      'Unsorted/Drafting/Goyo/v1/old take.wav',
+      'Unsorted/song.reapeaks',
+      'Versions/x/x.rpp',
+    ]) {
+      expect(File(h.path('$song/$path')).existsSync(), isTrue, reason: path);
+    }
+    // Rescanned: it leaves "To sort".
+    expect(h.container.read(toSortCountProvider), 0);
+
+    // Undone: the tree as it was, files and folders, no file lost.
+    final check = await tester.runAsync(() async {
+      final storage = MountedFolderStorage(h.path('Band'));
+      final migration = (await Migration.latest(storage))!;
+      await undoFix(storage, migration, migration.journal.lastFix!);
+      final read = (await Migration.latest(storage))!;
+      return read.inventory.check(
+        xxh3Hasher(storage),
+        locate: read.journal.locate,
+      );
+    });
+    expect(check!.isEmpty, isTrue, reason: '$check');
+    expect(tree(), before);
   });
 
   testWidgets('the first inventory of an organization runs in the '

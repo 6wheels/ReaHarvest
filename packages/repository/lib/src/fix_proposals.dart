@@ -70,6 +70,7 @@ MigrationFix proposeFix(
       versions,
       level: level,
       parentLevels: parents,
+      sourceTitle: sourceTitleOf(candidate, library, nodes),
     );
   }
   if (issues.containsKey(ReportKind.projectTooShallow)) {
@@ -107,6 +108,21 @@ MigrationFix proposeFix(
     parentLevels: parents,
   );
 }
+
+/// The folder of [candidate] when it is a title folder of [library] (a node
+/// file of the title level, in [nodes], and its projects not above the
+/// title level), cleaned of its leftovers by a fix moving its projects out
+/// ([MigrationFix.sourceTitle], #304); null otherwise.
+String? sourceTitleOf(
+  ScanCandidate candidate,
+  Library library,
+  Map<String, NodeFile> nodes,
+) =>
+    candidate.root.isNotEmpty &&
+        nodes[candidate.root]?.level == library.layout?.leaf.key &&
+        !candidate.issues.items.containsKey(ReportKind.projectTooShallow)
+    ? candidate.root
+    : null;
 
 /// Moves of the folder of [candidate] and of its misplaced ancestors that
 /// make its target (SPEC §5.8 step 4), the deepest first (those of its

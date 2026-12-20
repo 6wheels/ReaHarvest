@@ -10,7 +10,9 @@ import 'project_file.dart';
 import 'conventions.dart';
 import 'migration.dart';
 import 'mounted_folder_storage.dart';
+import 'leftovers.dart';
 import 'node_file.dart';
+import 'plugin_names.dart';
 import 'scaffold.dart';
 
 /// Size and modification time of a file, used to skip unchanged files.
@@ -312,6 +314,43 @@ final class _Scanner {
   /// media (case-insensitive like Windows and macOS).
   final existing = <String>{};
 
+  /// Every entry listed, excluded ones too, by parent folder (the
+  /// application folders of the root aside).
+  final listing = <String, List<StorageEntry>>{};
+
+  /// Every entry below the folder [dir] ([listing]).
+  Iterable<StorageEntry> _below(String dir) sync* {
+    for (final e in listing[dir] ?? const <StorageEntry>[]) {
+      yield e;
+      if (e.isDirectory) yield* _below(e.path);
+    }
+  }
+
+  /// Names a plugin state may hold, by title folder: its files that may be
+  /// leftovers (#304).
+  final _leftoverNames = <String, List<String>>{};
+
+  /// The names of the files of the title folder [dir] that may be
+  /// leftovers: neither projects, node files, system files nor other
+  /// files, in no reserved folder of the title; none above the title level.
+  List<String> _namesUnder(String dir) => dir.isEmpty || shallow.contains(dir)
+      ? const []
+      : _leftoverNames[dir] ??= [
+          ...{
+            for (final e in _below(dir))
+              if (!e.isDirectory &&
+                  !isProjectFile(e.path) &&
+                  !isSystemFile(p.posix.basename(e.path)) &&
+                  p.posix.basename(e.path) != nodeFileName &&
+                  !isOtherFile(dir, e.path) &&
+                  !e.path
+                      .substring(dir.length + 1)
+                      .split('/')
+                      .any(isSetAsideFolder))
+                p.posix.basename(e.path),
+          },
+        ];
+
   /// Folders whose trash or history holds a project.
   final traces = <String>{};
 
@@ -338,6 +377,7 @@ final class _Scanner {
       _findKnownElsewhere(layout);
       _findOutsideFiles();
       _findOtherFiles();
+      _findLeftovers();
     }
     final orphanNodes = _orphanNodes();
     titles.sort((a, b) => a.path.compareTo(b.path));
@@ -398,6 +438,7 @@ final class _Scanner {
       }
       await _readCandidates(statOutside: true);
       _findOtherFiles();
+      _findLeftovers();
       if (groups[dir] case final projects?) {
         _checkFolders(dir, projects);
       }
@@ -478,6 +519,7 @@ final class _Scanner {
         segments.first == migrationFolderName) {
       return;
     }
+    listing.putIfAbsent(parentOf(e.path), () => []).add(e);
     if (!e.isDirectory) _addSize(segments, e.size);
     if (parents.any(isExcludedFolder)) {
       if (!e.isDirectory && isProjectFile(e.path)) _addTrace(parents);
@@ -624,6 +666,41 @@ final class _Scanner {
             !referenced.contains(e.path.toLowerCase())) {
           _issue(ReportKind.otherFile, ReportItem(e.path), candidate: root);
         }
+      }
+    }
+  }
+
+  /// Reports the leftovers of each title candidate ([titleLeftovers], SPEC
+  /// §3.2, §5.8 step 3, #304), the bytes of each as detail: kept are the
+  /// other files (reported as such), the files a project of a candidate
+  /// references and those a project of the title names (a plugin state);
+  /// an unreadable project is a project, and keeps what is beside it.
+  /// Candidates above the title level have no title folder.
+  void _findLeftovers() {
+    final referenced = _referencedFiles();
+    for (final root in groups.keys) {
+      if (root.isEmpty || shallow.contains(root)) continue;
+      final named = {
+        for (final v in candidateVersions[root] ?? const <Version>[])
+          for (final name in v.namedFiles) name.toLowerCase(),
+      };
+      final leftovers = titleLeftovers(
+        root,
+        [
+          for (final e in _below(root))
+            (path: e.path, isDirectory: e.isDirectory, size: e.size),
+        ],
+        (file) =>
+            isOtherFile(root, file) ||
+            referenced.contains(file.toLowerCase()) ||
+            named.contains(p.posix.basename(file).toLowerCase()),
+      );
+      for (final leftover in leftovers) {
+        _issue(
+          ReportKind.leftover,
+          ReportItem(leftover.path, '${leftover.size}'),
+          candidate: root,
+        );
       }
     }
   }
@@ -1392,6 +1469,7 @@ final class _Scanner {
       media: project.mediaFiles,
       recordPath: project.recordPath,
       renderFile: project.renderFile,
+      namedFiles: [...namedOutsideSources(text, _namesUnder(dir))]..sort(),
     ).withSizes(name, bytes);
   }
 

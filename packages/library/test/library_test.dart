@@ -57,6 +57,9 @@ final class MemoryStorage implements RepositoryStorage {
   Future<void> delete(String path) async => files.remove(path);
 
   @override
+  Future<void> deleteEmptyDirectory(String path) => throw UnimplementedError();
+
+  @override
   Future<void> setModified(String path, DateTime modified) async {}
 }
 

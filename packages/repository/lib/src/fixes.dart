@@ -86,10 +86,17 @@ sealed class MigrationFix {
     required this.level,
     this.force = false,
     this.parentLevels = const [],
+    this.sourceTitle,
   });
 
   /// Library path of the candidate root, or of the project moved.
   final String path;
+
+  /// For a fix moving projects out of a title folder ([AttachVersions],
+  /// [MoveProject]): that title folder, cleaned of its leftovers once they
+  /// are moved (SPEC §5.8 step 4, #304); null when the source is no title
+  /// folder.
+  final String? sourceTitle;
 
   /// Path of the target title.
   final String target;
@@ -173,6 +180,7 @@ final class AttachVersions extends MigrationFix {
     required super.level,
     super.force,
     super.parentLevels,
+    super.sourceTitle,
   });
 
   @override
@@ -189,6 +197,7 @@ final class AttachVersions extends MigrationFix {
     level: level,
     force: force,
     parentLevels: parentLevels,
+    sourceTitle: sourceTitle,
   );
 }
 
@@ -201,6 +210,7 @@ final class MoveProject extends MigrationFix {
     required super.level,
     super.force,
     super.parentLevels,
+    super.sourceTitle,
   }) : super(version.source, target, [version]);
 
   @override
@@ -217,6 +227,7 @@ final class MoveProject extends MigrationFix {
     level: level,
     force: force,
     parentLevels: parentLevels,
+    sourceTitle: sourceTitle,
   );
 }
 

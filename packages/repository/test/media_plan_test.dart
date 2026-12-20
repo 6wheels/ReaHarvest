@@ -28,9 +28,18 @@ FixFacts facts({
   String root = song,
   String? target,
   Set<String>? targetNames,
+  Map<String, ProjectFacts> others = const {},
+  Map<String, String> othersUnreadable = const {},
 }) {
-  final all = {...files, ...projects.keys};
+  final all = {
+    ...files,
+    ...projects.keys,
+    ...others.keys,
+    ...othersUnreadable.keys,
+  };
   return FixFacts(
+    others: others,
+    othersUnreadable: othersUnreadable,
     entries: [
       for (final path in all)
         if (path.startsWith('$root/')) entry(path),
@@ -1273,10 +1282,12 @@ void main() {
               // Only its backups, and a system file.
               '$song/auto-save/a-2024-01-02_1230.rpp-bak',
               '$song/auto-save/desktop.ini',
-              // Mixed: left as it is.
+              // Mixed: not moved with the project (a leftover).
               '$song/Backups/a-2024-01-02_1230.rpp-bak',
               '$song/Backups/b-2024-01-02_1230.rpp-bak',
               '$song/nested/x/a.rpp-bak',
+              // A file, even a system one: its folder is a leftover moved,
+              // never removed.
               '$song/empty/desktop.ini',
             },
             dirs: {
@@ -1298,6 +1309,14 @@ void main() {
               '-> $song/Versions/a/a-2024-01-02_123045.rpp-bak',
           'move $song/a.rpp-bak -> $song/Versions/a/a.rpp-bak',
           'move $song/auto-save -> $song/Versions/a/auto-save',
+          // The others are leftovers (#304).
+          'move $song/Backups -> $song/Unsorted/Backups',
+          'move $song/a-2024-01-02_1230 (1).rpp-bak '
+              '-> $song/Unsorted/a-2024-01-02_1230 (1).rpp-bak',
+          'move $song/a-old.rpp-bak -> $song/Unsorted/a-old.rpp-bak',
+          'move $song/b.rpp-bak -> $song/Unsorted/b.rpp-bak',
+          'move $song/empty -> $song/Unsorted/empty',
+          'move $song/nested -> $song/Unsorted/nested',
         ]);
         expect(
           plan.operations
@@ -1326,6 +1345,8 @@ void main() {
         expect(files(plan), [
           'move $song/a.rpp -> $song/Versions/a/a.rpp',
           'move $song/backups -> $song/Versions/a/backups',
+          // A leftover (#304).
+          'move $song/Renders -> $song/Unsorted/Renders',
         ]);
       });
 

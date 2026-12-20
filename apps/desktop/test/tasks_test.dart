@@ -536,6 +536,8 @@ void main() {
           ReportItem('/lib/hat.wav', '/lib/a.rpp'),
         ],
         ReportKind.libraryUnavailable: [ReportItem('/other')],
+        // Its size in bytes (#304).
+        ReportKind.leftover: [ReportItem('/lib/Drafting', '2048')],
         ReportKind.mediaMoved: [ReportItem('/lib/Media/kick.wav')],
         ReportKind.scanFailed: [ReportItem('/broken', 'boom')],
         ReportKind.titleTooHigh: [
@@ -566,6 +568,7 @@ void main() {
       'Media not found · 1',
       'Named by a plugin · 1',
       'Titles placed too high · 1',
+      'Leftovers · 1',
       'Media moved · 1',
     ]) {
       await tester.ensureVisible(find.text(section));
@@ -580,6 +583,11 @@ void main() {
       ),
       findsOneWidget,
     );
+    expect(
+      find.textContaining('organizing the title moves them into its Unsorted'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('/lib/Drafting\n2.0 KB'), findsOneWidget);
     expect(find.textContaining('gone.wav'), findsOneWidget);
     expect(find.textContaining('boom'), findsOneWidget);
     expect(find.textContaining('Expected level: Title'), findsOneWidget);

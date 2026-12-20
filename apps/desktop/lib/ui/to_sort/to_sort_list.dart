@@ -557,6 +557,11 @@ class _ToSortListState extends ConsumerState<ToSortList> {
           level: library.library.layout!.leaf.key,
           parentLevels: parentLevelKeys(library.library.layout!),
           force: choices.force,
+          sourceTitle: sourceTitleOf(
+            choices.candidate,
+            library.library,
+            library.scan.nodes,
+          ),
         ),
       ],
     });
@@ -639,10 +644,7 @@ class _CandidateTileState extends State<_CandidateTile> {
         ?widget.library,
         if (parent != '.' && parent.isNotEmpty) parent,
       ].join(' · '),
-      issues: [
-        for (final (kind, items) in candidate.issues.sections)
-          '${reportKindLabel(l10n, kind)} · ${items.length}',
-      ],
+      issues: _issueLines(l10n, candidate),
       fix: switch (fix) {
         AttachVersions(:final target) => l10n.toSortAttach(target),
         _ when fix.target == root => l10n.toSortOrganize,
@@ -688,6 +690,19 @@ class _CandidateTileState extends State<_CandidateTile> {
     );
   }
 }
+
+/// The issue lines of the card of [candidate]: one per kind with its count,
+/// each leftover listed under its kind with its size (#304), relative to
+/// the candidate folder.
+List<String> _issueLines(AppLocalizations l10n, ScanCandidate candidate) => [
+  for (final (kind, items) in candidate.issues.sections) ...[
+    '${reportKindLabel(l10n, kind)} · ${items.length}',
+    if (kind == ReportKind.leftover)
+      for (final item in items)
+        '  ${item.path.substring(candidate.root.length + 1)} · '
+            '${reportDetail(kind, item.detail ?? '')}',
+  ],
+];
 
 /// Heights of the entries of the page from the theme tokens: their extent
 /// until they are laid out ([MeasuredList]).
@@ -766,7 +781,10 @@ final class _Sizes {
     );
     return _item(
       subtitle: library != null || (parent != '.' && parent.isNotEmpty),
-      details: candidate.issues.sections.length,
+      // One line per kind, and one per leftover ([_issueLines]).
+      details:
+          candidate.issues.sections.length +
+          (candidate.issues.items[ReportKind.leftover]?.length ?? 0),
       body:
           _body +
           moveLines * caption +

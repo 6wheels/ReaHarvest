@@ -16,6 +16,7 @@ const _pathDetails = {
   ReportKind.mediaCopied,
   ReportKind.referencedByPlugin,
   ReportKind.fileMovedToAssets,
+  ReportKind.leftoverUnsorted,
   ReportKind.referencedByProject,
   ReportKind.projectUnreadable,
 };

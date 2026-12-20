@@ -55,10 +55,22 @@ void main() {
 
     expect(
       [for (final l in lines()) l['op']],
-      ['move', 'rewrite', 'rewrite', 'create', 'rewrite', 'rewrite'],
+      [
+        'createDir',
+        'move',
+        'rewrite',
+        'rewrite',
+        'create',
+        'rewrite',
+        'rewrite',
+        'createDir',
+      ],
     );
-    expect(lines()[0], {'op': 'move', 'from': 'a.rpp', 'to': 'song/a.rpp'});
-    expect(lines()[1], {
+    // The folders a change creates are journaled before it (#304).
+    expect(lines()[0], {'op': 'createDir', 'path': 'song'});
+    expect(lines()[7], {'op': 'createDir', 'path': 'empty'});
+    expect(lines()[1], {'op': 'move', 'from': 'a.rpp', 'to': 'song/a.rpp'});
+    expect(lines()[2], {
       'op': 'rewrite',
       'path': 'song/a.rpp',
       'modified': date.microsecondsSinceEpoch,
@@ -66,11 +78,11 @@ void main() {
     });
     // Later rewrites, and those of a file the migration created, get a
     // copy of their own (outside a fix: fix 0).
-    expect(lines()[2]['copy'], '$folder/fixes/0/song/a.rpp');
+    expect(lines()[3]['copy'], '$folder/fixes/0/song/a.rpp');
     expect(storage.text('$folder/fixes/0/song/a.rpp'), 'rewritten');
-    expect(lines()[3], {'op': 'create', 'path': 'new.txt'});
-    expect(storage.text(lines()[4]['copy'] as String), 'new');
-    expect(lines()[5]['path'], 'notes.txt');
+    expect(lines()[4], {'op': 'create', 'path': 'new.txt'});
+    expect(storage.text(lines()[5]['copy'] as String), 'new');
+    expect(lines()[6]['path'], 'notes.txt');
     // The first original only, under its inventory path.
     expect(storage.text('$folder/originals/a.rpp'), 'original');
     expect(storage.files.containsKey('$folder/originals/new.txt'), isFalse);
@@ -105,6 +117,74 @@ void main() {
     );
     expect(lines().single['op'], 'move');
     expect(storage.files.containsKey('a.rpp'), isTrue);
+  });
+
+  group('removal of an empty folder (#304)', () {
+    test('is journaled before it is made', () async {
+      storage.dirs.addAll({'old', 'old/sub'});
+      await guarded.deleteEmptyDirectory('old/sub');
+      await guarded.deleteEmptyDirectory('old');
+
+      expect(lines(), [
+        {'op': 'removeDir', 'path': 'old/sub'},
+        {'op': 'removeDir', 'path': 'old'},
+      ]);
+      expect(storage.dirs, isNot(contains('old')));
+    });
+
+    test('a folder no longer empty is kept, nothing journaled', () async {
+      storage.put('old/late.txt', 'added meanwhile');
+
+      await expectLater(
+        guarded.deleteEmptyDirectory('old'),
+        throwsA(
+          isA<FolderKept>()
+              .having((e) => e.path, 'path', 'old')
+              .having((e) => '$e', 'text', contains('Not empty')),
+        ),
+      );
+      await expectLater(
+        guarded.deleteEmptyDirectory('notes.txt'),
+        throwsA(isA<FolderKept>()),
+      );
+      expect(storage.text('old/late.txt'), 'added meanwhile');
+      expect(
+        storage.files.containsKey('$folder/${MigrationJournal.fileName}'),
+        isFalse,
+      );
+    });
+
+    test('a removal refused after its line is kept as well', () async {
+      storage.dirs.add('old');
+      // 1: journal line; 2: the removal, refused (a file came meanwhile).
+      storage.failAt = storage.changes + 2;
+
+      await expectLater(
+        guarded.deleteEmptyDirectory('old'),
+        throwsA(isA<FolderKept>()),
+      );
+      expect(lines().single, {'op': 'removeDir', 'path': 'old'});
+      expect(storage.dirs, contains('old'));
+    });
+
+    test('a missing folder is left as it is', () async {
+      await guarded.deleteEmptyDirectory('gone');
+      expect(
+        storage.files.containsKey('$folder/${MigrationJournal.fileName}'),
+        isFalse,
+      );
+    });
+
+    test('a journal line that fails stops the removal', () async {
+      storage.dirs.add('old');
+      storage.failAt = storage.changes + 1;
+
+      await expectLater(
+        guarded.deleteEmptyDirectory('old'),
+        throwsA(isA<InjectedFailure>()),
+      );
+      expect(storage.dirs, contains('old'));
+    });
   });
 
   test('a failure before the write leaves the file as it was', () async {

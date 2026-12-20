@@ -174,6 +174,12 @@ void main() {
             break;
           }
           final report = result.report;
+          if (storage.failed!.startsWith('deleteEmptyDirectory')) {
+            // A removal refused: the folder is kept, the fix goes on (#304).
+            expect(report.items[ReportKind.folderKept], hasLength(1));
+            expect(report.hasErrors, isFalse, reason: reason);
+            continue;
+          }
           expect(report.items[ReportKind.fixFailed]!.single.path, fix.path);
           expect(report.items[ReportKind.fileLost], isNull, reason: reason);
           expect(report.items[ReportKind.undoFailed], isNull, reason: reason);
