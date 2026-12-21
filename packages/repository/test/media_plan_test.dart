@@ -657,6 +657,157 @@ void main() {
       ]);
     });
 
+    test('a file named by a project of the title outside the fix stays and '
+        'is reported once', () {
+      final plan = planFix(
+        organize([version('$song/a.rpp', 'a')]),
+        facts(
+          files: {
+            '$song/ir.wav',
+            '$song/hall.ir',
+            '$song/score.pdf',
+            '$song/notes/lyrics.txt',
+          },
+          projects: {'$song/a.rpp': project([])},
+          others: {
+            '$song/b.rpp': project([], named: {'ir.wav', 'hall.ir'}),
+          },
+        ),
+      );
+
+      expect(
+        plan.blocked.items[ReportKind.referencedByPlugin],
+        unorderedEquals([
+          const ReportItem('$song/hall.ir', '$song/b.rpp'),
+          const ReportItem('$song/ir.wav', '$song/b.rpp'),
+        ]),
+      );
+      expect(files(plan).where((f) => f.contains('ir.wav')), isEmpty);
+      expect(files(plan).where((f) => f.contains('Assets')), [
+        'move $song/notes/lyrics.txt -> $song/Assets/lyrics.txt',
+        'move $song/score.pdf -> $song/Assets/score.pdf',
+      ]);
+    });
+
+    test('a file named by projects of the fix and outside it is reported '
+        'once with both', () {
+      final plan = planFix(
+        organize([version('$song/a.rpp', 'a')]),
+        facts(
+          files: {'$song/hall.ir'},
+          projects: {
+            '$song/a.rpp': project([], named: {'hall.ir'}),
+          },
+          others: {
+            '$song/b.rpp': project([], named: {'hall.ir'}),
+          },
+        ),
+      );
+
+      expect(plan.blocked.items[ReportKind.referencedByPlugin], [
+        const ReportItem('$song/hall.ir', '$song/a.rpp\n$song/b.rpp'),
+      ]);
+    });
+
+    test('an other file a read project outside the fix references stays, '
+        'without index entry', () {
+      final plan = planFix(
+        organize([version('$song/a.rpp', 'a')]),
+        facts(
+          files: {'$song/kit.sf2', '$song/free.txt'},
+          projects: {'$song/a.rpp': project([])},
+          others: {
+            '$song/b.rpp': project(['kit.sf2']),
+          },
+        ),
+      );
+
+      expect(files(plan).where((f) => f.contains('Assets')), [
+        'move $song/free.txt -> $song/Assets/free.txt',
+      ]);
+      expect(
+        plan.blocked.items.values.expand((l) => l).map((i) => i.path),
+        isNot(contains('$song/kit.sf2')),
+      );
+    });
+
+    test('an other file a project outside the fix in a subfolder references '
+        'and the index knows is reported', () {
+      final plan = planFix(
+        organize([version('$song/a.rpp', 'a')]),
+        facts(
+          files: {'$song/kit.sf2'},
+          projects: {'$song/a.rpp': project([])},
+          others: {
+            '$song/Old/b.rpp': project([r'..\kit.sf2']),
+          },
+        ),
+        usage: {
+          '$song/kit.sf2': ['$song/Old/b.rpp'],
+        },
+      );
+
+      expect(files(plan).where((f) => f.contains('kit.sf2')), isEmpty);
+      expect(plan.blocked.items[ReportKind.referencedByProject], [
+        const ReportItem('$song/kit.sf2', '$song/Old/b.rpp'),
+      ]);
+    });
+
+    test('a file of the root named by a project outside the fix in a '
+        'subfolder stays and is reported once', () {
+      final plan = planFix(
+        organize([version('$song/a.rpp', 'a')]),
+        facts(
+          files: {'$song/hall.ir'},
+          projects: {'$song/a.rpp': project([])},
+          others: {
+            '$song/Old/b.rpp': project([], named: {'hall.ir'}),
+          },
+        ),
+      );
+
+      expect(files(plan).where((f) => f.contains('hall.ir')), isEmpty);
+      expect(plan.blocked.items[ReportKind.referencedByPlugin], [
+        const ReportItem('$song/hall.ir', '$song/Old/b.rpp'),
+      ]);
+    });
+
+    test('a file named in another case by a project outside the fix stays '
+        'and is reported', () {
+      final plan = planFix(
+        organize([version('$song/a.rpp', 'a')]),
+        facts(
+          files: {'$song/ir.wav', '$song/hall.ir'},
+          projects: {'$song/a.rpp': project([])},
+          others: {
+            '$song/b.rpp': project([], named: {'IR.WAV', 'HALL.IR'}),
+          },
+        ),
+      );
+
+      expect(files(plan).where((f) => f.contains('Assets')), isEmpty);
+      expect(
+        plan.blocked.items[ReportKind.referencedByPlugin],
+        unorderedEquals([
+          const ReportItem('$song/ir.wav', '$song/b.rpp'),
+          const ReportItem('$song/hall.ir', '$song/b.rpp'),
+        ]),
+      );
+    });
+
+    test('a project outside the fix not read keeps its folder whole', () {
+      final plan = planFix(
+        organize([version('$song/a.rpp', 'a')]),
+        facts(
+          files: {'$song/free.txt'},
+          projects: {'$song/a.rpp': project([])},
+          othersUnreadable: {'$song/b.rpp': 'bad'},
+        ),
+      );
+
+      expect(files(plan).where((f) => f.contains('Assets')), isEmpty);
+    });
+
     test('a media only named by a take of another project is moved', () {
       // Take names are not searched (#296): `take.wav` is not in `named`.
       final plan = planFix(

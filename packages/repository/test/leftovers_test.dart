@@ -239,6 +239,35 @@ void main() {
       expect(plan.blocked.items[ReportKind.leftoversKept], isNull);
     });
 
+    test('a leftover file named by a project outside the fix stays and is '
+        'reported', () {
+      final plan = planFix(
+        organize([version('$song/a.rpp', 'a')]),
+        facts(
+          files: {
+            '$song/Copy/a (1).reapeaks',
+            '$song/Old/ir.wav',
+            '$song/p.reapeaks',
+          },
+          dirs: {'$song/Copy', '$song/Old', '$song/Empty'},
+          projects: {'$song/a.rpp': project(const [])},
+          others: {
+            '$song/Copy/a (1).rpp': project(const [], named: {'ir.wav'}),
+          },
+        ),
+      );
+
+      expect(cleaning(plan), [
+        'remove $song/Empty/',
+        'create $song/Unsorted/',
+        'move $song/p.reapeaks -> $song/Unsorted/p.reapeaks',
+      ]);
+      expect(plan.blocked.items[ReportKind.referencedByPlugin], [
+        const ReportItem('$song/Old/ir.wav', '$song/Copy/a (1).rpp'),
+      ]);
+      expect(plan.blocked.items[ReportKind.leftoversKept], isNull);
+    });
+
     test('the folder of a project left as it is stays whole', () {
       final plan = planFix(
         organize([
