@@ -148,3 +148,6 @@ SPEC.md and the tickets are updated with every point; each changed ticket has a 
 - Node files are planned by the scan and written at its end, before the index is updated: a scan that fails writes nothing.
 - Issues: reduced version before the end of M1 (candidate issues only on candidates, typed fields on `ScanCandidate` read by the fix proposals, layout level stored as a key); a typed `Issue` separate from `Report` at the start of M2, before the synchronization issues.
 - Every issue gets a Design section (modules, shared rules reused, files and budgets); none is `ready` without it.
+- Switching the display mode (cards, list, tree) keeps the context: search, filters, list sort, collapsed tree groups and selected title live in the navigation state.
+- Statistics and title figures are secondary: computed when their page or tab opens, in an isolate, never maintained in the background; an index change while the page is open recomputes once, the figures shown kept meanwhile.
+- The Flutter layer follows `docs/architecture/ui.md`.

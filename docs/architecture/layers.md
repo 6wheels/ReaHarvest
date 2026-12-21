@@ -39,8 +39,8 @@ stay private to their package.
 | `lib/state/services/` | One service per role (SPEC §7.2): resolve the library, run **one** package operation in an isolate, log it, ask for the rescan | packages, Riverpod | widgets, rules |
 | `lib/state/views/` | Read providers: what a screen shows, computed from the index by package functions | packages, Riverpod | `dart:io` on the UI isolate, writes |
 | `lib/state/infra/` | Tasks, library turns, window, logs | packages, Riverpod, platform plugins | rules |
-| `lib/ui/` | Widgets: show proposals, collect choices, call services | `state/`, `ui/kit`, `theme`, domain types | `dart:io`, `dart:isolate`, `reaharvest_index`, `sqlite3`, a storage, a business rule |
-| `lib/ui/kit/` | Reusable components | `theme` | `state/` |
+| `lib/ui/` | Widgets: show proposals, collect choices, call services | Flutter, `reaharvest_domain`, `state/`, `ui/kit`, `ui/common`, `ui/shell`, `theme`, `l10n` | any other workspace package, `dart:io`, `dart:isolate`, `package:path`, another feature folder, a storage, a business rule ([ui.md](ui.md)) |
+| `lib/ui/kit/` | Reusable components | Flutter, `theme` | `state/`, `l10n`, domain types |
 | `lib/theme/` | Tokens | Flutter | everything else |
 
 A rule found in a service, a provider or a widget moves down to a package

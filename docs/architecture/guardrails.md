@@ -13,11 +13,12 @@ test folders with `package:analyzer`, and fails on:
 | Check | Rule |
 |---|---|
 | `file-lines` | file over its budget ([rules.md](rules.md#budgets)) |
-| `function-lines` | function or method over 50 lines |
+| `function-lines` | function or method over 50 lines; in test files, `main` and `group` closures are exempt and each `test` or `testWidgets` body is measured |
 | `nesting` | block nesting over 4 inside a function |
 | `mutable-fields` | class with more than 4 mutable fields |
 | `layer-import` | import outside the table of [layers.md](layers.md): a package importing a package it may not, `dart:io` in `domain`, `rpp` or `ui/`, `reaharvest_index` in `ui/`, another package's `src/` |
 | `adapter-construction` | `MountedFolderStorage(` outside `apps/desktop/lib/main.dart` and tests |
+| `ui-*` | the checks marked **auto** in [ui.md](ui.md) |
 
 Generated files (`lib/l10n/app_localizations*.dart`, `*.g.dart`) are
 skipped. The check runs in the `analyze` job of CI, next to `dart format`

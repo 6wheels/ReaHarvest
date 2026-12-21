@@ -46,6 +46,22 @@ first if it does not exist yet. The column empties as the refactor goes.
 | Derived status of a title, status order | `Title.status`, the library's list once #47 lands | `navigation.dart`, `library_statistics.dart` |
 | Latest version, tempo of a title | `Title` getters | `navigation.dart`, `library_statistics.dart` |
 
+## Interface views
+
+| Rule | Home | Today |
+|---|---|---|
+| What the user may do on a title or a version (read only, free tree, collab ownership confirmation, move, keep only, fix) | `state/views/capabilities.dart`, from `Library` and `Title` rules | about 15 checks in `ui/library/`, `ui/title_detail/`, `ui/common/formats.dart` |
+| Version label shown (label, else folder name, generic text) as fields per screen form | `state/views/version_label.dart` | `overview.dart`, `version_list_item.dart`, `version_pane.dart`, `statistics_view.dart` |
+| Alerts of a version (missing plugins, duplicate, not adopted) | `state/views/version_alerts.dart` | `versionAlerts` in `ui/common/formats.dart` |
+| Owner name of a version | `Library.memberName`, read through a view | `owners[id] ?? unknownOwner` in five widgets, `to_sort_list.dart`, `version_fields.dart` |
+| Version name and folder validation, folder following the label | `repository/paths/naming.dart` | `versionNameError` (`formats.dart`), `folderForLabel` (`version_fields.dart`), `suggestedVersionName` (`new_version_dialog.dart`) |
+| Assembling a fix from the user's choices, and its problems | `repository/fix/fix_proposals.dart` (`applyChoices`, `fixProblems`) | `_Choices` in `to_sort_list.dart`, `version_fields.dart` |
+| Outcome level of a report or a plan (failed, blocked, warnings, done) | `Report` | `fix_dialog.dart`, `report_dialog.dart`, `tasks_zone.dart` |
+| Member names valid; known value valid | `domain` | `members_editor.dart`, `known_values_editor.dart` |
+| The layout has intermediate levels | `Layout.hasIntermediateLevels` | `organize_wizard.dart`, `library_form.dart`, `libraries_page.dart` |
+| Tag equality (case-insensitive) | `library/title_filter.dart` | `filter_bar.dart`, `title_tags.dart`, `state/navigation.dart` |
+| Display name save rule | the settings notifier | `first_run_wizard.dart`, `profile_page.dart` |
+
 ## Fixes
 
 | Rule | Home | Today |

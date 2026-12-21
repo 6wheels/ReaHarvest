@@ -9,6 +9,7 @@ plans a change (AGENTS.md).
 |---|---|
 | [layers.md](layers.md) | Packages, layers, allowed dependencies, where new code goes |
 | [rules.md](rules.md) | Design rules and size budgets |
+| [ui.md](ui.md) | Rules and target structure of the Flutter layer |
 | [shared-rules.md](shared-rules.md) | Registry: each business rule and its single home |
 | [target.md](target.md) | Target structure of the core, decisions, refactor order |
 | [guardrails.md](guardrails.md) | Automated checks, baseline, process of the skills |

@@ -138,9 +138,8 @@ lib/state/infra/     ports, tasks, library_turns, window_behavior, logs
   `checkFinishOrganization`…).
 - `finish` moves from `LibraryCatalog` to `MigrationActions`.
 - `RepositoryStorage` comes from a provider overridden in `main.dart`.
-- `ui/` imports no `dart:io` and no `reaharvest_index`.
-- `main_showcase.dart` split into one file per section under
-  `lib/showcase/`.
+- The interface, the theme, the kit and the showcase follow
+  [ui.md](ui.md), with its target structure.
 
 ## Refactor order
 
@@ -151,21 +150,38 @@ of the code it dismantles, and ends with every suite green. Steps 1 and 2
 come first: from then on, nothing new is built on the code to dismantle.
 The quarantine is empty when the last step merges, before M1 closes.
 
-| Step | Content | Existing issues |
+Umbrella: #358. Core steps:
+
+| Step | Content | Issues |
 |---|---|---|
-| 1 | Guardrails: architecture check, quarantine, CI | — |
-| 2 | Characterization tests: scan and plan dumps; the three duplicate rules pinned | — |
+| 1 | Guardrails: architecture check, quarantine, CI | #359 |
+| 2 | Characterization tests: scan and plan dumps; the three duplicate rules pinned | #360 |
 | 3 | Safety fixes of M1, small and targeted | #328 to #332 |
-| 4 | `repository` folders, trimmed barrel; `media.dart` and `media_plan.dart` split by file move only | #355 |
-| 5 | `paths/`: helpers, naming, conventions, constants | — |
-| 6 | `project/`: project facts, patches, plugin names | #342, #343 |
-| 7 | Scan pipeline, node files written at the end, one duplicate rule | #344 |
-| 8 | Fix pipeline: scope, usage, planned tree, plan split, facts split | #342 |
-| 9 | Migration: typed journal, path remap, undo, batch | #342, #343 |
-| 10 | Issues, reduced version (decision 3) | — |
-| 11 | `index` split, storage factory, ranges | #339, #340, #341 |
-| 12 | `domain` equality and contracts; versioned formats refused when unknown | #337 |
-| 13 | `library` settings split | — |
-| 14 | App state: services, views, infra; rules moved down | #347, #348, #349 |
-| 15 | Tests split by module; `MemoryStorage` parity | #345 |
-| M2 | Typed `Issue`, narrow queries, before the synchronization issues | #289 |
+| 4 | `repository` folders, trimmed barrel; `media.dart` and `media_plan.dart` split by file move only | #361 |
+| 5 | `paths/`: helpers, naming, conventions, constants | #362 |
+| 6 | `project/`: project facts, patches, plugin names | #363 (#342, #343) |
+| 7 | Scan pipeline, node files written at the end, one duplicate rule | #364 (#344) |
+| 8 | Fix pipeline: scope, usage, planned tree, plan split, facts split | #365 (#342) |
+| 9 | Migration: typed journal, path remap, undo, batch | #366 (#342, #343) |
+| 10 | Issues, reduced version (decision 3) | #367 |
+| 11 | `index` split, storage factory, ranges | #368 (#339, #340, #341) |
+| 12 | `domain` equality and contracts; versioned formats refused when unknown | #369 (#337) |
+| 13 | `library` settings split | #370 |
+| 14 | App state: services, views, infra; rules moved down | #371 (#347, #348, #349) |
+| 15 | Tests split by module; `MemoryStorage` parity | #372 (#345) |
+| M2 | Typed `Issue`, narrow queries, before the synchronization issues | #373 (#289) |
+
+Interface steps ([ui.md](ui.md)):
+
+| Step | Content | Issues |
+|---|---|---|
+| U1 | Safety net: goldens of every screen state, rebuild-count tests of list interactions, a benchmark per display mode and for To sort | to create |
+| U2 | Theme split into `tokens/` and `material/`, one source per value, lint exemption narrowed; pixel-identical | to create |
+| U3 | Showcase split into sections owning their state | to create |
+| U4 | Kit: dialogs, selection and hover, text metrics, status and outcome lights, menu chip, legend, wizard frames; components moved from `ui/common/` | to create |
+| U5 | Kit API and accessibility pass; kit layering | to create (#350) |
+| U6 | Library screens: title views, capabilities, per-item selection, list and tree view models, routes; page, overview, filter bar, cards, list and tree split | to create |
+| U7 | Title detail split; version alerts and labels as views | to create |
+| U8 | To sort: view off the UI isolate, choices and selection notifiers, lazy proposals, measured heights, fix preview and report view | to create (#288, #289) |
+| U9 | Library setup: wizard and form notifiers, one file per step, editors apart from dialogs, shared field groups | to create |
+| U10 | Shell: app navigator, foreground phase, report-opening event, error hooks in `main.dart`, title bar through the window provider, recovery out of `ui/` | to create (#348) |
