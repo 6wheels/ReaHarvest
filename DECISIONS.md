@@ -139,3 +139,15 @@ SPEC.md and the tickets are updated with every point; each changed ticket has a 
 - Leftovers are moved into the `Unsorted/` folder of the title, like the files outside any title: the user trashes or deletes them from the title detail. A folder left empty is removed: by the fix for the folders it empties, by the undo for the folders the fix created. No file is ever deleted.
 - The scan reports the leftovers, whatever their origin: the title is listed in "To sort" and "organize the title" cleans it; leftovers in `Unsorted/` keep no title in "To sort". The files a plugin state names are found when the project is read and kept with its version, so that the scan does not report them.
 - Data safety first: a top-level folder holding anything kept (a project not moved, a file a project uses or names, an other file left) stays whole; nothing is cleaned while a project of the title cannot be read. A removal is journaled first and applies only to an empty folder: a folder no longer empty, or whose removal fails, is left in place and reported, and the fix goes on.
+
+## Decisions (2026-12-21, code review of the end of M1)
+- `docs/architecture/` is the reference for how the code is built: layers, design rules, size budgets, the single home of each shared rule, the target structure and the guardrails. Where the code disagrees, the code is dismantled; it is never a model.
+- No compatibility before the first release: file formats and package APIs change freely, with no shim, alias or migration code; a format change bumps its version and other versions are refused.
+- The code breaking the rules is quarantined (`tool/architecture_quarantine.json`), each entry tied to the issue that dismantles it; the quarantine only shrinks and is empty before M1 closes.
+- Duplicated version ids: the scanner's rule is the reference (per library and per root, conflict copies left out, a candidate sharing an id with a title is `knownVersionElsewhere`); one pure function, its result stored by the index and read by the interface.
+- Node files are planned by the scan and written at its end, before the index is updated: a scan that fails writes nothing.
+- Issues: reduced version before the end of M1 (candidate issues only on candidates, typed fields on `ScanCandidate` read by the fix proposals, layout level stored as a key); a typed `Issue` separate from `Report` at the start of M2, before the synchronization issues.
+- Every issue gets a Design section (modules, shared rules reused, files and budgets); none is `ready` without it.
+- Switching the display mode (cards, list, tree) keeps the context: search, filters, list sort, collapsed tree groups and selected title live in the navigation state.
+- Statistics and title figures are secondary: computed when their page or tab opens, in an isolate, never maintained in the background; an index change while the page is open recomputes once, the figures shown kept meanwhile.
+- The Flutter layer follows `docs/architecture/ui.md`.

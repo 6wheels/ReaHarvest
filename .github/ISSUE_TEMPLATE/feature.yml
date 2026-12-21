@@ -43,3 +43,17 @@ body:
       description: Components of `apps/desktop/lib/main_showcase.dart` added or changed. Write "None" if the issue has no UI.
     validations:
       required: true
+  - type: textarea
+    id: design
+    attributes:
+      label: Design
+      description: >-
+        Written by refine-issue from the code, following docs/architecture/.
+        Modules changed or created (layers.md, target.md); shared rules reused
+        (shared-rules.md); files touched with their size, and how each budget
+        stays met; the split needed first when a file would exceed one; the
+        quarantined code involved and the issue that dismantles it.
+      value: |
+        **Open:** written by refine-issue.
+    validations:
+      required: true
