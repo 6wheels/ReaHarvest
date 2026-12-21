@@ -41,9 +41,9 @@ final class ProjectFacts {
   /// First parameter of its `RENDER_PATTERN` line; null without one.
   final String? renderPattern;
 
-  /// Names, among the media of the folder of the fix, that appear in the
-  /// project outside its `FILE` lines (`namedOutsideSources`): plugin
-  /// states.
+  /// Names, among the files of the folder of the fix it may name, that
+  /// appear in the project outside its `FILE` lines (`namedOutsideSources`):
+  /// plugin states.
   final Set<String> namedFiles;
 
   /// Its version id; null if not adopted.
@@ -425,16 +425,18 @@ MediaPlanCounts countPlan(MediaPlan plan) {
 ///   the fix are never moved, only copied; nor is a folder holding a file
 ///   of a version left intact, nor a title folder while such a version
 ///   uses a file outside it.
-/// - A file of the folder that no project references but one names outside
-///   its `FILE` lines (a plugin state) is left where it is and reported
+/// - A file of the folder that no project of the fix references but a
+///   project of the title (of the fix or not) names outside its `FILE`
+///   lines (a plugin state) is left where it is and reported once
 ///   ([ReportKind.referencedByPlugin]).
 /// - [OrganizeVersionMedia] does the same for the one version, in place:
 ///   its media are brought into its `Media/` and its references and record
 ///   path rewritten, nothing else of the title changes (no title or node
 ///   created, no version entry, no adoption, no `Assets/`).
 /// - [OrganizeTitle] of a title folder then moves each other file
-///   ([isOtherFile]) that no project references or names, flat, into the
-///   `Assets/` of the title, under a free `name (n)` variant on a clash.
+///   ([isOtherFile]) that no project of the title references or names,
+///   flat, into the `Assets/` of the title, under a free `name (n)` variant
+///   on a clash.
 ///
 /// Nothing is planned if a project of the fix cannot be read: its media
 /// are unknown ([ReportKind.fixFailed]).
@@ -949,14 +951,22 @@ final class _Planner {
   }
 
   /// Moves the other files of the title, flat, into its `Assets/`, after
-  /// its versions. Those a project names (a plugin state, already reported
-  /// by [_reportNamed]) or that a project outside the fix uses
-  /// ([ReportKind.referencedByProject]) stay where they are, and so do the
-  /// files below the folder of a project that was not read.
+  /// its versions. Stay where they are: those a project of the title (of
+  /// the fix or not, [FixFacts.others]) names (a plugin state, already
+  /// reported by [_reportNamed]); those the index ([usage]) says a project
+  /// outside the fix uses, reported ([ReportKind.referencedByProject]);
+  /// those the `FILE` lines of a read project outside the fix reference
+  /// while the index does not know it, kept silently; and the files below
+  /// the folder of a project that was not read.
   void _planAssets(Set<String> referenced) {
     final named = {
-      for (final project in facts.projects.values)
+      for (final project in [...facts.projects.values, ...facts.others.values])
         for (final name in project.namedFiles) name.toLowerCase(),
+    };
+    final used = {
+      for (final MapEntry(key: path, value: project) in facts.others.entries)
+        for (final ref in project.references)
+          ?resolveReference(parentOf(path), ref)?.toLowerCase(),
     };
     final before = [
       for (final e in facts.entries)
@@ -975,13 +985,14 @@ final class _Planner {
         if (before != null && parentOf(e.path) == before)
           p.posix.basename(e.path).toLowerCase(),
     };
-    // Projects of the folder that no project of the fix reads: their files
-    // may use anything beside them or below them.
+    // Projects of the folder that were not read: their files may use
+    // anything beside them or below them.
     final unread = {
       for (final e in facts.entries)
         if (!e.isDirectory &&
             isProjectFile(e.path) &&
             !facts.projects.containsKey(e.path) &&
+            !facts.others.containsKey(e.path) &&
             !relativeTo(
               root,
               e.path,
@@ -1009,6 +1020,9 @@ final class _Planner {
         );
         continue;
       }
+      // Referenced by a read project outside the fix the index does not
+      // know: kept, silently.
+      if (used.contains(path.toLowerCase())) continue;
       if (!exists(assets)) {
         operations.add(CreateFolder(assets));
         created.add(assets.toLowerCase());
@@ -1066,12 +1080,16 @@ final class _Planner {
     return null;
   }
 
-  /// Reports the files of the folder of the fix that a project of the fix
-  /// names outside its `FILE` lines (a plugin state) and none references:
-  /// they are left where they are.
+  /// Reports the files of the folder of the fix that a project of the title
+  /// (of the fix or not, [FixFacts.others]) names outside its `FILE` lines
+  /// (a plugin state) and none of the fix references: they are left where
+  /// they are. One line per file, with every project naming it.
   void _reportNamed(Set<String> referenced) {
     final named = <String, List<String>>{};
-    for (final MapEntry(key: path, value: project) in facts.projects.entries) {
+    for (final MapEntry(key: path, value: project) in [
+      ...facts.projects.entries,
+      ...facts.others.entries,
+    ]) {
       for (final name in project.namedFiles) {
         named.putIfAbsent(name.toLowerCase(), () => []).add(path);
       }
