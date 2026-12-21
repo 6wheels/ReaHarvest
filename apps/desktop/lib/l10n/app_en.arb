@@ -478,8 +478,6 @@
   "selectedCount": "{count} selected",
   "@selectedCount": {"placeholders": {"count": {"type": "int"}}},
   "fixHint": "Uncheck the items to leave as they are. Nothing is deleted: the folder is inventoried first, and checked after the fixes.",
-  "fixDefaultOwner": "Owner of the projects outside a member folder",
-  "fixKeepProposed": "Proposed value of each folder",
   "taskFix": "{count, plural, =1{Fix 1 item} other{Fix {count} items}}",
   "@taskFix": {"placeholders": {"count": {"type": "int"}}},
   "logs": "Logs",

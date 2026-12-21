@@ -384,8 +384,6 @@
   "selectedCount": "{count, plural, =1{1 sélectionné} other{{count} sélectionnés}}",
   "@selectedCount": {"placeholders": {"count": {"type": "int"}}},
   "fixHint": "Décochez les éléments à laisser tels quels. Rien n'est supprimé : le dossier est inventorié d'abord, puis vérifié après les corrections.",
-  "fixDefaultOwner": "Propriétaire des projets hors d'un dossier de membre",
-  "fixKeepProposed": "Valeur proposée pour chaque dossier",
   "taskFix": "{count, plural, =1{Corriger 1 élément} other{Corriger {count} éléments}}",
   "logs": "Journaux",
   "unexpectedError": "Erreur inattendue",

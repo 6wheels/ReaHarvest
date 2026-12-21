@@ -1391,7 +1391,7 @@ final class _Scanner {
 
   /// The title [dir]; the label and owner of its adopted versions are read
   /// from [node] at every scan, the label falling back to the version folder
-  /// name (the file name without its extension in a free tree, SPEC §4.2).
+  /// name.
   Title _title(
     String dir,
     NodeFile node,
@@ -1411,10 +1411,7 @@ final class _Scanner {
             v.withMetadata(
               VersionMetadata(
                 id: m.id,
-                label:
-                    node.versionLabels[m.id] ??
-                    v.folder ??
-                    p.posix.basenameWithoutExtension(v.fileName),
+                label: node.versionLabels[m.id] ?? v.folder!,
                 owner: node.versionOwners[m.id] as MemberId?,
               ),
             )
