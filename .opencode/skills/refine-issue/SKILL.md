@@ -1,6 +1,6 @@
 ---
 name: refine-issue
-description: Refine one ReaHarvest GitHub issue before it can be implemented. Reconciles it with SPEC.md, progress/ and the code, rewrites its body to the feature template, reports every gap in a comment without filling it, and proposes blocked-by relations. Writes to GitHub only after the user approves. Adds the `ready` label only when the user explicitly says so.
+description: Refine one ReaHarvest GitHub issue before it can be implemented. Reconciles it with SPEC.md, docs/architecture/, progress/ and the code, rewrites its body to the feature template with its Design section, reports every gap in a comment without filling it, and proposes blocked-by relations. Writes to GitHub only after the user approves. Adds the `ready` label only when the user explicitly says so.
 disable-model-invocation: true
 ---
 
@@ -19,18 +19,27 @@ Goal: make the issue self-sufficient for an agent, with **nothing invented**. Ev
    - The SPEC.md sections the issue names, and any other section its behavior touches.
    - `progress/M<n>.md` of its milestone: lane and advised model.
    - `DECISIONS.md`: open points that concern the issue.
+   - `docs/architecture/`, every file: the layers, rules and budgets, the shared rules, the target of the modules the issue touches, the quarantine.
    - The code: search every file, symbol and behavior the issue names. Is it already done, in part or in full? Has it been renamed or removed?
+   - The code the change will touch: each file with its line count, the functions it changes with theirs, and its entries in `tool/architecture_quarantine.json`. Search the code for every rule the change needs (`docs/architecture/shared-rules.md` first, then the code): does it exist already, once or several times?
 2. **List the gaps**, each with its evidence (SPEC section, `file:line`, issue or comment):
    - contradictions with SPEC.md, with another issue or with the code;
    - criteria already met by the code, and stale names or references;
    - open questions, undecided options, vague or unverifiable criteria;
-   - overlap with the scope of another issue.
+   - overlap with the scope of another issue;
+   - design gaps: a file or function that would exceed a budget; a rule the change needs that exists already (to reuse) or exists several times (to unify first); quarantined code the change depends on, with or without an open issue dismantling it; a module the target of `docs/architecture/target.md` places elsewhere.
 3. **Draft the new body** in the sections of the feature template:
    - **Context**: why the change is needed, with its SPEC sections.
    - **Expected behavior**.
    - **Acceptance criteria**: `- [ ]` checkboxes, one verifiable criterion each.
    - **Out of scope**.
    - **Showcase UI components**: the components to add or change in `apps/desktop/lib/main_showcase.dart`, or "None".
+   - **Design**, from the code read in step 1, never from guesses:
+     - the modules changed or created, each with its layer and its place in `docs/architecture/target.md`;
+     - the shared rules reused, by their home in `docs/architecture/shared-rules.md`; a rule the change creates and a second module needs is added to that file by the change;
+     - the files touched, each with its line count today and after the change, and the functions changed with theirs: every budget met;
+     - the split done first when a file or function would exceed a budget;
+     - the quarantined code involved: worked around through its public functions, or the issue that dismantles it as a blocker; never extended.
    - **Implementation details**: kept when the issue already had them, including the advised model from `progress/`.
 
    Rules:
@@ -58,13 +67,14 @@ Goal: make the issue self-sufficient for an agent, with **nothing invented**. Ev
    - Planning line:
      - Edit only the line or lane cell of this issue in the main working tree. Keep the table format and the numeric order of the lane.
      - Do not commit. Tell the user the file is changed and waiting for a commit.
-8. **`ready` label**: only when the user explicitly says the issue is ready. Then run `gh issue edit <n> --add-label ready --remove-label needs-refinement`. Never suggest `ready` while a gap is still open.
+8. **`ready` label**: only when the user explicitly says the issue is ready. Then run `gh issue edit <n> --add-label ready --remove-label needs-refinement`. Never suggest `ready` while a gap is still open, or while the Design section is missing or holds an **Open:** point.
 
 ## Stop conditions
 
 - The issue is closed or missing: say so and stop.
 - The user has not approved: nothing is written to GitHub.
 - A gap needs a decision: report it and stop at the proposal. Never decide it.
-- Never edit SPEC.md, DECISIONS.md, `PROGRESS.md` or the code from this skill. When SPEC.md needs a change, say so in the gaps comment. In `progress/`, only the line of this issue may change.
+- A Design that needs a budget exceeded, a rule copied, or quarantined code extended: report it as a gap and stop. Never write it as the design.
+- Never edit SPEC.md, DECISIONS.md, `PROGRESS.md`, `docs/architecture/` or the code from this skill. When SPEC.md needs a change, say so in the gaps comment. In `progress/`, only the line of this issue may change.
 - `progress/M<n>.md` already has uncommitted changes that this run did not make: show them and stop before writing it.
 - The milestone has no `progress/M<n>.md` file: say so and stop before writing it. Creating a milestone file is the user's decision.

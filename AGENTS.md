@@ -38,6 +38,15 @@ Test fixtures: real `.rpp` files in `test/fixtures/`.
 - The tests of `packages/repository` share an in-memory `RepositoryStorage` with injected failures (`packages/repository/test/memory_storage.dart`): reuse it.
 - Each milestone ends with a hand validation by the maintainer: not for an agent.
 
+## Architecture
+
+- `docs/architecture/` is the reference for how code is built: read it before planning any change. It wins over the existing code.
+- The existing code is not a model. Never copy, extend or imitate code of the quarantine (`docs/architecture/guardrails.md`); write new modules to `docs/architecture/target.md`.
+- Budgets: 400 lines per `lib/` file, 800 per test file, 50 per function, nesting 4, 4 mutable fields per class. A change that would exceed one splits first, then adds.
+- Facts, then plan, then apply: no decision interleaved with I/O, no state shared between phases.
+- One rule, one place: look in `docs/architecture/shared-rules.md` before writing a rule; never write a second copy.
+- No compatibility before the first release: formats and APIs change freely, with no shim, alias or migration code.
+
 ## UI
 
 - Look: DAW / mixing console, polished, never flashy. Own design system over a minimal Material base (SPEC §7.1).
@@ -49,6 +58,7 @@ Test fixtures: real `.rpp` files in `test/fixtures/`.
 ## Definition of done
 
 - The acceptance criteria of the issue are met, nothing beyond its scope. Deferred or discovered work is written as a comment on the issue.
+- The Design section of the issue followed; the architecture check passing (`docs/architecture/guardrails.md`), the quarantine not raised.
 - `flutter analyze` clean; `dart tool/coverage.dart <suite>` passing for every suite the issue names (gate 95–100 %, each excluded line justified by `// coverage:ignore-…`).
 - Every new text in both ARB files.
 - `dart format .` before committing (the CI checks it).

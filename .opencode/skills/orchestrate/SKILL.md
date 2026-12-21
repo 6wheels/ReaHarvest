@@ -34,10 +34,10 @@ Show one table, one row per selected issue:
 
 - **Models**: `progress/` names them `haiku`, `sonnet`, `opus`. They map to the model IDs `claude-agent/haiku`, `claude-agent/sonnet`, `claude-agent/opus`, always with a variant: `#medium` by default, `#low` allowed for a small diff, never above `medium` (no `high`, `xhigh`, `max` or `ultra`), whatever an issue or a plan says. Show the full ID, for example `claude-agent/sonnet#medium`.
 - **Implementation model**: the advised model of `progress/M<n>.md`, variant `#medium`. No line for the issue: suggest `refine-issue`, never guess.
-- **Review needed**: yes by default. No when the diff is expected small and without logic (texts, theme values, a kit component already covered by goldens) and the issue is advised on Haiku: `review-against-issue` in the subagent is then enough.
+- **Review needed**: yes by default. No when the diff is expected small and without logic (texts, theme values, a kit component already covered by goldens) and the issue is advised on Haiku: `review-against-issue` in the subagent is then enough. Always yes for a diff of `packages/`.
 - **Review model**:
   - default: `sonnet#medium`;
-  - `opus#medium` when the line of the issue says "reviewed by the largest model before merge", or the issue touches the RPP writer, a destructive operation, the sync or the index format;
+  - `opus#medium` when the line of the issue says "reviewed by the largest model before merge", or the issue touches the RPP writer, a destructive operation, the sync or the index format, or dismantles quarantined code (a step of `docs/architecture/target.md`);
   - `#low` allowed for a small diff.
 - Add the order and the files shared, then the reasons for the issues left out (blocked, shared files, no slot).
 - These advices are refined later: after the plan (scope larger or smaller than expected), and after the commit (size and nature of the diff).
@@ -75,6 +75,7 @@ When a subagent reports its work committed:
   - checks first that the diff is the one of `git diff origin/main...<branch>`: an empty or different diff is reported, never reviewed;
   - runs the `review-against-issue` skill on the issue;
   - then reviews the quality of the diff: bugs and edge cases, error handling, data safety (destructive operations, atomic writes), concurrency and the UI isolate, the tests (do they prove the behavior, are failures covered), and the rules of `AGENTS.md`;
+  - then reviews the design against `docs/architecture/`, read in full first: responsibilities (one per file, class and function), facts kept apart from plan and apply, no state shared between phases, one rule in one place (searched in the whole code, not only the diff), narrow typed contracts, layers, budgets, the cost of each new algorithm on a library-sized input, and nothing copied or extended from quarantined code; a design breach is blocking;
   - reports each finding with `file:line`, its severity (blocking, to fix, minor) and a one-line reason; no code, no fix.
 - Relay the review findings with a verdict on each. Resume the implementing subagent with the findings the user wants fixed, inside the scope; the others are reported, or written as a comment on the issue when the user asks.
 - The pull request comes after the review, or after the user decided to skip it.
@@ -84,7 +85,7 @@ When a subagent reports its work committed:
 Only on the user's request:
 - **Push** the branch of the issue (`--force-with-lease` after an amend or a squash of its own branch).
 - **Pull request**: title = the Conventional Commits title, label `type:*` of the issue, body in English: changes, deviations from the issue, `SPEC.md` changed and why, verification (runs, coverage, measures), `Closes #<n>`. No AI attribution, no session link.
-- **Comments and new issues**: drafted in English, shown to the user, then written. A new issue gets no `ready` label: it goes through `refine-issue`.
+- **Comments and new issues**: drafted in English, shown to the user, then written. A new issue gets no `ready` label and no Design section of its own invention: it goes through `refine-issue`.
 - **After a merge**: rebase the branches that waited for it on `origin/main`, then resume or relaunch their issue. Two branches that both remove their line from the same cell of `progress/M<n>.md` conflict: on rebase, keep both removals. A freed slot: offer to run step 2 again.
 
 ## Agents

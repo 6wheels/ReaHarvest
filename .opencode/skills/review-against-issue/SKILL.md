@@ -1,6 +1,6 @@
 ---
 name: review-against-issue
-description: Review a diff against one ReaHarvest issue, point by point. Gives a verdict for each acceptance criterion, flags every change outside the scope or touching an out-of-scope item, and checks the AGENTS.md rules. Read-only; returns a report. Use before committing an issue's work, or when asked to check a branch against its issue.
+description: Review a diff against one ReaHarvest issue, point by point. Gives a verdict for each acceptance criterion and for the Design section, flags every change outside the scope or touching an out-of-scope item, and checks the AGENTS.md rules and docs/architecture/. Read-only; returns a report. Use before committing an issue's work, or when asked to check a branch against its issue.
 ---
 
 # Review the diff against an issue
@@ -15,6 +15,7 @@ Read-only: change no file, write nothing to GitHub, commit nothing. Run only rea
    - the acceptance criteria (checkboxes);
    - the expected behavior;
    - the out-of-scope items;
+   - the Design section;
    - the showcase components;
    - the coverage suites named in the Done section.
 
@@ -38,14 +39,23 @@ Read-only: change no file, write nothing to GitHub, commit nothing. Run only rea
    - new texts in both ARB files;
    - showcase updated for the listed components, with a golden test;
    - tests present for each criterion.
-6. **Report**, in this form:
+6. **Check the design** against the Design section and `docs/architecture/`, one verdict each (`OK` or `BREACH`, with `file:line`):
+   - the Design section followed: modules, places, splits made first;
+   - budgets: line count of each file and function touched; no quarantine entry added or raised in `tool/architecture_quarantine.json`;
+   - one rule, one place: every rule the diff writes is searched in `docs/architecture/shared-rules.md` and in the code; a second copy is a breach;
+   - facts, plan, apply kept apart; no new state shared between phases; dispatch on a sealed type in one place;
+   - layers of `docs/architecture/layers.md` respected; nothing copied or extended from quarantined code;
+   - no new work on the UI isolate; no cost growing with the product of two library-sized inputs;
+   - each new rule tested alone, on in-memory values.
+7. **Report**, in this form:
    - a table with one row per criterion: verdict and evidence;
+   - a table with one row per design check: verdict and evidence;
    - the list of `OUT OF SCOPE` and `VIOLATION` hunks (`file:line`, one-line reason);
    - the rule findings;
-   - **Verdict**: `PASS` only when every criterion is `MET` or justified `NOT VERIFIABLE`, and there is no `VIOLATION` and no unexplained `OUT OF SCOPE`. Otherwise `FAIL`, with the shortest list of what blocks.
+   - **Verdict**: `PASS` only when every criterion is `MET` or justified `NOT VERIFIABLE`, every design check is `OK`, and there is no `VIOLATION` and no unexplained `OUT OF SCOPE`. Otherwise `FAIL`, with the shortest list of what blocks.
 
 ## Stop conditions
 
-- The issue has no acceptance criteria: report "issue not refined: run refine-issue first" and stop.
+- The issue has no acceptance criteria, or no Design section: report "issue not refined: run refine-issue first" and stop.
 - The diff is empty: report it and stop.
 - Never fix, suggest code or rewrite the issue: report only.

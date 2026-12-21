@@ -627,7 +627,7 @@ Decoupling rules:
 - The UI layer knows neither the collaborative mode nor the file system: it consumes services exposed by the state layer.
 - Implementations are injected at the application entry point only.
 
-Responsibilities (one role per class or module, each testable alone):
+Responsibilities (one role per class or module, each testable alone; the detailed rules, size budgets, target structure and guardrails are in `docs/architecture/`):
 - **Business rules live in the packages**, tested without Flutter. The state layer of the app only wires: a service method resolves the library, runs one package operation in an isolate, logs it and asks for the rescan. One service per role: library catalog, scans, version actions, migration actions, REAPER actions.
 - **Long operations** (a batch of migration fixes) are orchestrated in a package, in one isolate, and report their steps, progress and cancellation through a small port of `domain`; the app maps the steps to its labels.
 - **File changes are planned, then applied**: reads gather the facts, a pure function computes the operations (unit-tested on in-memory data, shown as the preview), and the application of the plan goes through the storage.

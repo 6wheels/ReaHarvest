@@ -23,12 +23,16 @@ The argument is the issue number the user gives with the request (optional).
 ## 2. Prepare
 
 - Read the issue with its comments, the SPEC.md sections it names, and its line in `progress/M<n>.md`. When the advised model differs from the current model, tell the user.
+- Read `docs/architecture/`, every file. It is the reference: the existing code is not a model, and the code of the quarantine is never copied, extended or imitated.
+- An issue without a Design section, or with an **Open:** point in it, is not ready: stop and suggest `refine-issue`.
 - Count the running work: at most 3 agents at once. When 3 issues already have an open branch or worktree, stop and say so.
 - Create a worktree and a branch from an up-to-date `main`: `git fetch origin && git worktree add ../ReaHarvest-worktrees/<n>-<slug> -b <n>-<slug> origin/main`. Work only inside it.
 
 ## 3. Plan, then wait
 
 Present the plan:
+- the Design section restated file by file: the module, its place in `docs/architecture/target.md`, its line count before and after, the functions changed with their size; the splits done first;
+- the shared rules called, by their home; any rule the change creates, and whether a second module needs it (then it goes into `docs/architecture/shared-rules.md`);
 - one entry per acceptance criterion, with the files to change and the test that proves it;
 - the out-of-scope items, restated;
 - the showcase components to add or change (through the `add-ui-component` skill);
@@ -38,14 +42,17 @@ Present the plan:
 
 ## 4. Implement
 
-- Write only what the acceptance criteria need: no refactoring, no feature, no cleanup beyond them.
-- Follow `AGENTS.md`: Rules, UI, Performance.
+- Write what the acceptance criteria and the Design section need, nothing more: no feature, no cleanup beyond them.
+- **Split first, then add.** The splits named by the Design section are made first, with every suite green, before any line of the feature.
+- When a file or function would exceed a budget, a rule would be written a second time, or quarantined code would grow, and the Design section does not cover it: stop and ask. Never add to such code "for now".
+- Follow `AGENTS.md`: Rules, Architecture, UI, Performance, and `docs/architecture/rules.md`.
 - Deferred or discovered work: ask the user, then write it as a comment on the issue (`gh issue comment`).
 
 ## 5. Verify
 
 - Run every check below in the foreground, never in the background, with an explicit shell timeout: 20 min for analyze and a package suite, 50 min for `app` (above the 45 min limit of `tool/coverage.dart`). On a timeout: stop the `dart`, `dartvm`, `flutter_tester` processes left in your worktree, run the check once again; a second timeout is reported with its output, never retried.
 - `dart format .`, then `flutter analyze` with no issue.
+- The architecture check of `docs/architecture/guardrails.md` passing, with the quarantine entries of the code dismantled removed and no entry added or raised.
 - `dart tool/coverage.dart <suite>` for every suite the issue names, plus the suites of every package changed.
 - The integration test, when the issue asks for one, and its line ticked in the integration tests issue of the milestone.
 - New texts in both ARB files.
@@ -75,3 +82,4 @@ Present the plan:
 - The plan has not been validated: write no code.
 - Analyze, tests or the coverage gate fail and cannot be fixed inside the scope: stop and report the output. Never lower a threshold, never skip a test, never add a coverage exclusion without a written reason.
 - The review finds a criterion not met: do not commit with `Closes`.
+- The architecture check fails, or would pass only by adding or raising a quarantine entry: stop and report. Never edit the quarantine upward.
