@@ -175,13 +175,13 @@ Interface steps ([ui.md](ui.md)):
 
 | Step | Content | Issues |
 |---|---|---|
-| U1 | Safety net: goldens of every screen state, rebuild-count tests of list interactions, a benchmark per display mode and for To sort | to create |
-| U2 | Theme split into `tokens/` and `material/`, one source per value, lint exemption narrowed; pixel-identical | to create |
-| U3 | Showcase split into sections owning their state | to create |
-| U4 | Kit: dialogs, selection and hover, text metrics, status and outcome lights, menu chip, legend, wizard frames; components moved from `ui/common/` | to create |
-| U5 | Kit API and accessibility pass; kit layering | to create (#350) |
-| U6 | Library screens: title views, capabilities, per-item selection, list and tree view models, routes; page, overview, filter bar, cards, list and tree split | to create |
-| U7 | Title detail split; version alerts and labels as views | to create |
-| U8 | To sort: view off the UI isolate, choices and selection notifiers, lazy proposals, measured heights, fix preview and report view | to create (#288, #289) |
-| U9 | Library setup: wizard and form notifiers, one file per step, editors apart from dialogs, shared field groups | to create |
-| U10 | Shell: app navigator, foreground phase, report-opening event, error hooks in `main.dart`, title bar through the window provider, recovery out of `ui/` | to create (#348) |
+| U1 | Safety net: goldens of every screen state, rebuild-count tests of list interactions, a benchmark per display mode and for To sort | #374 |
+| U2 | Theme split into `tokens/` and `material/`, one source per value, lint exemption narrowed; pixel-identical | #375 |
+| U3 | Showcase split into sections owning their state | #376 |
+| U4 | Kit: dialogs, selection and hover, text metrics, status and outcome lights, menu chip, legend, wizard frames; components moved from `ui/common/` | #377 |
+| U5 | Kit API and accessibility pass; kit layering | #378 (#350) |
+| U6 | Library screens: title views, capabilities, per-item selection, list and tree view models, routes; page, overview, filter bar, cards, list and tree split | #379 |
+| U7 | Title detail split; version alerts and labels as views | #380 |
+| U8 | To sort: view off the UI isolate, choices and selection notifiers, lazy proposals, measured heights, fix preview and report view | #381 (#288, #289) |
+| U9 | Library setup: wizard and form notifiers, one file per step, editors apart from dialogs, shared field groups | #382 |
+| U10 | Shell: app navigator, foreground phase, report-opening event, error hooks in `main.dart`, title bar through the window provider, recovery out of `ui/` | #383 (#348) |
