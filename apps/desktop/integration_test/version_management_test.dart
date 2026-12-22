@@ -35,8 +35,8 @@ void main() {
   late String song;
   late ProviderContainer container;
 
-  /// Whether REAPER is reported running (SPEC §5.7).
-  var reaperRunning = false;
+  /// The answer of the REAPER detection (SPEC §5.7).
+  var reaper = ReaperStatus.notRunning;
 
   /// Fixture [name], found from the working directory upwards.
   String fixture(String name) {
@@ -62,7 +62,7 @@ void main() {
           as String?;
 
   setUp(() async {
-    reaperRunning = false;
+    reaper = ReaperStatus.notRunning;
     root = Directory.systemTemp.createTempSync('reaharvest_it_');
     final band = p.join(root.path, 'Band');
     song = p.join(band, 'Artist', 'Album', 'Song');
@@ -98,7 +98,7 @@ void main() {
         defaultReaperResourcesProvider.overrideWithValue(
           p.join(root.path, 'resources'),
         ),
-        reaperRunningProvider.overrideWithValue(() async => reaperRunning),
+        reaperStatusProvider.overrideWithValue(() async => reaper),
         logFolderProvider.overrideWithValue(p.join(data, 'logs')),
       ],
     );
@@ -270,7 +270,7 @@ void main() {
     expect((renamed.id, labelOf(renamed.id)), (copy.id, 'guitar'));
 
     // A label alone: no REAPER warning, the project left untouched.
-    reaperRunning = true;
+    reaper = ReaperStatus.running;
     final bytes = file(solo).readAsBytesSync();
     final date = DateTime(2025, 5, 6);
     file(solo).setLastModifiedSync(date);
@@ -287,7 +287,7 @@ void main() {
     expect(labelOf(renamed.id), 'lead');
     expect(file(solo).readAsBytesSync(), bytes);
     expect(file(solo).lastModifiedSync(), date);
-    reaperRunning = false;
+    reaper = ReaperStatus.notRunning;
 
     // Status, written into the title's .node.json.
     await tapText(tester, 'Change status');

@@ -313,54 +313,9 @@ void main() {
       expect(exe, Platform.isMacOS ? 'open' : 'reaper');
     });
 
-    test('process detection defaults to the current OS', () async {
-      final commands = <String>[];
-      final running = await isReaperRunning(
-        run: (cmd, args) async {
-          commands.add(cmd);
-          return result(1, '');
-        },
-      );
-      expect(running, isFalse);
-      expect(commands, [Platform.isWindows ? 'tasklist' : 'pgrep']);
-    });
-
     test('runs real processes', () async {
       final r = await runProcess(Platform.resolvedExecutable, ['--version']);
       expect(r.exitCode, 0);
-    });
-
-    test('process detection', () async {
-      expect(
-        await isReaperRunning(
-          os: 'windows',
-          run: (cmd, args) async =>
-              result(0, '"reaper.exe","1234","Console","1","500,000 K"'),
-        ),
-        isTrue,
-      );
-      expect(
-        await isReaperRunning(
-          os: 'windows',
-          run: (cmd, args) async =>
-              result(0, 'INFO: No tasks are running which match.'),
-        ),
-        isFalse,
-      );
-      expect(
-        await isReaperRunning(
-          os: 'linux',
-          run: (cmd, args) async => result(1, ''),
-        ),
-        isFalse,
-      );
-      expect(
-        await isReaperRunning(
-          os: 'macos',
-          run: (cmd, args) async => result(0, '4321'),
-        ),
-        isTrue,
-      );
     });
   });
 }

@@ -6,6 +6,8 @@ import 'package:reaharvest_reaper/reaharvest_reaper.dart';
 
 import 'providers.dart';
 
+export 'package:reaharvest_reaper/reaharvest_reaper.dart' show ReaperStatus;
+
 /// REAPER executable found on this machine (SPEC §5.1), null if none.
 final detectedReaperProvider = FutureProvider<String?>(
   (ref) => detectReaperExecutable(),
@@ -54,8 +56,8 @@ final peaksPreferenceProvider = FutureProvider<PeaksPreference?>((ref) async {
 });
 
 /// Whether REAPER is running (SPEC §5.7), checked before changing a project.
-final reaperRunningProvider = Provider<Future<bool> Function()>(
-  (ref) => isReaperRunning,
+final reaperStatusProvider = Provider<Future<ReaperStatus> Function()>(
+  (ref) => detectReaperStatus,
 );
 
 /// Opens a project file in REAPER (SPEC §5.7); replaced by a fake in tests.

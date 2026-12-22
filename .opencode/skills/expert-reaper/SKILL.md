@@ -26,7 +26,6 @@ The format has no official specification: **a fact is what REAPER was seen doing
 - REAPER writes section and key names in uppercase and sorts them: compare without case, never by position (SPEC §4.2).
 - A value of the user holding a line break, written raw, breaks the structure of the file (#335).
 - `.rpp` and `.RPP`, `\` and `/`, CRLF even on Linux: all are in the corpus.
-- `pgrep` exits with 1 when nothing matches: "not running", "running" and "the check failed" are three answers (#329).
 - Searching each media name in each plugin state costs their product: read each state once (#342).
 
 ## Tests to require

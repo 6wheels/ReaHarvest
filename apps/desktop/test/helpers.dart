@@ -1,8 +1,13 @@
 import 'dart:io';
 
 import 'package:reaharvest/state/providers.dart';
+import 'package:reaharvest/state/reaper.dart';
 import 'package:reaharvest/state/window_behavior.dart';
 import 'package:reaharvest_library/reaharvest_library.dart';
+
+/// The detection answer for a REAPER that is [running] or closed.
+ReaperStatus reaperStatus(bool running) =>
+    running ? ReaperStatus.running : ReaperStatus.notRunning;
 
 /// Keeps settings in memory instead of writing a file.
 class MemorySettings extends SettingsNotifier {

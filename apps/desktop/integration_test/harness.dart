@@ -120,7 +120,10 @@ class Harness {
         logFolderProvider.overrideWithValue(logs),
         defaultReaperResourcesProvider.overrideWithValue(resources),
         detectedReaperProvider.overrideWith((ref) async => detectedReaper),
-        reaperRunningProvider.overrideWithValue(() async => reaperRunning),
+        reaperStatusProvider.overrideWithValue(
+          () async =>
+              reaperRunning ? ReaperStatus.running : ReaperStatus.notRunning,
+        ),
         reaperLauncherProvider.overrideWithValue(
           (executable, file) async => launched.add((executable, file)),
         ),
