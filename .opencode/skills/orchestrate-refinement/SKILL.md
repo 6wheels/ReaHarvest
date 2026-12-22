@@ -77,7 +77,7 @@ The full bodies are available on request, and written in files of the scratch di
 ## Stop conditions
 
 - No candidate, or no free slot: say so and stop.
-- More than half of the drafts of a batch need a change of the architecture or of SPEC.md: stop refining. The reference must be settled first: say what to decide.
+- More than half of the drafts of a batch contradict SPEC.md or the architecture: stop refining. The reference must be settled first: say what to decide. A draft that only makes them more precise does not count.
 - A blocking finding of `audit-architecture` is open on the modules of the batch: say so before launching anything.
 - A subagent wrote to GitHub or changed a file: stop, show it to the user.
 - Never relax a budget, a rule or the quarantine to make a draft pass.
