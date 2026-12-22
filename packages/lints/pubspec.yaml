@@ -1,5 +1,5 @@
 name: reaharvest_lints
-description: "Analyzer plugin: UI rules of the app (no hard-coded style, no raw Material widget)."
+description: "Analyzer plugin: UI rules of the app (no hard-coded style, no raw Material widget). Architecture check of the workspace, with its quarantine."
 publish_to: none
 resolution: workspace
 
