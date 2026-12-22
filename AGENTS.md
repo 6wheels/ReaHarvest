@@ -52,10 +52,12 @@ Test fixtures: real `.rpp` files in `test/fixtures/`.
 
 ## Architecture
 
-- `docs/architecture/` is the reference for how code is built: read it before planning any change. It wins over the existing code.
+- `docs/architecture/` is the reference for how code is built: read it before planning any change (its `README.md` says which files). It wins over the existing code.
+- The Design section of an issue names its track and its `expert-*` skills (`docs/architecture/guardrails.md`): load these skills by their name before planning, writing or reviewing.
 - The existing code is not a model. Never copy, extend or imitate code of the quarantine (`docs/architecture/guardrails.md`); write new modules to `docs/architecture/target.md`.
 - Budgets: 400 lines per `lib/` file, 800 per test file, 50 per function, nesting 4, 4 mutable fields per class. A change that would exceed one splits first, then adds.
 - Facts, then plan, then apply: no decision interleaved with I/O, no state shared between phases.
+- Fix the root cause, seen from the whole project, never a symptom: a special case, or a guard repeated in several places, is a patch. A stopgap needs the maintainer's agreement and an open issue that replaces it.
 - One rule, one place: look in `docs/architecture/shared-rules.md` before writing a rule; never write a second copy.
 - No compatibility before the first release: formats and APIs change freely, with no shim, alias or migration code.
 
@@ -81,7 +83,8 @@ Test fixtures: real `.rpp` files in `test/fixtures/`.
 
 ## When in doubt
 
-- Ask before acting, on any doubt: scope, wording, side effects, data safety. Never pick a default silently.
+- Ask before acting, on any doubt: scope, wording, side effects, data safety. Never pick a default silently. Every question comes with a recommendation, its reason and its source.
+- The decision levels of `docs/architecture/guardrails.md` say what an agent may decide and list (A, B), and what is always the maintainer's (C).
 - An issue that contradicts `SPEC.md` or the code: stop and report the contradiction.
 - When no one can be asked (unattended run): write the question as a comment on the issue and stop.
 

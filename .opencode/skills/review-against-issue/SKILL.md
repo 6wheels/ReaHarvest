@@ -47,6 +47,8 @@ Read-only: change no file, write nothing to GitHub, commit nothing. Run only rea
    - layers of `docs/architecture/layers.md` respected; nothing copied or extended from quarantined code;
    - no new work on the UI isolate; no cost growing with the product of two library-sized inputs;
    - each new rule tested alone, on in-memory values;
+   - the track and the `expert-*` skills of the Design section against the diff (`docs/architecture/guardrails.md`): a missing skill, or a track too low, is a breach;
+   - the size of the change and the benchmarks, as `docs/architecture/guardrails.md` ("Implementing") asks;
    - every decision of the issue's comments in its body or carried to its home by the diff (AGENTS.md, "Where a decision lives").
 7. **Report**, in this form:
    - a table with one row per criterion: verdict and evidence;

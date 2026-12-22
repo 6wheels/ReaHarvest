@@ -153,3 +153,9 @@ SPEC.md and the tickets are updated with every point; each changed ticket has a 
 - Switching the display mode (cards, list, tree) keeps the context: search, filters, list sort, collapsed tree groups and selected title live in the navigation state.
 - Statistics and title figures are secondary: computed when their page or tab opens, in an isolate, never maintained in the background; an index change while the page is open recomputes once, the figures shown kept meanwhile.
 - The Flutter layer follows `docs/architecture/ui.md`.
+
+## Decisions (2026-12-22, process of the agents)
+- Refinements run in batches (`orchestrate-refinement`), each draft challenged by an independent critic; the implementation stays a separate phase, started by the maintainer. Decision levels, tracks, expertise and audits: `docs/architecture/guardrails.md`.
+- The agents are specialized by the skills they load, not by their role: one agent keeps the view of the whole issue.
+- The plan of a light or standard issue that follows its approved Design is no longer validated by the maintainer; the plan of a critical one always is.
+- `sync` depends on `domain` and `repository`; `collab` on `domain` only (`docs/architecture/layers.md`). `packages/collab` is one package, its adapters in the folders `journal/` and `pocketbase/`: the architecture check covers it as it is. SPEC §7.2 and #24 are aligned when #24 is refined.

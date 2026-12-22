@@ -3,7 +3,10 @@
 How the code of ReaHarvest is built: its layers, the rules every change
 follows, and the guardrails that check them. `SPEC.md` says what the product
 does; this folder says how the code does it. Every agent reads it before it
-plans a change (AGENTS.md).
+plans a change (AGENTS.md): this file, `layers.md`, `rules.md`,
+`shared-rules.md` and `guardrails.md` always; `ui.md` for a change in
+`apps/desktop`; in `target.md`, the decisions, the refactor order and the
+sections of the modules touched.
 
 | File | Holds |
 |---|---|

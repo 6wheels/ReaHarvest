@@ -1,6 +1,6 @@
 ---
 name: implement-issue
-description: Implement one `ready` ReaHarvest issue. Without an argument, selects the eligible issue (open, `ready`, current milestone, every blocker closed) by priority and wave, and proposes it. Then writes a plan for the user to validate, implements only the acceptance criteria, runs format, analyze and tests, reviews the diff against the issue, and commits with a message that references the issue. Also run by `orchestrate` in a subagent.
+description: Implement one `ready` ReaHarvest issue. Without an argument, selects the eligible issue (open, `ready`, current milestone, every blocker closed) by priority and wave, and proposes it. Then writes a plan, validated by the user on the critical track or when it departs from the Design, implements only the acceptance criteria, runs format, analyze and tests, reviews the diff against the issue, and commits with a message that references the issue. Also run by `orchestrate-implementation` in a subagent.
 disable-model-invocation: true
 ---
 
@@ -8,27 +8,25 @@ disable-model-invocation: true
 
 The argument is the issue number the user gives with the request (optional).
 
-**In a subagent** (launched by `orchestrate`): the user does not see this conversation. Each "wait for the user" below means: end with your report and stop; you are resumed with the user's decisions. Report in French, once, and leave no background work running after it. Push, open a pull request, or write to GitHub only when your prompt says so.
+**In a subagent** (launched by `orchestrate-implementation`): the user does not see this conversation. Each "wait for the user" below means: end with your report and stop; you are resumed with the user's decisions. Report in French, once, and leave no background work running after it. Push, open a pull request, or write to GitHub only when your prompt says so.
 
 ## 1. Select the issue
 
-- **Current milestone**: the lowest open milestone whose title starts with `M` (`gh api repos/{owner}/{repo}/milestones?state=open --jq '.[].title'`).
-- **Without an argument**:
-  - Candidates: `gh issue list --state open --milestone "<current>" --label ready --json number,title,labels`.
-  - Keep a candidate only when all its blockers are closed: `gh api repos/{owner}/{repo}/issues/<n>/dependencies/blocked_by --jq '[.[] | select(.state == "open")] | length'` must be `0`.
-  - Rank by `priority:high`, then `medium`, then `low`. Within a priority, prefer the earliest wave of `progress/M<n>.md`, then an issue that changes no file of an issue in progress (open pull request, branch `<n>-*`). Then take the lowest number.
-  - Propose the first one, with its priority, wave, advised model and the reason for the choice, plus up to two alternatives. **Wait for the user's choice.**
-- **With an argument**: check the same eligibility. When the issue is not eligible, say why and stop.
+Load the `select-issues` skill and follow it for the phase `implementation`:
+- **Without an argument**: propose the first issue of its ranking, with its priority, wave, advised model and the reason for the choice, plus up to two alternatives. **Wait for the user's choice.**
+- **With an argument**: check the eligibility of that issue. When it is not eligible, say why and stop.
+- **In a subagent**: the eligibility is already checked; skip this step.
 
 ## 2. Prepare
 
 - Read the issue with its comments, the SPEC.md sections it names, and its line in `progress/M<n>.md`. When the advised model differs from the current model, tell the user.
-- Read `docs/architecture/`, every file. It is the reference: the existing code is not a model, and the code of the quarantine is never copied, extended or imitated.
+- Load the `expert-*` skills named by the Design section, and `expert-testing`.
+- Read `docs/architecture/`, the files its `README.md` names. It is the reference: the existing code is not a model, and the code of the quarantine is never copied, extended or imitated.
 - An issue without a Design section, or with an **Open:** point in it, is not ready: stop and suggest `refine-issue`.
 - Count the running work: at most 3 agents at once. When 3 issues already have an open branch or worktree, stop and say so.
 - Create a worktree and a branch from an up-to-date `main`: `git fetch origin && git worktree add ../ReaHarvest-worktrees/<n>-<slug> -b <n>-<slug> origin/main`. Work only inside it.
 
-## 3. Plan, then wait
+## 3. Plan
 
 Present the plan:
 - the Design section restated file by file: the module, its place in `docs/architecture/target.md`, its line count before and after, the functions changed with their size; the splits done first;
@@ -36,9 +34,14 @@ Present the plan:
 - one entry per acceptance criterion, with the files to change and the test that proves it;
 - the out-of-scope items, restated;
 - the showcase components to add or change (through the `add-ui-component` skill);
-- the coverage suites to run.
+- the coverage suites to run;
+- the **deviations** from the Design section, or "none": a module, file, rule, dependency or behavior it does not name, or code that changed since it was written.
 
-**Wait for the user's validation.** A change to the plan is validated again.
+**Then, by track** (`docs/architecture/guardrails.md`):
+- **critical**, or any deviation: **wait for the user's validation.** A change to the plan is validated again;
+- **light or standard, without deviation**: alone, show the plan and go on; in a subagent, return it and stop: the orchestrator compares it with the Design and resumes you.
+
+A deviation met later, while coding: stop and ask, whatever the track.
 
 ## 4. Implement
 
@@ -53,11 +56,12 @@ Present the plan:
 - Run every check below in the foreground, never in the background, with an explicit shell timeout: 20 min for analyze and a package suite, 50 min for `app` (above the 45 min limit of `tool/coverage.dart`). On a timeout: stop the `dart`, `dartvm`, `flutter_tester` processes left in your worktree, run the check once again; a second timeout is reported with its output, never retried.
 - `dart format .`, then `flutter analyze` with no issue.
 - The architecture check of `docs/architecture/guardrails.md` passing, with the quarantine entries of the code dismantled removed and no entry added or raised.
+- The benchmarks, when `docs/architecture/guardrails.md` ("Performance") asks for them.
 - `dart tool/coverage.dart <suite>` for every suite the issue names, plus the suites of every package changed.
 - The integration test, when the issue asks for one, and its line ticked in the integration tests issue of the milestone.
 - New texts in both ARB files.
 - Run the `review-against-issue` skill on the diff. Fix the confirmed findings that are inside the scope; report the others to the user, with your verdict on each.
-- In a subagent, do not review the quality of your own code: `orchestrate` has it reviewed by another agent after your commit, when the user wants it, and resumes you with the findings to fix. Alone, offer the user that review, run by an `issue-reviewer` subagent as `orchestrate` step 6 describes, and handle its findings the same way.
+- In a subagent, do not review the quality of your own code: `orchestrate-implementation` has it reviewed by another agent after your commit, and resumes you with the findings to fix. Alone, have it reviewed the same way, as step 6 of `orchestrate-implementation` describes.
 
 ## 6. Commit
 
@@ -79,7 +83,7 @@ Present the plan:
 - At commit time, the issue's line is missing from `progress/M<n>.md`, or the diff of `progress/` touches another issue: stop and show it. Never fix another issue's line.
 - An issue that is not `ready`, or that has an open blocker: stop. Never implement it, even when asked by number.
 - A criterion that is ambiguous, contradicts SPEC.md or the code, or needs a decision: stop and ask (AGENTS.md, "When in doubt").
-- The plan has not been validated: write no code.
+- The plan needs a validation it does not have: write no code.
 - Analyze, tests or the coverage gate fail and cannot be fixed inside the scope: stop and report the output. Never lower a threshold, never skip a test, never add a coverage exclusion without a written reason.
 - The review finds a criterion not met: do not commit with `Closes`.
 - Before a commit with `Closes`: a decision of the issue's comments is neither in its body nor carried to its home by the diff (AGENTS.md, "Where a decision lives"): stop and ask where it goes.

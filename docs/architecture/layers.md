@@ -10,6 +10,8 @@
 | `reaper` | Core | `rpp`, `path`, `dart:io` | Flutter, `repository`, `index`, `library` |
 | `repository` | Core | `domain`, `rpp`, `path`, `xxh3`, `dart:io` | Flutter, `index`, `library` |
 | `index` | Core (cache) | `domain`, `repository` (types and pure functions), `sqlite3` | Flutter, `MountedFolderStorage` |
+| `sync` (M2) | Core | `domain`, `repository`, `path`, `sqlite3`, `dart:io` | Flutter, `index`, `library`, `collab`, `MountedFolderStorage` |
+| `collab` (M3) | Core (adapters of `CollabStore`) | `domain`, `path` | Flutter, `repository`, `index`, `library`, `sync`, `MountedFolderStorage` |
 | `lints` | Tooling | `analyzer` | the app and the core |
 | `apps/desktop` | App | everything above, Flutter, Riverpod | another package's `src/` |
 
@@ -17,6 +19,12 @@ A package exposes its API through its barrel (`lib/reaharvest_<name>.dart`).
 The barrel exports what other packages need, not every file of `src/`:
 internal modules (the planner of a fix, the virtual tree, the journal format)
 stay private to their package.
+
+`collab` is one package: each adapter is a folder of its `lib/src/`.
+
+A package marked with a milestone does not exist yet. The change that creates
+it adds its row to the table of the architecture check
+(`packages/lints/lib/src/architecture/import_checks.dart`).
 
 ## Ports and adapters
 

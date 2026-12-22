@@ -1,12 +1,16 @@
 ---
 name: audit-architecture
-description: Audit the ReaHarvest code against docs/architecture/ before the hand validation of a milestone, or when asked. Runs the architecture check, reviews the quarantine, the shared rules, the layers and the docs themselves, and reports every gap with its evidence. Read-only; proposes issues and doc changes, writes them only after the user approves.
+description: Audit the ReaHarvest code against docs/architecture/ after a batch of merged issues, before the hand validation of a milestone, or when asked. Runs the architecture check, reviews the quarantine, the shared rules, the layers and the docs themselves, and reports every gap with its evidence. Read-only; proposes issues and doc changes, writes them only after the user approves.
 disable-model-invocation: true
 ---
 
 # Audit the architecture
 
-The argument, optional, is the milestone (default: the current one, the lowest open milestone whose title starts with `M`).
+The argument, optional, is one of:
+- a milestone (default: the current one, the lowest open milestone whose title starts with `M`): **full audit**;
+- a base commit, or the issues or pull requests of a batch (default base: the "Last audited commit" of `progress/M<n>.md`): **batch audit**. Steps 3 to 5 are limited to the modules the batch changed, with their callers and readers; a copy of a rule is still searched in the whole code. The verdict says whether the next batch can start on these modules.
+
+Every audit also looks at the changes together, not one by one: special cases added to the same rule, guards repeated in several callers, a stopgap whose replacing issue is closed or missing, two modules growing toward the same role. For a finding that a program could detect, propose the automated check with the fix.
 
 Read-only until step 6: change no file, commit nothing, write nothing to GitHub.
 
@@ -25,13 +29,14 @@ Read-only until step 6: change no file, commit nothing, write nothing to GitHub.
    - **target**: modules placed against `target.md`;
    - **contracts and state**: a new type with several roles, a meaning hidden in a string, data read from a report, a field written by one phase and read by another.
 5. **Docs against the code**: a statement of `docs/architecture/` the code proves wrong or stale (a module that moved, a rule superseded by a decision). Say for each whether the code or the doc is right; when unsure, ask.
+   Also the `expert-*` skills of the modules audited, against "What enters an expert skill" of `guardrails.md`: a trap now impossible, a line repeated from elsewhere, a skill over its size, a lesson of the batch missing ("Learning").
 6. **Report**, in French, in this form, then **wait for the user**:
    - the check output and the quarantine table;
    - the findings, grouped by kind, each with its evidence and severity (blocking for the milestone, to fix, minor);
    - the issues to create, drafted in English in the feature template, each `needs-refinement` with no Design section of its own (it goes through `refine-issue`);
    - the doc changes to make, as diffs;
    - **Verdict**: the milestone can go to hand validation, or the list of what blocks it.
-7. **Apply only what the user approved**: create the issues (`gh issue create`), then the doc changes on a branch, shown before any commit.
+7. **Apply only what the user approved**: create the issues (`gh issue create`), then the doc changes on a branch, shown before any commit. Write the commit audited in `progress/M<n>.md`, on the line `Last audited commit: <short hash> (<date>)`, added when missing.
 
 ## Stop conditions
 

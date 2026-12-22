@@ -49,6 +49,7 @@ body:
       label: Design
       description: >-
         Written by refine-issue from the code, following docs/architecture/.
+        Track and expertise (guardrails.md);
         Modules changed or created (layers.md, target.md); shared rules reused
         (shared-rules.md); files touched with their size, and how each budget
         stays met; the split needed first when a file would exceed one; the
