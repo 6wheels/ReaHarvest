@@ -77,7 +77,7 @@ When a subagent reports its work committed:
   - then reviews the quality of the diff: bugs and edge cases, error handling, data safety (destructive operations, atomic writes), concurrency and the UI isolate, the tests (do they prove the behavior, are failures covered), and the rules of `AGENTS.md`;
   - then reviews the design against `docs/architecture/`, read in full first: responsibilities (one per file, class and function), facts kept apart from plan and apply, no state shared between phases, one rule in one place (searched in the whole code, not only the diff), narrow typed contracts, layers, budgets, the cost of each new algorithm on a library-sized input, and nothing copied or extended from quarantined code; a design breach is blocking;
   - reports each finding with `file:line`, its severity (blocking, to fix, minor) and a one-line reason; no code, no fix.
-- Relay the review findings with a verdict on each. Resume the implementing subagent with the findings the user wants fixed, inside the scope; the others are reported, or written as a comment on the issue when the user asks.
+- Relay the review findings with a verdict on each. Resume the implementing subagent with the findings the user wants fixed, inside the scope; the others are reported, or, when the user asks, written on the open issue that will handle them or as a new issue (AGENTS.md, "Where a decision lives").
 - The pull request comes after the review, or after the user decided to skip it.
 
 ## 7. Integrate

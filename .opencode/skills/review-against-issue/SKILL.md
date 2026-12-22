@@ -46,7 +46,8 @@ Read-only: change no file, write nothing to GitHub, commit nothing. Run only rea
    - facts, plan, apply kept apart; no new state shared between phases; dispatch on a sealed type in one place;
    - layers of `docs/architecture/layers.md` respected; nothing copied or extended from quarantined code;
    - no new work on the UI isolate; no cost growing with the product of two library-sized inputs;
-   - each new rule tested alone, on in-memory values.
+   - each new rule tested alone, on in-memory values;
+   - every decision of the issue's comments in its body or carried to its home by the diff (AGENTS.md, "Where a decision lives").
 7. **Report**, in this form:
    - a table with one row per criterion: verdict and evidence;
    - a table with one row per design check: verdict and evidence;

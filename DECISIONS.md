@@ -2,6 +2,8 @@
 
 Dated decisions and the open points left to the maintainer. Agents do not need this file: `SPEC.md` and the tickets already hold what they need.
 
+Only a dated choice with no other home goes here (milestones, priorities, process, budgets), one line with its issue link. The behavior of the product goes to `SPEC.md`, how the code is built to `docs/architecture/`, what an issue does to its body (AGENTS.md, "Where a decision lives").
+
 ## Open points for the maintainer
 - #110: the design proposal (icons and light theme), step 1 of the issue.
 

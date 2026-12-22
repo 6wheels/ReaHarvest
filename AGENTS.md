@@ -10,6 +10,18 @@ Collaborative REAPER project manager (Flutter desktop + Dart).
 - `PROGRESS.md` and `progress/` are for planning only (order, lanes, advised models), never a source of scope or state.
 - Issue state (open, closed, labels, milestone) is read with `gh`, never from the markdown files.
 
+### Where a decision lives
+
+A comment on an issue holds only while the issue is open. A closed issue (its body and its comments) is history, never a source. Before an issue closes, each decision of its comments that must outlive it goes to its home:
+
+| Decision | Home |
+|---|---|
+| What the issue does | its body |
+| Behavior of the product | `SPEC.md` |
+| How the code is built | `docs/architecture/` |
+| Work deferred or discovered | the open issue that will do it, or a new `needs-refinement` issue |
+| A dated choice with no other home (milestones, priorities, process, budgets) | `DECISIONS.md`, one line with the issue link |
+
 ## Workspace
 
 Dart pub workspace (root `pubspec.yaml`). App in `apps/desktop` (Flutter, package `reaharvest`), libraries in `packages/<name>` (package `reaharvest_<name>`). New packages must be added to the root `workspace:` list and use `resolution: workspace`.
@@ -57,7 +69,8 @@ Test fixtures: real `.rpp` files in `test/fixtures/`.
 
 ## Definition of done
 
-- The acceptance criteria of the issue are met, nothing beyond its scope. Deferred or discovered work is written as a comment on the issue.
+- The acceptance criteria of the issue are met, nothing beyond its scope. Deferred or discovered work goes to the open issue that will do it, or to a new issue ("Where a decision lives").
+- Every decision of the issue's comments is in its body or carried to its home by the change ("Where a decision lives").
 - The Design section of the issue followed; the architecture check passing (`docs/architecture/guardrails.md`), the quarantine not raised.
 - `flutter analyze` clean; `dart tool/coverage.dart <suite>` passing for every suite the issue names (gate 95–100 %, each excluded line justified by `// coverage:ignore-…`).
 - Every new text in both ARB files.

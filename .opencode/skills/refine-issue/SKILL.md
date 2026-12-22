@@ -19,6 +19,7 @@ Goal: make the issue self-sufficient for an agent, with **nothing invented**. Ev
    - The SPEC.md sections the issue names, and any other section its behavior touches.
    - `progress/M<n>.md` of its milestone: lane and advised model.
    - `DECISIONS.md`: open points that concern the issue.
+   - Another issue is a source only while it is open: a closed issue, its body and its comments, is history (AGENTS.md, "Where a decision lives").
    - `docs/architecture/`, every file: the layers, rules and budgets, the shared rules, the target of the modules the issue touches, the quarantine.
    - The code: search every file, symbol and behavior the issue names. Is it already done, in part or in full? Has it been renamed or removed?
    - The code the change will touch: each file with its line count, the functions it changes with theirs, and its entries in `tool/architecture_quarantine.json`. Search the code for every rule the change needs (`docs/architecture/shared-rules.md` first, then the code): does it exist already, once or several times?
@@ -43,7 +44,8 @@ Goal: make the issue self-sufficient for an agent, with **nothing invented**. Ev
    - **Implementation details**: kept when the issue already had them, including the advised model from `progress/`.
 
    Rules:
-   - Only reorganize what the issue, its comments and SPEC.md already say. Merge the "Rework" sections into the text, and drop what they replace.
+   - Only reorganize what the issue, its comments and SPEC.md already say. Merge the "Rework" sections and every decision of the comments into the text, and drop what they replace.
+   - A decision that must outlive the issue (AGENTS.md, "Where a decision lives") becomes an acceptance criterion: its home (`SPEC.md`, `docs/architecture/`, `DECISIONS.md`) updated by the change.
    - A point concerned by a gap is written as `**Open:** see the refinement comment` instead of being decided.
    - Do not write any dependency in the body.
 4. **Propose blocked-by relations**: list the open issues this one really needs merged first ("After #n", "Order", needed code), each with its reason. Lanes are not dependencies.

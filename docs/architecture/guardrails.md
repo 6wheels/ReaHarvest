@@ -58,8 +58,9 @@ dismantles it**.
   make it `ready`. An issue without a Design section is never `ready`.
 - A chantier larger than one pull request is an umbrella issue with native
   sub-issues. Every real dependency is a native "blocked by" relation.
-- Found work is a new issue or a comment on the issue, never extra code in
-  the current branch.
+- Found work is a new issue or a comment on the open issue that will do it
+  (AGENTS.md, "Where a decision lives"), never extra code in the current
+  branch.
 
 ### Refining (`refine-issue`)
 

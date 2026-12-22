@@ -46,7 +46,7 @@ Present the plan:
 - **Split first, then add.** The splits named by the Design section are made first, with every suite green, before any line of the feature.
 - When a file or function would exceed a budget, a rule would be written a second time, or quarantined code would grow, and the Design section does not cover it: stop and ask. Never add to such code "for now".
 - Follow `AGENTS.md`: Rules, Architecture, UI, Performance, and `docs/architecture/rules.md`.
-- Deferred or discovered work: ask the user, then write it as a comment on the issue (`gh issue comment`).
+- Deferred or discovered work: ask the user, then write it on the open issue that will do it (`gh issue comment`), or draft a new `needs-refinement` issue; never only on this issue, whose comments end with it (AGENTS.md, "Where a decision lives").
 
 ## 5. Verify
 
@@ -82,4 +82,5 @@ Present the plan:
 - The plan has not been validated: write no code.
 - Analyze, tests or the coverage gate fail and cannot be fixed inside the scope: stop and report the output. Never lower a threshold, never skip a test, never add a coverage exclusion without a written reason.
 - The review finds a criterion not met: do not commit with `Closes`.
+- Before a commit with `Closes`: a decision of the issue's comments is neither in its body nor carried to its home by the diff (AGENTS.md, "Where a decision lives"): stop and ask where it goes.
 - The architecture check fails, or would pass only by adding or raising a quarantine entry: stop and report. Never edit the quarantine upward.
