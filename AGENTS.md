@@ -37,6 +37,7 @@ Test fixtures: real `.rpp` files in `test/fixtures/`.
 
 ## Rules
 
+- Everything addressed to the maintainer (syntheses, questions, plans, reports) in French, even when the request is only a command or issue numbers. Everything written to GitHub or to the repository in English.
 - Code, identifiers, comments and technical file names in English. UI text in English (default) and French, through ARB localization files.
 - KISS. No speculative abstractions beyond the ports defined in the spec (`RepositoryStorage`, `CollabStore`).
 - `packages/domain` and `packages/rpp` are pure Dart: no Flutter, no `dart:io`.
