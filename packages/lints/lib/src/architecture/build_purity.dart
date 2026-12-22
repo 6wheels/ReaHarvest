@@ -121,10 +121,12 @@ class _ImpureVisitor extends GeneralizingAstVisitor<void> {
   }
 }
 
-/// A closure passed as an `on…:` argument, maybe through `?:`.
+/// A closure passed as an `on…:` argument, maybe through `?:` or `??`.
 bool _isHandler(FunctionExpression node) {
   var parent = node.parent;
-  while (parent is ConditionalExpression || parent is ParenthesizedExpression) {
+  while (parent is ConditionalExpression ||
+      parent is ParenthesizedExpression ||
+      (parent is BinaryExpression && parent.operator.lexeme == '??')) {
     parent = parent!.parent;
   }
   return parent is NamedArgument &&

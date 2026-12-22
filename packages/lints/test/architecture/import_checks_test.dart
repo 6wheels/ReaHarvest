@@ -140,10 +140,20 @@ void main() {
       ]);
     });
 
-    test('a file at the root of ui imports every folder of ui', () {
+    test('ui/routes.dart imports every folder of ui', () {
       expect(_broken('$_app/ui/routes.dart', 'library/page.dart'), isEmpty);
+      expect(_broken('$_app/ui/routes.dart', 'other.dart'), isEmpty);
       expect(_broken('$_app/ui/routes.dart', '../logs.dart'), [
         'ui-import ../logs.dart',
+      ]);
+    });
+
+    test('another file at the root of ui has no such exemption', () {
+      expect(_broken('$_app/ui/other.dart', 'library/page.dart'), [
+        'ui-import library/page.dart',
+      ]);
+      expect(_broken('$_app/ui/library/a.dart', '../other.dart'), [
+        'ui-import ../other.dart',
       ]);
     });
 
@@ -172,7 +182,7 @@ void main() {
       expect(_broken('$_app/ui/kit/a.dart', '../library/page.dart'), [
         'ui-kit-import ../library/page.dart',
       ]);
-      expect(_broken('$_app/ui/a.dart', 'library/page.dart'), isEmpty);
+      expect(_broken('$_app/ui/routes.dart', 'library/page.dart'), isEmpty);
     });
   });
 

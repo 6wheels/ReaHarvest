@@ -15,9 +15,6 @@ import 'package:reaharvest_lints/src/architecture/source_file.dart';
 
 const _quarantinePath = 'tool/architecture_quarantine.json';
 
-/// Folders holding the checked files, by parent: each package and the app.
-const _folders = ['lib', 'test', 'integration_test'];
-
 Future<void> main(List<String> args) async {
   final write = args.contains('--write-quarantine');
   if (args.any((arg) => arg != '--write-quarantine')) {
@@ -58,14 +55,14 @@ Future<void> main(List<String> args) async {
 /// The checked files, relative to the root, `/`-separated.
 List<String> _checkedPaths() {
   final parents = [
-    ...Directory('packages').listSync().whereType<Directory>(),
-    Directory('apps/desktop'),
+    for (final package in Directory('packages').listSync())
+      if (package is Directory) (package.path, packageCheckedFolders),
+    (appFolder, appCheckedFolders),
   ];
   final paths = <String>[
-    for (final parent in parents)
-      for (final folder in _folders)
-        if (Directory('${parent.path}/$folder') case final dir
-            when dir.existsSync())
+    for (final (parent, folders) in parents)
+      for (final folder in folders)
+        if (Directory('$parent/$folder') case final dir when dir.existsSync())
           for (final file in dir.listSync(recursive: true).whereType<File>())
             file.path.replaceAll(r'\', '/'),
   ];

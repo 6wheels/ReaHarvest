@@ -135,6 +135,7 @@ void main() {
             final w = Button(
               onPressed: () => ref.read(p).go(),
               onChanged: x ? null : (v) => setState(() => _items.add(v)),
+              onTap: cb ?? () => ref.read(p).go(),
               builder: (context) => Text(ref.read(p)),
             );
           '''),

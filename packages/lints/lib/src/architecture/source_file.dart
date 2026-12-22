@@ -2,9 +2,21 @@ import 'package:analyzer/dart/ast/ast.dart';
 
 import 'violation.dart';
 
-/// Folders checked, relative to the repository root; `*` is any package.
+/// The folder of the app, relative to the repository root.
+const appFolder = 'apps/desktop';
+
+/// The library folder of the app.
+const appLibFolder = '$appFolder/lib/';
+
+/// Folders checked in each package of `packages/`.
+const packageCheckedFolders = ['lib', 'test'];
+
+/// Folders checked in the app.
+const appCheckedFolders = ['lib', 'test', 'integration_test'];
+
 final _checked = RegExp(
-  r'^(packages/[^/]+/(lib|test)|apps/desktop/(lib|test|integration_test))/',
+  '^(packages/[^/]+/(${packageCheckedFolders.join('|')})'
+  '|$appFolder/(${appCheckedFolders.join('|')}))/',
 );
 
 /// Whether the Dart file at [path] (relative to the repository root,
@@ -17,6 +29,10 @@ bool isCheckedPath(String path) {
       (path.contains('/lib/l10n/') && name.startsWith('app_localizations'));
   return !generated;
 }
+
+/// [path] (from the repository root) under [appLibFolder]; null outside.
+String? underAppLib(String path) =>
+    path.startsWith(appLibFolder) ? path.substring(appLibFolder.length) : null;
 
 /// A parsed file and where it sits in the workspace.
 class SourceFile {
@@ -32,13 +48,10 @@ class SourceFile {
   /// The workspace package holding the file: its folder name under
   /// `packages/`, or `app`.
   String get package =>
-      path.startsWith('apps/desktop/') ? 'app' : path.split('/')[1];
+      path.startsWith('$appFolder/') ? 'app' : path.split('/')[1];
 
-  /// The path under `apps/desktop/lib/`, null for any other file.
-  String? get appLib {
-    const lib = 'apps/desktop/lib/';
-    return path.startsWith(lib) ? path.substring(lib.length) : null;
-  }
+  /// The path under [appLibFolder], null for any other file.
+  String? get appLib => underAppLib(path);
 
   /// A file of `apps/desktop/lib/ui/`.
   bool get inUi => appLib?.startsWith('ui/') ?? false;

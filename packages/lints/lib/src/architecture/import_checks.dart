@@ -19,6 +19,9 @@ const _mayImport = {
 /// Folders of the app that every file of `ui/` may import.
 const _uiImports = ['state/', 'ui/kit/', 'ui/common/', 'ui/shell/', 'theme/'];
 
+/// The routes of the screens, under `apps/desktop/lib/`.
+const uiRoutes = 'ui/routes.dart';
+
 /// Packages outside the workspace that `ui/` may not import.
 const _uiPlatformPackages = {'path', 'window_manager'};
 
@@ -86,11 +89,12 @@ bool _breaksUi(SourceFile file, ImportTarget target) {
   if (_uiImports.any(path.startsWith) || path.startsWith('l10n/')) {
     return false;
   }
-  // The files at the root of `ui/` (`routes.dart`) open the screens: they
-  // import every folder of `ui/`, and every file of `ui/` imports them.
+  // `ui/routes.dart` opens the screens: it imports every folder of `ui/`,
+  // and every file of `ui/` imports it.
+  if (path == uiRoutes || (source == uiRoutes && path.startsWith('ui/'))) {
+    return false;
+  }
   final folder = uiFolderOf(path);
-  final rootSource = uiFolderOf(source) == null;
-  if (path.startsWith('ui/') && (folder == null || rootSource)) return false;
   if (folder != null && folder == uiFolderOf(source)) return false;
   return !(featureOf(source) != null && featureOf(path) != null);
 }

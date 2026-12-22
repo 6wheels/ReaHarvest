@@ -21,11 +21,9 @@ class ImportTarget {
       }
       return ImportTarget._(external: name);
     }
-    final path = _resolve(file.path, uri);
-    const lib = 'apps/desktop/lib/';
     return ImportTarget._(
       workspace: file.package,
-      appLib: path.startsWith(lib) ? path.substring(lib.length) : null,
+      appLib: underAppLib(_resolve(file.path, uri)),
     );
   }
 
