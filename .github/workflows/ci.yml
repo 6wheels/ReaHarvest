@@ -25,6 +25,10 @@ jobs:
     runs-on: ubuntu-latest
     # ~1.5 min usually; twice that, so a hung run fails fast.
     timeout-minutes: 5
+    # The architecture check reads the open issues of its quarantine.
+    permissions:
+      contents: read
+      issues: read
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
@@ -37,6 +41,10 @@ jobs:
       - run: flutter gen-l10n
         working-directory: apps/desktop
       - run: flutter analyze
+      - name: Architecture check
+        run: dart run reaharvest_lints:check_architecture
+        env:
+          GH_TOKEN: ${{ github.token }}
 
   packages:
     # Windows: the repository tests expect Windows path separators.

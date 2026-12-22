@@ -1,0 +1,3439 @@
+[
+  {
+    "file": "apps/desktop/integration_test/copies_test.dart",
+    "check": "function-lines",
+    "symbol": "reports the copies without adopting them",
+    "value": 79,
+    "issue": 372
+  },
+  {
+    "file": "apps/desktop/integration_test/finish_organization_test.dart",
+    "check": "function-lines",
+    "symbol": "finishes the organization, keeping the items left in To sort",
+    "value": 91,
+    "issue": 372
+  },
+  {
+    "file": "apps/desktop/integration_test/harness.dart",
+    "check": "mutable-fields",
+    "symbol": "Harness",
+    "value": 7,
+    "issue": 372
+  },
+  {
+    "file": "apps/desktop/integration_test/history_test.dart",
+    "check": "function-lines",
+    "symbol": "opens a backup with normalized paths and restores it",
+    "value": 101,
+    "issue": 372
+  },
+  {
+    "file": "apps/desktop/integration_test/index_background_test.dart",
+    "check": "function-lines",
+    "symbol": "frames keep coming while 50,000 files are indexed",
+    "value": 53,
+    "issue": 372
+  },
+  {
+    "file": "apps/desktop/integration_test/interrupted_fix_test.dart",
+    "check": "function-lines",
+    "symbol": "offers the undo, runs no fix meanwhile, undoes it",
+    "value": 102,
+    "issue": 372
+  },
+  {
+    "file": "apps/desktop/integration_test/layout_scan_test.dart",
+    "check": "function-lines",
+    "symbol": "scans each layout and the free tree",
+    "value": 161,
+    "issue": 372
+  },
+  {
+    "file": "apps/desktop/integration_test/libraries_test.dart",
+    "check": "function-lines",
+    "symbol": "adds, attaches, refuses and removes libraries",
+    "value": 92,
+    "issue": 372
+  },
+  {
+    "file": "apps/desktop/integration_test/library_turns_test.dart",
+    "check": "function-lines",
+    "symbol": "a batch waits for the turn of its library, in its popup, cancellable",
+    "value": 92,
+    "issue": 372
+  },
+  {
+    "file": "apps/desktop/integration_test/members_test.dart",
+    "check": "function-lines",
+    "symbol": "declares the members and offers them as owners",
+    "value": 85,
+    "issue": 372
+  },
+  {
+    "file": "apps/desktop/integration_test/migration_check_test.dart",
+    "check": "function-lines",
+    "symbol": "reports a file changed during a batch",
+    "value": 53,
+    "issue": 372
+  },
+  {
+    "file": "apps/desktop/integration_test/migration_check_test.dart",
+    "check": "function-lines",
+    "symbol": "resumes the inventory of a cancelled batch",
+    "value": 53,
+    "issue": 372
+  },
+  {
+    "file": "apps/desktop/integration_test/migration_fixes_test.dart",
+    "check": "file-lines",
+    "value": 932,
+    "issue": 372
+  },
+  {
+    "file": "apps/desktop/integration_test/migration_fixes_test.dart",
+    "check": "function-lines",
+    "symbol": "'a fix shows its steps and their progress, then its report ' '(#301)'",
+    "value": 92,
+    "issue": 372
+  },
+  {
+    "file": "apps/desktop/integration_test/migration_fixes_test.dart",
+    "check": "function-lines",
+    "symbol": "'at launch, the startup scan runs once the window is shown and ' 'an interrupted fix is offered (#298)'",
+    "value": 54,
+    "issue": 372
+  },
+  {
+    "file": "apps/desktop/integration_test/migration_fixes_test.dart",
+    "check": "function-lines",
+    "symbol": "'organizing a title cleans its leftovers into Unsorted, its ' 'undo gives the tree back (#304)'",
+    "value": 84,
+    "issue": 372
+  },
+  {
+    "file": "apps/desktop/integration_test/migration_fixes_test.dart",
+    "check": "function-lines",
+    "symbol": "'organizing a title sets its render folder and moves its ' 'backups: it leaves To sort (#263)'",
+    "value": 57,
+    "issue": 372
+  },
+  {
+    "file": "apps/desktop/integration_test/migration_fixes_test.dart",
+    "check": "function-lines",
+    "symbol": "'the first inventory of an organization runs in the ' 'background, then a fix reuses it (#264)'",
+    "value": 71,
+    "issue": 372
+  },
+  {
+    "file": "apps/desktop/integration_test/migration_fixes_test.dart",
+    "check": "function-lines",
+    "symbol": "'the preview of a title groups its operations by version, ' 'the report too (#302)'",
+    "value": 75,
+    "issue": 372
+  },
+  {
+    "file": "apps/desktop/integration_test/migration_fixes_test.dart",
+    "check": "function-lines",
+    "symbol": "'versions at any depth: member and status proposed by name, ' 'organized into Versions (#295)'",
+    "value": 86,
+    "issue": 372
+  },
+  {
+    "file": "apps/desktop/integration_test/migration_fixes_test.dart",
+    "check": "function-lines",
+    "symbol": "moves the other files of a title into its Assets",
+    "value": 101,
+    "issue": 372
+  },
+  {
+    "file": "apps/desktop/integration_test/migration_fixes_test.dart",
+    "check": "function-lines",
+    "symbol": "organizes the titles as proposed by the scan",
+    "value": 149,
+    "issue": 372
+  },
+  {
+    "file": "apps/desktop/integration_test/navigation_test.dart",
+    "check": "function-lines",
+    "symbol": "keeps search, filters, views and modes after a restart",
+    "value": 188,
+    "issue": 372
+  },
+  {
+    "file": "apps/desktop/integration_test/open_in_reaper_test.dart",
+    "check": "function-lines",
+    "symbol": "opens versions in REAPER and waits for it to close",
+    "value": 134,
+    "issue": 372
+  },
+  {
+    "file": "apps/desktop/integration_test/organize_wizard_test.dart",
+    "check": "function-lines",
+    "symbol": "organizes the folder of a band, then opens To sort",
+    "value": 126,
+    "issue": 372
+  },
+  {
+    "file": "apps/desktop/integration_test/perf/navigation_perf_test.dart",
+    "check": "function-lines",
+    "symbol": "Navigation with a large library",
+    "value": 192,
+    "issue": 372
+  },
+  {
+    "file": "apps/desktop/integration_test/perf/perf_test.dart",
+    "check": "function-lines",
+    "symbol": "B4 to B6",
+    "value": 111,
+    "issue": 372
+  },
+  {
+    "file": "apps/desktop/integration_test/perf/showcase_probe_test.dart",
+    "check": "function-lines",
+    "symbol": "'showcase probe $_probe'",
+    "value": 241,
+    "issue": 372
+  },
+  {
+    "file": "apps/desktop/integration_test/project_encoding_test.dart",
+    "check": "function-lines",
+    "symbol": "keeps a Windows-1252 project in its encoding (#91)",
+    "value": 66,
+    "issue": 372
+  },
+  {
+    "file": "apps/desktop/integration_test/settings_test.dart",
+    "check": "function-lines",
+    "symbol": "first run sets up the member, a library and REAPER",
+    "value": 114,
+    "issue": 372
+  },
+  {
+    "file": "apps/desktop/integration_test/settings_test.dart",
+    "check": "function-lines",
+    "symbol": "shows a recovery screen when the settings cannot be used (#104)",
+    "value": 68,
+    "issue": 372
+  },
+  {
+    "file": "apps/desktop/integration_test/to_adopt_test.dart",
+    "check": "function-lines",
+    "symbol": "adopts versions and separates Save As copies",
+    "value": 112,
+    "issue": 372
+  },
+  {
+    "file": "apps/desktop/integration_test/to_sort_test.dart",
+    "check": "function-lines",
+    "symbol": "lists the title candidates, fixes them from their card",
+    "value": 121,
+    "issue": 372
+  },
+  {
+    "file": "apps/desktop/integration_test/unsorted_test.dart",
+    "check": "function-lines",
+    "symbol": "trashes or deletes the unsorted files of a title",
+    "value": 77,
+    "issue": 372
+  },
+  {
+    "file": "apps/desktop/integration_test/version_issues_test.dart",
+    "check": "function-lines",
+    "symbol": "fixes the media and the render target of a version",
+    "value": 138,
+    "issue": 372
+  },
+  {
+    "file": "apps/desktop/integration_test/version_management_test.dart",
+    "check": "function-lines",
+    "symbol": "manages the versions of a title",
+    "value": 253,
+    "issue": 372
+  },
+  {
+    "file": "apps/desktop/integration_test/version_management_test.dart",
+    "check": "function-lines",
+    "symbol": "reports misplaced levels of a misorganized folder",
+    "value": 53,
+    "issue": 372
+  },
+  {
+    "file": "apps/desktop/integration_test/version_management_test.dart",
+    "check": "function-lines",
+    "symbol": "runs portable data, tasks, reports and logs (M0)",
+    "value": 92,
+    "issue": 372
+  },
+  {
+    "file": "apps/desktop/integration_test/version_management_test.dart",
+    "check": "function-lines",
+    "symbol": "tags a title, shared through its node file (#132)",
+    "value": 76,
+    "issue": 372
+  },
+  {
+    "file": "apps/desktop/lib/app.dart",
+    "check": "function-lines",
+    "symbol": "ReaHarvestApp.build",
+    "value": 55,
+    "issue": 383
+  },
+  {
+    "file": "apps/desktop/lib/app.dart",
+    "check": "ui-widget-function",
+    "symbol": "ReaHarvestApp.build",
+    "value": 1,
+    "issue": 383
+  },
+  {
+    "file": "apps/desktop/lib/demo_titles.dart",
+    "check": "function-lines",
+    "symbol": "demoTitles",
+    "value": 56,
+    "issue": 376
+  },
+  {
+    "file": "apps/desktop/lib/logs.dart",
+    "check": "ui-error-hooks",
+    "symbol": "startLogging",
+    "value": 2,
+    "issue": 383
+  },
+  {
+    "file": "apps/desktop/lib/main.dart",
+    "check": "function-lines",
+    "symbol": "main",
+    "value": 155,
+    "issue": 383
+  },
+  {
+    "file": "apps/desktop/lib/main_showcase.dart",
+    "check": "file-lines",
+    "value": 2078,
+    "issue": 376
+  },
+  {
+    "file": "apps/desktop/lib/main_showcase.dart",
+    "check": "function-lines",
+    "symbol": "_UiShowcaseAppState._controls",
+    "value": 72,
+    "issue": 376
+  },
+  {
+    "file": "apps/desktop/lib/main_showcase.dart",
+    "check": "function-lines",
+    "symbol": "_UiShowcaseAppState._sections",
+    "value": 1126,
+    "issue": 376
+  },
+  {
+    "file": "apps/desktop/lib/main_showcase.dart",
+    "check": "function-lines",
+    "symbol": "_UiShowcaseAppState.build",
+    "value": 55,
+    "issue": 376
+  },
+  {
+    "file": "apps/desktop/lib/main_showcase.dart",
+    "check": "mutable-fields",
+    "symbol": "_CandidateCardSpecimenState",
+    "value": 6,
+    "issue": 376
+  },
+  {
+    "file": "apps/desktop/lib/main_showcase.dart",
+    "check": "mutable-fields",
+    "symbol": "_UiShowcaseAppState",
+    "value": 14,
+    "issue": 376
+  },
+  {
+    "file": "apps/desktop/lib/main_showcase.dart",
+    "check": "ui-theme-read",
+    "symbol": "_SectionView.build",
+    "value": 1,
+    "issue": 376
+  },
+  {
+    "file": "apps/desktop/lib/main_showcase.dart",
+    "check": "ui-theme-read",
+    "symbol": "_UiShowcaseAppState._controls",
+    "value": 1,
+    "issue": 376
+  },
+  {
+    "file": "apps/desktop/lib/main_showcase.dart",
+    "check": "ui-widget-function",
+    "symbol": "_UiShowcaseAppState._alone",
+    "value": 1,
+    "issue": 376
+  },
+  {
+    "file": "apps/desktop/lib/main_showcase.dart",
+    "check": "ui-widget-function",
+    "symbol": "_UiShowcaseAppState._controls",
+    "value": 1,
+    "issue": 376
+  },
+  {
+    "file": "apps/desktop/lib/main_showcase.dart",
+    "check": "ui-widget-function",
+    "symbol": "_UiShowcaseAppState._presets",
+    "value": 2,
+    "issue": 376
+  },
+  {
+    "file": "apps/desktop/lib/main_showcase.dart",
+    "check": "ui-widget-function",
+    "symbol": "_UiShowcaseAppState.build",
+    "value": 2,
+    "issue": 376
+  },
+  {
+    "file": "apps/desktop/lib/showcase_tokens.dart",
+    "check": "function-lines",
+    "symbol": "_AccentCell.build",
+    "value": 63,
+    "issue": 376
+  },
+  {
+    "file": "apps/desktop/lib/showcase_tokens.dart",
+    "check": "ui-widget-function",
+    "symbol": "_AccentCell.build",
+    "value": 2,
+    "issue": 376
+  },
+  {
+    "file": "apps/desktop/lib/state/background_inventory.dart",
+    "check": "adapter-construction",
+    "symbol": "_inventoryToTake",
+    "value": 1,
+    "issue": 371
+  },
+  {
+    "file": "apps/desktop/lib/state/desktop_window_shell.dart",
+    "check": "function-lines",
+    "symbol": "DesktopWindowShell.setTray",
+    "value": 55,
+    "issue": 371
+  },
+  {
+    "file": "apps/desktop/lib/state/desktop_window_shell.dart",
+    "check": "mutable-fields",
+    "symbol": "DesktopWindowShell",
+    "value": 8,
+    "issue": 371
+  },
+  {
+    "file": "apps/desktop/lib/state/library_catalog.dart",
+    "check": "adapter-construction",
+    "symbol": "LibraryCatalog.addLocal",
+    "value": 1,
+    "issue": 371
+  },
+  {
+    "file": "apps/desktop/lib/state/library_catalog.dart",
+    "check": "adapter-construction",
+    "symbol": "LibraryCatalog.existing",
+    "value": 1,
+    "issue": 371
+  },
+  {
+    "file": "apps/desktop/lib/state/library_catalog.dart",
+    "check": "adapter-construction",
+    "symbol": "LibraryCatalog.finish",
+    "value": 2,
+    "issue": 371
+  },
+  {
+    "file": "apps/desktop/lib/state/library_catalog.dart",
+    "check": "adapter-construction",
+    "symbol": "LibraryCatalog.hasProjects",
+    "value": 1,
+    "issue": 371
+  },
+  {
+    "file": "apps/desktop/lib/state/library_catalog.dart",
+    "check": "adapter-construction",
+    "symbol": "LibraryCatalog.knownValuesOf",
+    "value": 1,
+    "issue": 371
+  },
+  {
+    "file": "apps/desktop/lib/state/library_catalog.dart",
+    "check": "adapter-construction",
+    "symbol": "LibraryCatalog.membersOf",
+    "value": 1,
+    "issue": 371
+  },
+  {
+    "file": "apps/desktop/lib/state/library_catalog.dart",
+    "check": "adapter-construction",
+    "symbol": "LibraryCatalog.organize",
+    "value": 1,
+    "issue": 371
+  },
+  {
+    "file": "apps/desktop/lib/state/library_catalog.dart",
+    "check": "adapter-construction",
+    "symbol": "LibraryCatalog.setKnownValues",
+    "value": 1,
+    "issue": 371
+  },
+  {
+    "file": "apps/desktop/lib/state/library_catalog.dart",
+    "check": "adapter-construction",
+    "symbol": "LibraryCatalog.setMembers",
+    "value": 1,
+    "issue": 371
+  },
+  {
+    "file": "apps/desktop/lib/state/library_catalog.dart",
+    "check": "adapter-construction",
+    "symbol": "_checkInventory",
+    "value": 1,
+    "issue": 371
+  },
+  {
+    "file": "apps/desktop/lib/state/library_catalog.dart",
+    "check": "file-lines",
+    "value": 490,
+    "issue": 371
+  },
+  {
+    "file": "apps/desktop/lib/state/library_catalog.dart",
+    "check": "function-lines",
+    "symbol": "LibraryCatalog.addLocal",
+    "value": 53,
+    "issue": 371
+  },
+  {
+    "file": "apps/desktop/lib/state/library_catalog.dart",
+    "check": "function-lines",
+    "symbol": "LibraryCatalog.organize",
+    "value": 62,
+    "issue": 371
+  },
+  {
+    "file": "apps/desktop/lib/state/library_scans.dart",
+    "check": "adapter-construction",
+    "symbol": "LibraryScans._rescanTitle",
+    "value": 1,
+    "issue": 371
+  },
+  {
+    "file": "apps/desktop/lib/state/library_scans.dart",
+    "check": "adapter-construction",
+    "symbol": "LibraryScans._scanLibrary",
+    "value": 1,
+    "issue": 371
+  },
+  {
+    "file": "apps/desktop/lib/state/migration_actions.dart",
+    "check": "adapter-construction",
+    "symbol": "MigrationActions._batch",
+    "value": 2,
+    "issue": 371
+  },
+  {
+    "file": "apps/desktop/lib/state/navigation.dart",
+    "check": "file-lines",
+    "value": 442,
+    "issue": 371
+  },
+  {
+    "file": "apps/desktop/lib/state/reaper_actions.dart",
+    "check": "adapter-construction",
+    "symbol": "ReaperActions._cleanBackupPaths",
+    "value": 1,
+    "issue": 371
+  },
+  {
+    "file": "apps/desktop/lib/state/version_actions.dart",
+    "check": "adapter-construction",
+    "symbol": "VersionActions._addVersion",
+    "value": 2,
+    "issue": 371
+  },
+  {
+    "file": "apps/desktop/lib/state/version_actions.dart",
+    "check": "adapter-construction",
+    "symbol": "VersionActions._adopt",
+    "value": 1,
+    "issue": 371
+  },
+  {
+    "file": "apps/desktop/lib/state/version_actions.dart",
+    "check": "adapter-construction",
+    "symbol": "VersionActions._backup",
+    "value": 1,
+    "issue": 371
+  },
+  {
+    "file": "apps/desktop/lib/state/version_actions.dart",
+    "check": "adapter-construction",
+    "symbol": "VersionActions._editTags",
+    "value": 1,
+    "issue": 371
+  },
+  {
+    "file": "apps/desktop/lib/state/version_actions.dart",
+    "check": "adapter-construction",
+    "symbol": "VersionActions._editVersion",
+    "value": 1,
+    "issue": 371
+  },
+  {
+    "file": "apps/desktop/lib/state/version_actions.dart",
+    "check": "adapter-construction",
+    "symbol": "VersionActions._keepOnly",
+    "value": 1,
+    "issue": 371
+  },
+  {
+    "file": "apps/desktop/lib/state/version_actions.dart",
+    "check": "adapter-construction",
+    "symbol": "VersionActions._moveTo",
+    "value": 3,
+    "issue": 371
+  },
+  {
+    "file": "apps/desktop/lib/state/version_actions.dart",
+    "check": "adapter-construction",
+    "symbol": "VersionActions._purge",
+    "value": 1,
+    "issue": 371
+  },
+  {
+    "file": "apps/desktop/lib/state/version_actions.dart",
+    "check": "adapter-construction",
+    "symbol": "VersionActions._renderIntoRenders",
+    "value": 1,
+    "issue": 371
+  },
+  {
+    "file": "apps/desktop/lib/state/version_actions.dart",
+    "check": "adapter-construction",
+    "symbol": "VersionActions._restore",
+    "value": 1,
+    "issue": 371
+  },
+  {
+    "file": "apps/desktop/lib/state/version_actions.dart",
+    "check": "adapter-construction",
+    "symbol": "VersionActions._separateDuplicate",
+    "value": 1,
+    "issue": 371
+  },
+  {
+    "file": "apps/desktop/lib/state/version_actions.dart",
+    "check": "adapter-construction",
+    "symbol": "VersionActions._setStatusOf",
+    "value": 1,
+    "issue": 371
+  },
+  {
+    "file": "apps/desktop/lib/state/version_actions.dart",
+    "check": "adapter-construction",
+    "symbol": "VersionActions._trashVersion",
+    "value": 1,
+    "issue": 371
+  },
+  {
+    "file": "apps/desktop/lib/state/version_actions.dart",
+    "check": "adapter-construction",
+    "symbol": "VersionActions._unsorted",
+    "value": 2,
+    "issue": 371
+  },
+  {
+    "file": "apps/desktop/lib/state/version_actions.dart",
+    "check": "adapter-construction",
+    "symbol": "assetsPresentProvider",
+    "value": 1,
+    "issue": 371
+  },
+  {
+    "file": "apps/desktop/lib/state/version_actions.dart",
+    "check": "adapter-construction",
+    "symbol": "historyProvider",
+    "value": 1,
+    "issue": 371
+  },
+  {
+    "file": "apps/desktop/lib/state/version_actions.dart",
+    "check": "adapter-construction",
+    "symbol": "trashProvider",
+    "value": 1,
+    "issue": 371
+  },
+  {
+    "file": "apps/desktop/lib/state/version_actions.dart",
+    "check": "adapter-construction",
+    "symbol": "unsortedProvider",
+    "value": 1,
+    "issue": 371
+  },
+  {
+    "file": "apps/desktop/lib/state/version_actions.dart",
+    "check": "file-lines",
+    "value": 617,
+    "issue": 371
+  },
+  {
+    "file": "apps/desktop/lib/state/version_detail.dart",
+    "check": "adapter-construction",
+    "symbol": "readVersionDetail",
+    "value": 1,
+    "issue": 371
+  },
+  {
+    "file": "apps/desktop/lib/theme/app_theme.dart",
+    "check": "file-lines",
+    "value": 1154,
+    "issue": 375
+  },
+  {
+    "file": "apps/desktop/lib/theme/app_theme.dart",
+    "check": "function-lines",
+    "symbol": "_buildTheme",
+    "value": 398,
+    "issue": 375
+  },
+  {
+    "file": "apps/desktop/lib/theme/app_theme.dart",
+    "check": "ui-theme-layout",
+    "value": 1,
+    "issue": 375
+  },
+  {
+    "file": "apps/desktop/lib/theme/app_theme.dart",
+    "check": "ui-widget-function",
+    "symbol": "_GlowState.build",
+    "value": 1,
+    "issue": 375
+  },
+  {
+    "file": "apps/desktop/lib/theme/light_slider.dart",
+    "check": "ui-theme-layout",
+    "value": 1,
+    "issue": 375
+  },
+  {
+    "file": "apps/desktop/lib/ui/common/form_row.dart",
+    "check": "ui-theme-read",
+    "symbol": "FormRow.build",
+    "value": 1,
+    "issue": 377
+  },
+  {
+    "file": "apps/desktop/lib/ui/common/formats.dart",
+    "check": "ui-import",
+    "symbol": "package:reaharvest_repository/reaharvest_repository.dart",
+    "value": 1,
+    "issue": 377
+  },
+  {
+    "file": "apps/desktop/lib/ui/common/formats.dart",
+    "check": "ui-platform",
+    "symbol": "package:path/path.dart",
+    "value": 1,
+    "issue": 377
+  },
+  {
+    "file": "apps/desktop/lib/ui/common/formats.dart",
+    "check": "ui-ref-watch",
+    "symbol": "libraryName",
+    "value": 1,
+    "issue": 377
+  },
+  {
+    "file": "apps/desktop/lib/ui/common/formats.dart",
+    "check": "ui-ref-watch",
+    "symbol": "versionAlerts",
+    "value": 3,
+    "issue": 377
+  },
+  {
+    "file": "apps/desktop/lib/ui/common/formats.dart",
+    "check": "ui-ref-watch",
+    "symbol": "versionDetails",
+    "value": 1,
+    "issue": 377
+  },
+  {
+    "file": "apps/desktop/lib/ui/common/formats.dart",
+    "check": "ui-rule-in-widget",
+    "symbol": "versionAlerts",
+    "value": 1,
+    "issue": 377
+  },
+  {
+    "file": "apps/desktop/lib/ui/common/labels.dart",
+    "check": "ui-global-state",
+    "symbol": "currentTime",
+    "value": 1,
+    "issue": 377
+  },
+  {
+    "file": "apps/desktop/lib/ui/common/labels.dart",
+    "check": "ui-rule-in-widget",
+    "symbol": "modeLabel",
+    "value": 1,
+    "issue": 377
+  },
+  {
+    "file": "apps/desktop/lib/ui/common/measured_list.dart",
+    "check": "mutable-fields",
+    "symbol": "_MeasuredListState",
+    "value": 5,
+    "issue": 377
+  },
+  {
+    "file": "apps/desktop/lib/ui/common/measured_list.dart",
+    "check": "ui-pure-build",
+    "symbol": "_MeasuredListState.build",
+    "value": 2,
+    "issue": 377
+  },
+  {
+    "file": "apps/desktop/lib/ui/common/measured_list.dart",
+    "check": "ui-text-metrics",
+    "symbol": "lineHeight",
+    "value": 1,
+    "issue": 377
+  },
+  {
+    "file": "apps/desktop/lib/ui/common/measured_list.dart",
+    "check": "ui-widget-function",
+    "symbol": "_MeasuredListState.build",
+    "value": 1,
+    "issue": 377
+  },
+  {
+    "file": "apps/desktop/lib/ui/common/path_row.dart",
+    "check": "ui-theme-read",
+    "symbol": "PathRow.build",
+    "value": 1,
+    "issue": 377
+  },
+  {
+    "file": "apps/desktop/lib/ui/common/project_actions.dart",
+    "check": "function-lines",
+    "symbol": "runProjectChange",
+    "value": 64,
+    "issue": 377
+  },
+  {
+    "file": "apps/desktop/lib/ui/common/project_actions.dart",
+    "check": "nesting",
+    "symbol": "runProjectChange",
+    "value": 5,
+    "issue": 377
+  },
+  {
+    "file": "apps/desktop/lib/ui/common/project_actions.dart",
+    "check": "ui-import",
+    "symbol": "package:reaharvest_repository/reaharvest_repository.dart",
+    "value": 1,
+    "issue": 377
+  },
+  {
+    "file": "apps/desktop/lib/ui/common/project_actions.dart",
+    "check": "ui-stateful-builder",
+    "symbol": "runProjectChange",
+    "value": 1,
+    "issue": 377
+  },
+  {
+    "file": "apps/desktop/lib/ui/common/project_actions.dart",
+    "check": "ui-widget-function",
+    "symbol": "runProjectChange",
+    "value": 1,
+    "issue": 377
+  },
+  {
+    "file": "apps/desktop/lib/ui/dialogs/error_dialog.dart",
+    "check": "ui-global-state",
+    "symbol": "_shown",
+    "value": 1,
+    "issue": 383
+  },
+  {
+    "file": "apps/desktop/lib/ui/dialogs/report_dialog.dart",
+    "check": "function-lines",
+    "symbol": "reportSections",
+    "value": 74,
+    "issue": 383
+  },
+  {
+    "file": "apps/desktop/lib/ui/dialogs/report_dialog.dart",
+    "check": "ui-widget-function",
+    "symbol": "versionHeader",
+    "value": 1,
+    "issue": 383
+  },
+  {
+    "file": "apps/desktop/lib/ui/kit/dropdown.dart",
+    "check": "function-lines",
+    "symbol": "_DropdownState.build",
+    "value": 81,
+    "issue": 378
+  },
+  {
+    "file": "apps/desktop/lib/ui/kit/dropdown.dart",
+    "check": "ui-widget-function",
+    "symbol": "_DropdownState.build",
+    "value": 1,
+    "issue": 378
+  },
+  {
+    "file": "apps/desktop/lib/ui/kit/glass_dialog.dart",
+    "check": "ui-kit-import",
+    "symbol": "../../l10n/app_localizations.dart",
+    "value": 1,
+    "issue": 378
+  },
+  {
+    "file": "apps/desktop/lib/ui/kit/glass_dialog.dart",
+    "check": "ui-widget-function",
+    "symbol": "glassDialogRoute",
+    "value": 1,
+    "issue": 378
+  },
+  {
+    "file": "apps/desktop/lib/ui/kit/issue_list.dart",
+    "check": "function-lines",
+    "symbol": "IssueList.build",
+    "value": 56,
+    "issue": 378
+  },
+  {
+    "file": "apps/desktop/lib/ui/kit/led.dart",
+    "check": "ui-widget-function",
+    "symbol": "_LedState.build",
+    "value": 1,
+    "issue": 378
+  },
+  {
+    "file": "apps/desktop/lib/ui/kit/level_field.dart",
+    "check": "function-lines",
+    "symbol": "_LevelFieldState.build",
+    "value": 106,
+    "issue": 378
+  },
+  {
+    "file": "apps/desktop/lib/ui/kit/level_field.dart",
+    "check": "ui-widget-function",
+    "symbol": "_LevelFieldState.build",
+    "value": 2,
+    "issue": 378
+  },
+  {
+    "file": "apps/desktop/lib/ui/kit/meter.dart",
+    "check": "function-lines",
+    "symbol": "_MeterPainter.paint",
+    "value": 62,
+    "issue": 378
+  },
+  {
+    "file": "apps/desktop/lib/ui/kit/pill.dart",
+    "check": "ui-widget-function",
+    "symbol": "Pill._key",
+    "value": 1,
+    "issue": 378
+  },
+  {
+    "file": "apps/desktop/lib/ui/kit/pill.dart",
+    "check": "ui-widget-function",
+    "symbol": "Pill._remove",
+    "value": 1,
+    "issue": 378
+  },
+  {
+    "file": "apps/desktop/lib/ui/kit/pill.dart",
+    "check": "ui-widget-function",
+    "symbol": "Pill._tag",
+    "value": 1,
+    "issue": 378
+  },
+  {
+    "file": "apps/desktop/lib/ui/kit/tag_line.dart",
+    "check": "function-lines",
+    "symbol": "TagLine.build",
+    "value": 55,
+    "issue": 378
+  },
+  {
+    "file": "apps/desktop/lib/ui/kit/tag_line.dart",
+    "check": "ui-text-metrics",
+    "symbol": "TagLine.build",
+    "value": 1,
+    "issue": 378
+  },
+  {
+    "file": "apps/desktop/lib/ui/kit/tag_line.dart",
+    "check": "ui-widget-function",
+    "symbol": "TagLine.build",
+    "value": 1,
+    "issue": 378
+  },
+  {
+    "file": "apps/desktop/lib/ui/library/filter_bar.dart",
+    "check": "file-lines",
+    "value": 444,
+    "issue": 379
+  },
+  {
+    "file": "apps/desktop/lib/ui/library/filter_bar.dart",
+    "check": "function-lines",
+    "symbol": "FilterBar.build",
+    "value": 156,
+    "issue": 379
+  },
+  {
+    "file": "apps/desktop/lib/ui/library/filter_bar.dart",
+    "check": "function-lines",
+    "symbol": "_MultiChoiceChipState.build",
+    "value": 59,
+    "issue": 379
+  },
+  {
+    "file": "apps/desktop/lib/ui/library/filter_bar.dart",
+    "check": "ui-feature-import",
+    "symbol": "../to_sort/to_sort_page.dart",
+    "value": 1,
+    "issue": 379
+  },
+  {
+    "file": "apps/desktop/lib/ui/library/filter_bar.dart",
+    "check": "ui-import",
+    "symbol": "package:reaharvest_library/reaharvest_library.dart",
+    "value": 1,
+    "issue": 379
+  },
+  {
+    "file": "apps/desktop/lib/ui/library/filter_bar.dart",
+    "check": "ui-pure-build",
+    "symbol": "FilterBar.build",
+    "value": 1,
+    "issue": 379
+  },
+  {
+    "file": "apps/desktop/lib/ui/library/filter_bar.dart",
+    "check": "ui-pure-build",
+    "symbol": "_SavedViewsChipState.build",
+    "value": 1,
+    "issue": 379
+  },
+  {
+    "file": "apps/desktop/lib/ui/library/library_page.dart",
+    "check": "file-lines",
+    "value": 514,
+    "issue": 379
+  },
+  {
+    "file": "apps/desktop/lib/ui/library/library_page.dart",
+    "check": "function-lines",
+    "symbol": "_LibraryPageState.build",
+    "value": 109,
+    "issue": 379
+  },
+  {
+    "file": "apps/desktop/lib/ui/library/library_page.dart",
+    "check": "ui-feature-import",
+    "symbol": "../settings/settings_dialog.dart",
+    "value": 1,
+    "issue": 379
+  },
+  {
+    "file": "apps/desktop/lib/ui/library/library_page.dart",
+    "check": "ui-feature-import",
+    "symbol": "../statistics/statistics_page.dart",
+    "value": 1,
+    "issue": 379
+  },
+  {
+    "file": "apps/desktop/lib/ui/library/library_page.dart",
+    "check": "ui-feature-import",
+    "symbol": "../to_sort/to_sort_page.dart",
+    "value": 1,
+    "issue": 379
+  },
+  {
+    "file": "apps/desktop/lib/ui/library/library_page.dart",
+    "check": "ui-global-state",
+    "symbol": "_Appear._initial",
+    "value": 1,
+    "issue": 379
+  },
+  {
+    "file": "apps/desktop/lib/ui/library/library_page.dart",
+    "check": "ui-global-state",
+    "symbol": "_Appear._results",
+    "value": 1,
+    "issue": 379
+  },
+  {
+    "file": "apps/desktop/lib/ui/library/library_page.dart",
+    "check": "ui-import",
+    "symbol": "package:reaharvest_library/reaharvest_library.dart",
+    "value": 1,
+    "issue": 379
+  },
+  {
+    "file": "apps/desktop/lib/ui/library/library_page.dart",
+    "check": "ui-pure-build",
+    "symbol": "_LibraryPageState.build",
+    "value": 2,
+    "issue": 379
+  },
+  {
+    "file": "apps/desktop/lib/ui/library/library_page.dart",
+    "check": "ui-pure-build",
+    "symbol": "_OverviewHostState.build",
+    "value": 1,
+    "issue": 379
+  },
+  {
+    "file": "apps/desktop/lib/ui/library/library_page.dart",
+    "check": "ui-theme-read",
+    "symbol": "_Message.build",
+    "value": 1,
+    "issue": 379
+  },
+  {
+    "file": "apps/desktop/lib/ui/library/library_page.dart",
+    "check": "ui-widget-function",
+    "symbol": "_TitleGridState.build",
+    "value": 2,
+    "issue": 379
+  },
+  {
+    "file": "apps/desktop/lib/ui/library/library_search_field.dart",
+    "check": "function-lines",
+    "symbol": "_LibrarySearchFieldState.build",
+    "value": 139,
+    "issue": 379
+  },
+  {
+    "file": "apps/desktop/lib/ui/library/library_search_field.dart",
+    "check": "ui-feature-import",
+    "symbol": "../title_detail/title_detail_page.dart",
+    "value": 1,
+    "issue": 379
+  },
+  {
+    "file": "apps/desktop/lib/ui/library/library_search_field.dart",
+    "check": "ui-pure-build",
+    "symbol": "_LibrarySearchFieldState.build",
+    "value": 1,
+    "issue": 379
+  },
+  {
+    "file": "apps/desktop/lib/ui/library/library_search_field.dart",
+    "check": "ui-theme-read",
+    "symbol": "_LibrarySearchFieldState.build",
+    "value": 1,
+    "issue": 379
+  },
+  {
+    "file": "apps/desktop/lib/ui/library/name_cell.dart",
+    "check": "ui-theme-read",
+    "symbol": "NameCell.build",
+    "value": 1,
+    "issue": 379
+  },
+  {
+    "file": "apps/desktop/lib/ui/library/overview.dart",
+    "check": "file-lines",
+    "value": 461,
+    "issue": 379
+  },
+  {
+    "file": "apps/desktop/lib/ui/library/overview.dart",
+    "check": "function-lines",
+    "symbol": "Overview.build",
+    "value": 81,
+    "issue": 379
+  },
+  {
+    "file": "apps/desktop/lib/ui/library/overview.dart",
+    "check": "function-lines",
+    "symbol": "_Identity.build",
+    "value": 115,
+    "issue": 379
+  },
+  {
+    "file": "apps/desktop/lib/ui/library/overview.dart",
+    "check": "function-lines",
+    "symbol": "_RecentVersion.build",
+    "value": 90,
+    "issue": 379
+  },
+  {
+    "file": "apps/desktop/lib/ui/library/overview.dart",
+    "check": "ui-blur",
+    "symbol": "Overview.build",
+    "value": 2,
+    "issue": 379
+  },
+  {
+    "file": "apps/desktop/lib/ui/library/overview.dart",
+    "check": "ui-feature-import",
+    "symbol": "../title_detail/title_detail_page.dart",
+    "value": 1,
+    "issue": 379
+  },
+  {
+    "file": "apps/desktop/lib/ui/library/overview.dart",
+    "check": "ui-pure-build",
+    "symbol": "Overview.build",
+    "value": 1,
+    "issue": 379
+  },
+  {
+    "file": "apps/desktop/lib/ui/library/overview.dart",
+    "check": "ui-rule-in-widget",
+    "symbol": "_RecentVersion.build",
+    "value": 1,
+    "issue": 379
+  },
+  {
+    "file": "apps/desktop/lib/ui/library/overview.dart",
+    "check": "ui-theme-read",
+    "symbol": "_Alert.build",
+    "value": 1,
+    "issue": 379
+  },
+  {
+    "file": "apps/desktop/lib/ui/library/overview.dart",
+    "check": "ui-theme-read",
+    "symbol": "_Identity.build",
+    "value": 1,
+    "issue": 379
+  },
+  {
+    "file": "apps/desktop/lib/ui/library/overview.dart",
+    "check": "ui-widget-function",
+    "symbol": "_RecentVersion.build",
+    "value": 1,
+    "issue": 379
+  },
+  {
+    "file": "apps/desktop/lib/ui/library/title_actions.dart",
+    "check": "function-lines",
+    "symbol": "_TitleActionsState.build",
+    "value": 114,
+    "issue": 379
+  },
+  {
+    "file": "apps/desktop/lib/ui/library/title_actions.dart",
+    "check": "ui-feature-import",
+    "symbol": "../title_detail/title_detail_page.dart",
+    "value": 1,
+    "issue": 379
+  },
+  {
+    "file": "apps/desktop/lib/ui/library/title_actions.dart",
+    "check": "ui-feature-import",
+    "symbol": "../versions/new_version_dialog.dart",
+    "value": 1,
+    "issue": 379
+  },
+  {
+    "file": "apps/desktop/lib/ui/library/title_actions.dart",
+    "check": "ui-feature-import",
+    "symbol": "../versions/version_ui_actions.dart",
+    "value": 1,
+    "issue": 379
+  },
+  {
+    "file": "apps/desktop/lib/ui/library/title_actions.dart",
+    "check": "ui-platform",
+    "symbol": "package:path/path.dart",
+    "value": 1,
+    "issue": 379
+  },
+  {
+    "file": "apps/desktop/lib/ui/library/title_actions.dart",
+    "check": "ui-rule-in-widget",
+    "symbol": "_TitleActionsState.build",
+    "value": 3,
+    "issue": 379
+  },
+  {
+    "file": "apps/desktop/lib/ui/library/title_actions.dart",
+    "check": "ui-rule-in-widget",
+    "symbol": "openLatestInReaper",
+    "value": 1,
+    "issue": 379
+  },
+  {
+    "file": "apps/desktop/lib/ui/library/title_card.dart",
+    "check": "function-lines",
+    "symbol": "_AuroraText.build",
+    "value": 70,
+    "issue": 379
+  },
+  {
+    "file": "apps/desktop/lib/ui/library/title_card.dart",
+    "check": "function-lines",
+    "symbol": "_TitleCardState.build",
+    "value": 146,
+    "issue": 379
+  },
+  {
+    "file": "apps/desktop/lib/ui/library/title_card.dart",
+    "check": "ui-text-metrics",
+    "symbol": "_AuroraText._lineHeight",
+    "value": 1,
+    "issue": 379
+  },
+  {
+    "file": "apps/desktop/lib/ui/library/title_card.dart",
+    "check": "ui-theme-read",
+    "symbol": "_AuroraText.build",
+    "value": 1,
+    "issue": 379
+  },
+  {
+    "file": "apps/desktop/lib/ui/library/title_card.dart",
+    "check": "ui-widget-function",
+    "symbol": "_AuroraText.build",
+    "value": 1,
+    "issue": 379
+  },
+  {
+    "file": "apps/desktop/lib/ui/library/title_list.dart",
+    "check": "function-lines",
+    "symbol": "_TitleListState.build",
+    "value": 113,
+    "issue": 379
+  },
+  {
+    "file": "apps/desktop/lib/ui/library/title_list.dart",
+    "check": "ui-widget-function",
+    "symbol": "_TitleListState.build",
+    "value": 1,
+    "issue": 379
+  },
+  {
+    "file": "apps/desktop/lib/ui/library/title_tree.dart",
+    "check": "function-lines",
+    "symbol": "_TitleTreeState.build",
+    "value": 153,
+    "issue": 379
+  },
+  {
+    "file": "apps/desktop/lib/ui/library/title_tree.dart",
+    "check": "ui-widget-function",
+    "symbol": "_TitleTreeState.build",
+    "value": 1,
+    "issue": 379
+  },
+  {
+    "file": "apps/desktop/lib/ui/library_setup/first_run_wizard.dart",
+    "check": "function-lines",
+    "symbol": "_FirstRunWizardState.build",
+    "value": 149,
+    "issue": 382
+  },
+  {
+    "file": "apps/desktop/lib/ui/library_setup/first_run_wizard.dart",
+    "check": "ui-feature-import",
+    "symbol": "../settings/reaper_settings.dart",
+    "value": 1,
+    "issue": 382
+  },
+  {
+    "file": "apps/desktop/lib/ui/library_setup/first_run_wizard.dart",
+    "check": "ui-feature-import",
+    "symbol": "../to_sort/to_sort_page.dart",
+    "value": 1,
+    "issue": 382
+  },
+  {
+    "file": "apps/desktop/lib/ui/library_setup/first_run_wizard.dart",
+    "check": "ui-global-state",
+    "symbol": "WizardActive",
+    "value": 1,
+    "issue": 382
+  },
+  {
+    "file": "apps/desktop/lib/ui/library_setup/first_run_wizard.dart",
+    "check": "ui-global-state",
+    "symbol": "wizardActiveProvider",
+    "value": 1,
+    "issue": 382
+  },
+  {
+    "file": "apps/desktop/lib/ui/library_setup/first_run_wizard.dart",
+    "check": "ui-mounted",
+    "symbol": "_FirstRunWizardState._saveName",
+    "value": 1,
+    "issue": 382
+  },
+  {
+    "file": "apps/desktop/lib/ui/library_setup/first_run_wizard.dart",
+    "check": "ui-theme-read",
+    "symbol": "_FirstRunWizardState.build",
+    "value": 1,
+    "issue": 382
+  },
+  {
+    "file": "apps/desktop/lib/ui/library_setup/known_values_editor.dart",
+    "check": "function-lines",
+    "symbol": "KnownValuesEditor._level",
+    "value": 88,
+    "issue": 382
+  },
+  {
+    "file": "apps/desktop/lib/ui/library_setup/known_values_editor.dart",
+    "check": "function-lines",
+    "symbol": "_KnownValuesDialogState.build",
+    "value": 54,
+    "issue": 382
+  },
+  {
+    "file": "apps/desktop/lib/ui/library_setup/known_values_editor.dart",
+    "check": "ui-import",
+    "symbol": "package:reaharvest_library/reaharvest_library.dart",
+    "value": 1,
+    "issue": 382
+  },
+  {
+    "file": "apps/desktop/lib/ui/library_setup/known_values_editor.dart",
+    "check": "ui-import",
+    "symbol": "package:reaharvest_repository/reaharvest_repository.dart",
+    "value": 1,
+    "issue": 382
+  },
+  {
+    "file": "apps/desktop/lib/ui/library_setup/known_values_editor.dart",
+    "check": "ui-theme-read",
+    "symbol": "KnownValuesEditor.build",
+    "value": 2,
+    "issue": 382
+  },
+  {
+    "file": "apps/desktop/lib/ui/library_setup/known_values_editor.dart",
+    "check": "ui-theme-read",
+    "symbol": "_KnownValuesDialogState.build",
+    "value": 1,
+    "issue": 382
+  },
+  {
+    "file": "apps/desktop/lib/ui/library_setup/known_values_editor.dart",
+    "check": "ui-then",
+    "symbol": "_KnownValuesDialogState.initState",
+    "value": 1,
+    "issue": 382
+  },
+  {
+    "file": "apps/desktop/lib/ui/library_setup/layout_choices.dart",
+    "check": "ui-import",
+    "symbol": "package:reaharvest_library/reaharvest_library.dart",
+    "value": 1,
+    "issue": 382
+  },
+  {
+    "file": "apps/desktop/lib/ui/library_setup/layout_choices.dart",
+    "check": "ui-theme-read",
+    "symbol": "_LayoutChoice.build",
+    "value": 1,
+    "issue": 382
+  },
+  {
+    "file": "apps/desktop/lib/ui/library_setup/library_form.dart",
+    "check": "function-lines",
+    "symbol": "_LibraryFormState.build",
+    "value": 140,
+    "issue": 382
+  },
+  {
+    "file": "apps/desktop/lib/ui/library_setup/library_form.dart",
+    "check": "mutable-fields",
+    "symbol": "_LibraryFormState",
+    "value": 11,
+    "issue": 382
+  },
+  {
+    "file": "apps/desktop/lib/ui/library_setup/library_form.dart",
+    "check": "ui-import",
+    "symbol": "package:reaharvest_library/reaharvest_library.dart",
+    "value": 1,
+    "issue": 382
+  },
+  {
+    "file": "apps/desktop/lib/ui/library_setup/library_form.dart",
+    "check": "ui-mounted",
+    "symbol": "_LibraryFormState._chooseFolder",
+    "value": 1,
+    "issue": 382
+  },
+  {
+    "file": "apps/desktop/lib/ui/library_setup/library_form.dart",
+    "check": "ui-mounted",
+    "symbol": "_LibraryFormState._submit",
+    "value": 1,
+    "issue": 382
+  },
+  {
+    "file": "apps/desktop/lib/ui/library_setup/library_form.dart",
+    "check": "ui-platform",
+    "symbol": "package:path/path.dart",
+    "value": 1,
+    "issue": 382
+  },
+  {
+    "file": "apps/desktop/lib/ui/library_setup/library_form.dart",
+    "check": "ui-rule-in-widget",
+    "symbol": "_LibraryFormState.build",
+    "value": 1,
+    "issue": 382
+  },
+  {
+    "file": "apps/desktop/lib/ui/library_setup/library_form.dart",
+    "check": "ui-theme-read",
+    "symbol": "_LibraryFormState.build",
+    "value": 2,
+    "issue": 382
+  },
+  {
+    "file": "apps/desktop/lib/ui/library_setup/members_editor.dart",
+    "check": "function-lines",
+    "symbol": "_MembersEditorState.build",
+    "value": 52,
+    "issue": 382
+  },
+  {
+    "file": "apps/desktop/lib/ui/library_setup/members_editor.dart",
+    "check": "ui-import",
+    "symbol": "package:reaharvest_library/reaharvest_library.dart",
+    "value": 1,
+    "issue": 382
+  },
+  {
+    "file": "apps/desktop/lib/ui/library_setup/members_editor.dart",
+    "check": "ui-theme-read",
+    "symbol": "_MembersEditorState.build",
+    "value": 1,
+    "issue": 382
+  },
+  {
+    "file": "apps/desktop/lib/ui/library_setup/members_editor.dart",
+    "check": "ui-then",
+    "symbol": "_MembersDialogState.initState",
+    "value": 1,
+    "issue": 382
+  },
+  {
+    "file": "apps/desktop/lib/ui/library_setup/organize_wizard.dart",
+    "check": "function-lines",
+    "symbol": "_OrganizeWizardState.build",
+    "value": 152,
+    "issue": 382
+  },
+  {
+    "file": "apps/desktop/lib/ui/library_setup/organize_wizard.dart",
+    "check": "mutable-fields",
+    "symbol": "_OrganizeWizardState",
+    "value": 12,
+    "issue": 382
+  },
+  {
+    "file": "apps/desktop/lib/ui/library_setup/organize_wizard.dart",
+    "check": "ui-import",
+    "symbol": "package:reaharvest_library/reaharvest_library.dart",
+    "value": 1,
+    "issue": 382
+  },
+  {
+    "file": "apps/desktop/lib/ui/library_setup/organize_wizard.dart",
+    "check": "ui-mounted",
+    "symbol": "_OrganizeWizardState._choose",
+    "value": 1,
+    "issue": 382
+  },
+  {
+    "file": "apps/desktop/lib/ui/library_setup/organize_wizard.dart",
+    "check": "ui-mounted",
+    "symbol": "_OrganizeWizardState._organize",
+    "value": 1,
+    "issue": 382
+  },
+  {
+    "file": "apps/desktop/lib/ui/library_setup/organize_wizard.dart",
+    "check": "ui-pure-build",
+    "symbol": "_OrganizeWizardState.build",
+    "value": 1,
+    "issue": 382
+  },
+  {
+    "file": "apps/desktop/lib/ui/library_setup/organize_wizard.dart",
+    "check": "ui-theme-read",
+    "symbol": "_OrganizeWizardState.build",
+    "value": 2,
+    "issue": 382
+  },
+  {
+    "file": "apps/desktop/lib/ui/library_setup/organize_wizard_page.dart",
+    "check": "ui-feature-import",
+    "symbol": "../to_sort/to_sort_page.dart",
+    "value": 1,
+    "issue": 382
+  },
+  {
+    "file": "apps/desktop/lib/ui/settings/about_page.dart",
+    "check": "ui-theme-read",
+    "symbol": "AboutPage.build",
+    "value": 3,
+    "issue": 387
+  },
+  {
+    "file": "apps/desktop/lib/ui/settings/appearance_page.dart",
+    "check": "function-lines",
+    "symbol": "AppearancePage.build",
+    "value": 109,
+    "issue": 387
+  },
+  {
+    "file": "apps/desktop/lib/ui/settings/appearance_page.dart",
+    "check": "ui-import",
+    "symbol": "package:reaharvest_library/reaharvest_library.dart",
+    "value": 1,
+    "issue": 387
+  },
+  {
+    "file": "apps/desktop/lib/ui/settings/appearance_page.dart",
+    "check": "ui-pure-build",
+    "symbol": "AppearancePage.build",
+    "value": 1,
+    "issue": 387
+  },
+  {
+    "file": "apps/desktop/lib/ui/settings/appearance_page.dart",
+    "check": "ui-theme-read",
+    "symbol": "AppearancePage.build",
+    "value": 1,
+    "issue": 387
+  },
+  {
+    "file": "apps/desktop/lib/ui/settings/libraries_page.dart",
+    "check": "function-lines",
+    "symbol": "_Libraries.build",
+    "value": 60,
+    "issue": 387
+  },
+  {
+    "file": "apps/desktop/lib/ui/settings/libraries_page.dart",
+    "check": "ui-feature-import",
+    "symbol": "../library_setup/known_values_editor.dart",
+    "value": 1,
+    "issue": 387
+  },
+  {
+    "file": "apps/desktop/lib/ui/settings/libraries_page.dart",
+    "check": "ui-feature-import",
+    "symbol": "../library_setup/library_choice.dart",
+    "value": 1,
+    "issue": 387
+  },
+  {
+    "file": "apps/desktop/lib/ui/settings/libraries_page.dart",
+    "check": "ui-feature-import",
+    "symbol": "../library_setup/library_form.dart",
+    "value": 1,
+    "issue": 387
+  },
+  {
+    "file": "apps/desktop/lib/ui/settings/libraries_page.dart",
+    "check": "ui-feature-import",
+    "symbol": "../library_setup/members_editor.dart",
+    "value": 1,
+    "issue": 387
+  },
+  {
+    "file": "apps/desktop/lib/ui/settings/libraries_page.dart",
+    "check": "ui-feature-import",
+    "symbol": "../library_setup/organize_wizard_page.dart",
+    "value": 1,
+    "issue": 387
+  },
+  {
+    "file": "apps/desktop/lib/ui/settings/libraries_page.dart",
+    "check": "ui-import",
+    "symbol": "package:reaharvest_library/reaharvest_library.dart",
+    "value": 1,
+    "issue": 387
+  },
+  {
+    "file": "apps/desktop/lib/ui/settings/libraries_page.dart",
+    "check": "ui-theme-read",
+    "symbol": "_Libraries.build",
+    "value": 1,
+    "issue": 387
+  },
+  {
+    "file": "apps/desktop/lib/ui/settings/peaks_warning.dart",
+    "check": "ui-theme-read",
+    "symbol": "PeaksWarning.build",
+    "value": 1,
+    "issue": 387
+  },
+  {
+    "file": "apps/desktop/lib/ui/settings/reaper_settings.dart",
+    "check": "function-lines",
+    "symbol": "ReaperSettings.build",
+    "value": 61,
+    "issue": 387
+  },
+  {
+    "file": "apps/desktop/lib/ui/settings/reaper_settings.dart",
+    "check": "ui-pure-build",
+    "symbol": "ReaperSettings.build",
+    "value": 2,
+    "issue": 387
+  },
+  {
+    "file": "apps/desktop/lib/ui/settings/settings_dialog.dart",
+    "check": "function-lines",
+    "symbol": "_SettingsPanelState.build",
+    "value": 76,
+    "issue": 387
+  },
+  {
+    "file": "apps/desktop/lib/ui/settings/settings_dialog.dart",
+    "check": "ui-theme-read",
+    "symbol": "_MenuEntry.build",
+    "value": 1,
+    "issue": 387
+  },
+  {
+    "file": "apps/desktop/lib/ui/settings/settings_dialog.dart",
+    "check": "ui-theme-read",
+    "symbol": "_SettingsPanelState.build",
+    "value": 1,
+    "issue": 387
+  },
+  {
+    "file": "apps/desktop/lib/ui/settings/settings_dialog.dart",
+    "check": "ui-widget-function",
+    "symbol": "_SettingsPage.body",
+    "value": 1,
+    "issue": 387
+  },
+  {
+    "file": "apps/desktop/lib/ui/settings/settings_recovery.dart",
+    "check": "function-lines",
+    "symbol": "SettingsRecoveryApp.build",
+    "value": 73,
+    "issue": 383
+  },
+  {
+    "file": "apps/desktop/lib/ui/settings/settings_recovery.dart",
+    "check": "layer-import",
+    "symbol": "dart:io",
+    "value": 1,
+    "issue": 383
+  },
+  {
+    "file": "apps/desktop/lib/ui/settings/settings_recovery.dart",
+    "check": "ui-import",
+    "symbol": "../../logs.dart",
+    "value": 1,
+    "issue": 383
+  },
+  {
+    "file": "apps/desktop/lib/ui/settings/settings_recovery.dart",
+    "check": "ui-import",
+    "symbol": "package:reaharvest_library/reaharvest_library.dart",
+    "value": 1,
+    "issue": 383
+  },
+  {
+    "file": "apps/desktop/lib/ui/settings/settings_recovery.dart",
+    "check": "ui-platform",
+    "symbol": "_exit",
+    "value": 1,
+    "issue": 383
+  },
+  {
+    "file": "apps/desktop/lib/ui/settings/settings_recovery.dart",
+    "check": "ui-platform",
+    "symbol": "package:path/path.dart",
+    "value": 1,
+    "issue": 383
+  },
+  {
+    "file": "apps/desktop/lib/ui/settings/settings_recovery.dart",
+    "check": "ui-theme-read",
+    "symbol": "SettingsRecoveryApp.build",
+    "value": 1,
+    "issue": 383
+  },
+  {
+    "file": "apps/desktop/lib/ui/settings/settings_recovery.dart",
+    "check": "ui-widget-function",
+    "symbol": "SettingsRecoveryApp.build",
+    "value": 1,
+    "issue": 383
+  },
+  {
+    "file": "apps/desktop/lib/ui/settings/settings_section.dart",
+    "check": "ui-theme-read",
+    "symbol": "SettingsSection.build",
+    "value": 1,
+    "issue": 387
+  },
+  {
+    "file": "apps/desktop/lib/ui/settings/system_page.dart",
+    "check": "ui-import",
+    "symbol": "package:reaharvest_library/reaharvest_library.dart",
+    "value": 1,
+    "issue": 387
+  },
+  {
+    "file": "apps/desktop/lib/ui/settings/system_page.dart",
+    "check": "ui-pure-build",
+    "symbol": "_WindowSettings.build",
+    "value": 1,
+    "issue": 387
+  },
+  {
+    "file": "apps/desktop/lib/ui/settings/system_page.dart",
+    "check": "ui-theme-read",
+    "symbol": "SystemPage.build",
+    "value": 1,
+    "issue": 387
+  },
+  {
+    "file": "apps/desktop/lib/ui/shell/foreground_task_host.dart",
+    "check": "ui-global-state",
+    "symbol": "_PopupShown",
+    "value": 1,
+    "issue": 383
+  },
+  {
+    "file": "apps/desktop/lib/ui/shell/foreground_task_host.dart",
+    "check": "ui-global-state",
+    "symbol": "foregroundPopupShownProvider",
+    "value": 1,
+    "issue": 383
+  },
+  {
+    "file": "apps/desktop/lib/ui/shell/over_library.dart",
+    "check": "ui-pure-build",
+    "symbol": "BackNavigation.build",
+    "value": 1,
+    "issue": 383
+  },
+  {
+    "file": "apps/desktop/lib/ui/shell/status_trail.dart",
+    "check": "function-lines",
+    "symbol": "_StatusTrailState.build",
+    "value": 157,
+    "issue": 383
+  },
+  {
+    "file": "apps/desktop/lib/ui/shell/status_trail.dart",
+    "check": "ui-pure-build",
+    "symbol": "_StatusTrailState.build",
+    "value": 1,
+    "issue": 383
+  },
+  {
+    "file": "apps/desktop/lib/ui/shell/status_trail.dart",
+    "check": "ui-text-metrics",
+    "symbol": "_StatusTrailState.build",
+    "value": 1,
+    "issue": 383
+  },
+  {
+    "file": "apps/desktop/lib/ui/shell/status_trail.dart",
+    "check": "ui-widget-function",
+    "symbol": "_StatusTrailState.build",
+    "value": 2,
+    "issue": 383
+  },
+  {
+    "file": "apps/desktop/lib/ui/shell/studio_title_bar.dart",
+    "check": "function-lines",
+    "symbol": "StudioTitleBar.build",
+    "value": 103,
+    "issue": 383
+  },
+  {
+    "file": "apps/desktop/lib/ui/shell/studio_title_bar.dart",
+    "check": "ui-import",
+    "symbol": "../../app_window.dart",
+    "value": 1,
+    "issue": 383
+  },
+  {
+    "file": "apps/desktop/lib/ui/shell/studio_title_bar.dart",
+    "check": "ui-platform",
+    "symbol": "package:window_manager/window_manager.dart",
+    "value": 1,
+    "issue": 383
+  },
+  {
+    "file": "apps/desktop/lib/ui/shell/studio_title_bar.dart",
+    "check": "ui-widget-function",
+    "symbol": "StudioTitleBar.build",
+    "value": 1,
+    "issue": 383
+  },
+  {
+    "file": "apps/desktop/lib/ui/shell/tasks_zone.dart",
+    "check": "function-lines",
+    "symbol": "TasksZone.build",
+    "value": 103,
+    "issue": 383
+  },
+  {
+    "file": "apps/desktop/lib/ui/shell/tasks_zone.dart",
+    "check": "function-lines",
+    "symbol": "_TaskRow.build",
+    "value": 94,
+    "issue": 383
+  },
+  {
+    "file": "apps/desktop/lib/ui/shell/tasks_zone.dart",
+    "check": "ui-global-state",
+    "symbol": "appNavigatorKey",
+    "value": 1,
+    "issue": 383
+  },
+  {
+    "file": "apps/desktop/lib/ui/shell/tasks_zone.dart",
+    "check": "ui-import",
+    "symbol": "../dialogs/report_dialog.dart",
+    "value": 1,
+    "issue": 383
+  },
+  {
+    "file": "apps/desktop/lib/ui/shell/tasks_zone.dart",
+    "check": "ui-pure-build",
+    "symbol": "TasksZone.build",
+    "value": 3,
+    "issue": 383
+  },
+  {
+    "file": "apps/desktop/lib/ui/shell/tasks_zone.dart",
+    "check": "ui-theme-read",
+    "symbol": "_TaskRow.build",
+    "value": 1,
+    "issue": 383
+  },
+  {
+    "file": "apps/desktop/lib/ui/shell/tasks_zone.dart",
+    "check": "ui-theme-read",
+    "symbol": "taskAction",
+    "value": 1,
+    "issue": 383
+  },
+  {
+    "file": "apps/desktop/lib/ui/shell/tasks_zone.dart",
+    "check": "ui-widget-function",
+    "symbol": "taskAction",
+    "value": 1,
+    "issue": 383
+  },
+  {
+    "file": "apps/desktop/lib/ui/statistics/statistics_page.dart",
+    "check": "function-lines",
+    "symbol": "_StatisticsPageState.build",
+    "value": 55,
+    "issue": 371
+  },
+  {
+    "file": "apps/desktop/lib/ui/statistics/statistics_page.dart",
+    "check": "ui-feature-import",
+    "symbol": "../title_detail/title_detail_page.dart",
+    "value": 1,
+    "issue": 371
+  },
+  {
+    "file": "apps/desktop/lib/ui/statistics/statistics_view.dart",
+    "check": "function-lines",
+    "symbol": "StatisticsView.build",
+    "value": 128,
+    "issue": 371
+  },
+  {
+    "file": "apps/desktop/lib/ui/statistics/statistics_view.dart",
+    "check": "layer-import",
+    "symbol": "package:reaharvest_index/reaharvest_index.dart",
+    "value": 1,
+    "issue": 371
+  },
+  {
+    "file": "apps/desktop/lib/ui/statistics/statistics_view.dart",
+    "check": "ui-theme-read",
+    "symbol": "StatisticsView.build",
+    "value": 2,
+    "issue": 371
+  },
+  {
+    "file": "apps/desktop/lib/ui/statistics/statistics_view.dart",
+    "check": "ui-theme-read",
+    "symbol": "_Figure.build",
+    "value": 1,
+    "issue": 371
+  },
+  {
+    "file": "apps/desktop/lib/ui/statistics/statistics_view.dart",
+    "check": "ui-theme-read",
+    "symbol": "_Heading.build",
+    "value": 1,
+    "issue": 371
+  },
+  {
+    "file": "apps/desktop/lib/ui/statistics/statistics_view.dart",
+    "check": "ui-theme-read",
+    "symbol": "_Line.build",
+    "value": 1,
+    "issue": 371
+  },
+  {
+    "file": "apps/desktop/lib/ui/title_detail/adopt_form.dart",
+    "check": "function-lines",
+    "symbol": "_AdoptState.build",
+    "value": 51,
+    "issue": 380
+  },
+  {
+    "file": "apps/desktop/lib/ui/title_detail/adopt_form.dart",
+    "check": "ui-ref-watch",
+    "symbol": "_AdoptState._members",
+    "value": 1,
+    "issue": 380
+  },
+  {
+    "file": "apps/desktop/lib/ui/title_detail/adopt_form.dart",
+    "check": "ui-ref-watch",
+    "symbol": "_AdoptState._owner",
+    "value": 1,
+    "issue": 380
+  },
+  {
+    "file": "apps/desktop/lib/ui/title_detail/adopt_form.dart",
+    "check": "ui-theme-read",
+    "symbol": "_AdoptState.build",
+    "value": 1,
+    "issue": 380
+  },
+  {
+    "file": "apps/desktop/lib/ui/title_detail/assets_tab.dart",
+    "check": "ui-platform",
+    "symbol": "package:path/path.dart",
+    "value": 1,
+    "issue": 380
+  },
+  {
+    "file": "apps/desktop/lib/ui/title_detail/assets_tab.dart",
+    "check": "ui-theme-read",
+    "symbol": "AssetsTab.build",
+    "value": 1,
+    "issue": 380
+  },
+  {
+    "file": "apps/desktop/lib/ui/title_detail/figures_view.dart",
+    "check": "function-lines",
+    "symbol": "FiguresView.build",
+    "value": 87,
+    "issue": 380
+  },
+  {
+    "file": "apps/desktop/lib/ui/title_detail/figures_view.dart",
+    "check": "layer-import",
+    "symbol": "package:reaharvest_index/reaharvest_index.dart",
+    "value": 1,
+    "issue": 380
+  },
+  {
+    "file": "apps/desktop/lib/ui/title_detail/figures_view.dart",
+    "check": "ui-theme-read",
+    "symbol": "FiguresView.build",
+    "value": 1,
+    "issue": 380
+  },
+  {
+    "file": "apps/desktop/lib/ui/title_detail/history_view.dart",
+    "check": "ui-import",
+    "symbol": "package:reaharvest_repository/reaharvest_repository.dart",
+    "value": 1,
+    "issue": 380
+  },
+  {
+    "file": "apps/desktop/lib/ui/title_detail/history_view.dart",
+    "check": "ui-pure-build",
+    "symbol": "History.build",
+    "value": 1,
+    "issue": 380
+  },
+  {
+    "file": "apps/desktop/lib/ui/title_detail/history_view.dart",
+    "check": "ui-rule-in-widget",
+    "symbol": "History.build",
+    "value": 1,
+    "issue": 380
+  },
+  {
+    "file": "apps/desktop/lib/ui/title_detail/history_view.dart",
+    "check": "ui-theme-read",
+    "symbol": "History.build",
+    "value": 1,
+    "issue": 380
+  },
+  {
+    "file": "apps/desktop/lib/ui/title_detail/move_dialog.dart",
+    "check": "ui-import",
+    "symbol": "package:reaharvest_repository/reaharvest_repository.dart",
+    "value": 1,
+    "issue": 380
+  },
+  {
+    "file": "apps/desktop/lib/ui/title_detail/title_detail_page.dart",
+    "check": "function-lines",
+    "symbol": "_TitleDetailPageState.build",
+    "value": 120,
+    "issue": 380
+  },
+  {
+    "file": "apps/desktop/lib/ui/title_detail/title_detail_page.dart",
+    "check": "ui-feature-import",
+    "symbol": "../versions/new_version_dialog.dart",
+    "value": 1,
+    "issue": 380
+  },
+  {
+    "file": "apps/desktop/lib/ui/title_detail/title_detail_page.dart",
+    "check": "ui-feature-import",
+    "symbol": "../versions/trash_view.dart",
+    "value": 1,
+    "issue": 380
+  },
+  {
+    "file": "apps/desktop/lib/ui/title_detail/title_detail_page.dart",
+    "check": "ui-feature-import",
+    "symbol": "../versions/unsorted_view.dart",
+    "value": 1,
+    "issue": 380
+  },
+  {
+    "file": "apps/desktop/lib/ui/title_detail/title_detail_page.dart",
+    "check": "ui-pure-build",
+    "symbol": "_TitleDetailPageState.build",
+    "value": 1,
+    "issue": 380
+  },
+  {
+    "file": "apps/desktop/lib/ui/title_detail/title_detail_page.dart",
+    "check": "ui-rule-in-widget",
+    "symbol": "_TitleDetailPageState.build",
+    "value": 2,
+    "issue": 380
+  },
+  {
+    "file": "apps/desktop/lib/ui/title_detail/title_header.dart",
+    "check": "function-lines",
+    "symbol": "Header.build",
+    "value": 145,
+    "issue": 380
+  },
+  {
+    "file": "apps/desktop/lib/ui/title_detail/title_header.dart",
+    "check": "ui-feature-import",
+    "symbol": "../dialogs/report_dialog.dart",
+    "value": 1,
+    "issue": 380
+  },
+  {
+    "file": "apps/desktop/lib/ui/title_detail/title_header.dart",
+    "check": "ui-feature-import",
+    "symbol": "../to_sort/to_sort_page.dart",
+    "value": 1,
+    "issue": 380
+  },
+  {
+    "file": "apps/desktop/lib/ui/title_detail/title_header.dart",
+    "check": "ui-import",
+    "symbol": "package:reaharvest_repository/reaharvest_repository.dart",
+    "value": 1,
+    "issue": 380
+  },
+  {
+    "file": "apps/desktop/lib/ui/title_detail/title_header.dart",
+    "check": "ui-ref-watch",
+    "symbol": "_titleIssues",
+    "value": 1,
+    "issue": 380
+  },
+  {
+    "file": "apps/desktop/lib/ui/title_detail/title_header.dart",
+    "check": "ui-rule-in-widget",
+    "symbol": "Header.build",
+    "value": 1,
+    "issue": 380
+  },
+  {
+    "file": "apps/desktop/lib/ui/title_detail/title_header.dart",
+    "check": "ui-theme-read",
+    "symbol": "Header.build",
+    "value": 1,
+    "issue": 380
+  },
+  {
+    "file": "apps/desktop/lib/ui/title_detail/title_tags.dart",
+    "check": "function-lines",
+    "symbol": "_TitleTagsState.build",
+    "value": 92,
+    "issue": 380
+  },
+  {
+    "file": "apps/desktop/lib/ui/title_detail/title_tags.dart",
+    "check": "ui-feature-import",
+    "symbol": "../versions/version_ui_actions.dart",
+    "value": 1,
+    "issue": 380
+  },
+  {
+    "file": "apps/desktop/lib/ui/title_detail/title_tags.dart",
+    "check": "ui-rule-in-widget",
+    "symbol": "_TitleTagsState.build",
+    "value": 1,
+    "issue": 380
+  },
+  {
+    "file": "apps/desktop/lib/ui/title_detail/version_action_row.dart",
+    "check": "function-lines",
+    "symbol": "VersionActionRow.build",
+    "value": 68,
+    "issue": 380
+  },
+  {
+    "file": "apps/desktop/lib/ui/title_detail/version_action_row.dart",
+    "check": "ui-theme-read",
+    "symbol": "VersionActionRow.build",
+    "value": 1,
+    "issue": 380
+  },
+  {
+    "file": "apps/desktop/lib/ui/title_detail/version_action_row.dart",
+    "check": "ui-widget-function",
+    "symbol": "VersionActionRow.build",
+    "value": 1,
+    "issue": 380
+  },
+  {
+    "file": "apps/desktop/lib/ui/title_detail/version_detail_view.dart",
+    "check": "function-lines",
+    "symbol": "_Content.build",
+    "value": 92,
+    "issue": 380
+  },
+  {
+    "file": "apps/desktop/lib/ui/title_detail/version_detail_view.dart",
+    "check": "function-lines",
+    "symbol": "_TracksState.build",
+    "value": 62,
+    "issue": 380
+  },
+  {
+    "file": "apps/desktop/lib/ui/title_detail/version_detail_view.dart",
+    "check": "ui-import",
+    "symbol": "package:reaharvest_reaper/reaharvest_reaper.dart",
+    "value": 1,
+    "issue": 380
+  },
+  {
+    "file": "apps/desktop/lib/ui/title_detail/version_detail_view.dart",
+    "check": "ui-import",
+    "symbol": "package:reaharvest_rpp/reaharvest_rpp.dart",
+    "value": 1,
+    "issue": 380
+  },
+  {
+    "file": "apps/desktop/lib/ui/title_detail/version_detail_view.dart",
+    "check": "ui-theme-read",
+    "symbol": "VersionDetailView.build",
+    "value": 1,
+    "issue": 380
+  },
+  {
+    "file": "apps/desktop/lib/ui/title_detail/version_detail_view.dart",
+    "check": "ui-theme-read",
+    "symbol": "_Content.build",
+    "value": 1,
+    "issue": 380
+  },
+  {
+    "file": "apps/desktop/lib/ui/title_detail/version_detail_view.dart",
+    "check": "ui-theme-read",
+    "symbol": "_TracksState.build",
+    "value": 1,
+    "issue": 380
+  },
+  {
+    "file": "apps/desktop/lib/ui/title_detail/version_heading.dart",
+    "check": "ui-theme-read",
+    "symbol": "VersionHeading.build",
+    "value": 1,
+    "issue": 380
+  },
+  {
+    "file": "apps/desktop/lib/ui/title_detail/version_issues.dart",
+    "check": "function-lines",
+    "symbol": "VersionIssues.build",
+    "value": 55,
+    "issue": 380
+  },
+  {
+    "file": "apps/desktop/lib/ui/title_detail/version_issues.dart",
+    "check": "layer-import",
+    "symbol": "package:reaharvest_index/reaharvest_index.dart",
+    "value": 1,
+    "issue": 380
+  },
+  {
+    "file": "apps/desktop/lib/ui/title_detail/version_issues.dart",
+    "check": "ui-feature-import",
+    "symbol": "../dialogs/report_dialog.dart",
+    "value": 1,
+    "issue": 380
+  },
+  {
+    "file": "apps/desktop/lib/ui/title_detail/version_issues.dart",
+    "check": "ui-feature-import",
+    "symbol": "../to_sort/fix_dialog.dart",
+    "value": 1,
+    "issue": 380
+  },
+  {
+    "file": "apps/desktop/lib/ui/title_detail/version_issues.dart",
+    "check": "ui-feature-import",
+    "symbol": "../versions/version_ui_actions.dart",
+    "value": 1,
+    "issue": 380
+  },
+  {
+    "file": "apps/desktop/lib/ui/title_detail/version_issues.dart",
+    "check": "ui-import",
+    "symbol": "package:reaharvest_repository/reaharvest_repository.dart",
+    "value": 1,
+    "issue": 380
+  },
+  {
+    "file": "apps/desktop/lib/ui/title_detail/version_issues.dart",
+    "check": "ui-rule-in-widget",
+    "symbol": "VersionIssues.build",
+    "value": 1,
+    "issue": 380
+  },
+  {
+    "file": "apps/desktop/lib/ui/title_detail/version_list_item.dart",
+    "check": "function-lines",
+    "symbol": "_VersionItemState.build",
+    "value": 128,
+    "issue": 380
+  },
+  {
+    "file": "apps/desktop/lib/ui/title_detail/version_pane.dart",
+    "check": "function-lines",
+    "symbol": "VersionPane.build",
+    "value": 175,
+    "issue": 380
+  },
+  {
+    "file": "apps/desktop/lib/ui/title_detail/version_pane.dart",
+    "check": "ui-feature-import",
+    "symbol": "../versions/edit_version_dialog.dart",
+    "value": 1,
+    "issue": 380
+  },
+  {
+    "file": "apps/desktop/lib/ui/title_detail/version_pane.dart",
+    "check": "ui-feature-import",
+    "symbol": "../versions/version_ui_actions.dart",
+    "value": 1,
+    "issue": 380
+  },
+  {
+    "file": "apps/desktop/lib/ui/title_detail/version_pane.dart",
+    "check": "ui-rule-in-widget",
+    "symbol": "VersionPane.build",
+    "value": 2,
+    "issue": 380
+  },
+  {
+    "file": "apps/desktop/lib/ui/title_detail/version_pane.dart",
+    "check": "ui-theme-read",
+    "symbol": "VersionPane.build",
+    "value": 1,
+    "issue": 380
+  },
+  {
+    "file": "apps/desktop/lib/ui/to_sort/candidate_card.dart",
+    "check": "function-lines",
+    "symbol": "CandidateCard.build",
+    "value": 63,
+    "issue": 381
+  },
+  {
+    "file": "apps/desktop/lib/ui/to_sort/fix_dialog.dart",
+    "check": "function-lines",
+    "symbol": "_PlanTile.build",
+    "value": 55,
+    "issue": 381
+  },
+  {
+    "file": "apps/desktop/lib/ui/to_sort/fix_dialog.dart",
+    "check": "mutable-fields",
+    "symbol": "_FixPreviewState",
+    "value": 5,
+    "issue": 381
+  },
+  {
+    "file": "apps/desktop/lib/ui/to_sort/fix_dialog.dart",
+    "check": "nesting",
+    "symbol": "_FixPreviewState._compute",
+    "value": 5,
+    "issue": 381
+  },
+  {
+    "file": "apps/desktop/lib/ui/to_sort/fix_dialog.dart",
+    "check": "ui-feature-import",
+    "symbol": "../dialogs/report_dialog.dart",
+    "value": 1,
+    "issue": 381
+  },
+  {
+    "file": "apps/desktop/lib/ui/to_sort/fix_dialog.dart",
+    "check": "ui-import",
+    "symbol": "package:reaharvest_repository/reaharvest_repository.dart",
+    "value": 1,
+    "issue": 381
+  },
+  {
+    "file": "apps/desktop/lib/ui/to_sort/fix_dialog.dart",
+    "check": "ui-widget-function",
+    "symbol": "_FixPreviewState._previewProgress",
+    "value": 1,
+    "issue": 381
+  },
+  {
+    "file": "apps/desktop/lib/ui/to_sort/move_project_dialog.dart",
+    "check": "ui-import",
+    "symbol": "package:reaharvest_repository/reaharvest_repository.dart",
+    "value": 1,
+    "issue": 381
+  },
+  {
+    "file": "apps/desktop/lib/ui/to_sort/outside_file.dart",
+    "check": "ui-platform",
+    "symbol": "package:path/path.dart",
+    "value": 1,
+    "issue": 381
+  },
+  {
+    "file": "apps/desktop/lib/ui/to_sort/to_sort_item.dart",
+    "check": "function-lines",
+    "symbol": "_ItemState.build",
+    "value": 61,
+    "issue": 381
+  },
+  {
+    "file": "apps/desktop/lib/ui/to_sort/to_sort_item.dart",
+    "check": "ui-widget-function",
+    "symbol": "_ItemState._content",
+    "value": 1,
+    "issue": 381
+  },
+  {
+    "file": "apps/desktop/lib/ui/to_sort/to_sort_item.dart",
+    "check": "ui-widget-function",
+    "symbol": "_ItemState._head",
+    "value": 1,
+    "issue": 381
+  },
+  {
+    "file": "apps/desktop/lib/ui/to_sort/to_sort_list.dart",
+    "check": "file-lines",
+    "value": 797,
+    "issue": 381
+  },
+  {
+    "file": "apps/desktop/lib/ui/to_sort/to_sort_list.dart",
+    "check": "function-lines",
+    "symbol": "_CandidateTileState.build",
+    "value": 68,
+    "issue": 381
+  },
+  {
+    "file": "apps/desktop/lib/ui/to_sort/to_sort_list.dart",
+    "check": "function-lines",
+    "symbol": "_ToSortListState._header",
+    "value": 51,
+    "issue": 381
+  },
+  {
+    "file": "apps/desktop/lib/ui/to_sort/to_sort_list.dart",
+    "check": "function-lines",
+    "symbol": "_ToSortListState.build",
+    "value": 211,
+    "issue": 381
+  },
+  {
+    "file": "apps/desktop/lib/ui/to_sort/to_sort_list.dart",
+    "check": "mutable-fields",
+    "symbol": "_Choices",
+    "value": 8,
+    "issue": 381
+  },
+  {
+    "file": "apps/desktop/lib/ui/to_sort/to_sort_list.dart",
+    "check": "ui-feature-import",
+    "symbol": "../dialogs/report_dialog.dart",
+    "value": 1,
+    "issue": 381
+  },
+  {
+    "file": "apps/desktop/lib/ui/to_sort/to_sort_list.dart",
+    "check": "ui-feature-import",
+    "symbol": "../versions/version_ui_actions.dart",
+    "value": 1,
+    "issue": 381
+  },
+  {
+    "file": "apps/desktop/lib/ui/to_sort/to_sort_list.dart",
+    "check": "ui-import",
+    "symbol": "package:reaharvest_repository/reaharvest_repository.dart",
+    "value": 1,
+    "issue": 381
+  },
+  {
+    "file": "apps/desktop/lib/ui/to_sort/to_sort_list.dart",
+    "check": "ui-platform",
+    "symbol": "package:path/path.dart",
+    "value": 1,
+    "issue": 381
+  },
+  {
+    "file": "apps/desktop/lib/ui/to_sort/to_sort_list.dart",
+    "check": "ui-rule-in-widget",
+    "symbol": "_ToSortListState._creatorName",
+    "value": 1,
+    "issue": 381
+  },
+  {
+    "file": "apps/desktop/lib/ui/to_sort/to_sort_list.dart",
+    "check": "ui-widget-function",
+    "symbol": "_ToSortListState._creatorOnly",
+    "value": 1,
+    "issue": 381
+  },
+  {
+    "file": "apps/desktop/lib/ui/to_sort/to_sort_list.dart",
+    "check": "ui-widget-function",
+    "symbol": "_ToSortListState._finishButton",
+    "value": 1,
+    "issue": 381
+  },
+  {
+    "file": "apps/desktop/lib/ui/to_sort/to_sort_list.dart",
+    "check": "ui-widget-function",
+    "symbol": "_ToSortListState._header",
+    "value": 1,
+    "issue": 381
+  },
+  {
+    "file": "apps/desktop/lib/ui/to_sort/to_sort_list.dart",
+    "check": "ui-widget-function",
+    "symbol": "_ToSortListState._plain",
+    "value": 1,
+    "issue": 381
+  },
+  {
+    "file": "apps/desktop/lib/ui/to_sort/version_fields.dart",
+    "check": "function-lines",
+    "symbol": "_VersionFieldsState.build",
+    "value": 114,
+    "issue": 381
+  },
+  {
+    "file": "apps/desktop/lib/ui/to_sort/version_fields.dart",
+    "check": "ui-import",
+    "symbol": "package:reaharvest_repository/reaharvest_repository.dart",
+    "value": 1,
+    "issue": 381
+  },
+  {
+    "file": "apps/desktop/lib/ui/versions/edit_version_dialog.dart",
+    "check": "function-lines",
+    "symbol": "_EditVersionDialogState.build",
+    "value": 52,
+    "issue": 380
+  },
+  {
+    "file": "apps/desktop/lib/ui/versions/keep_versions_dialog.dart",
+    "check": "function-lines",
+    "symbol": "_KeepVersionsDialogState.build",
+    "value": 51,
+    "issue": 380
+  },
+  {
+    "file": "apps/desktop/lib/ui/versions/keep_versions_dialog.dart",
+    "check": "ui-theme-read",
+    "symbol": "_KeepVersionsDialogState.build",
+    "value": 2,
+    "issue": 380
+  },
+  {
+    "file": "apps/desktop/lib/ui/versions/new_version_dialog.dart",
+    "check": "function-lines",
+    "symbol": "_NewVersionDialogState.build",
+    "value": 154,
+    "issue": 380
+  },
+  {
+    "file": "apps/desktop/lib/ui/versions/new_version_dialog.dart",
+    "check": "mutable-fields",
+    "symbol": "_NewVersionDialogState",
+    "value": 6,
+    "issue": 380
+  },
+  {
+    "file": "apps/desktop/lib/ui/versions/new_version_dialog.dart",
+    "check": "ui-import",
+    "symbol": "package:reaharvest_repository/reaharvest_repository.dart",
+    "value": 1,
+    "issue": 380
+  },
+  {
+    "file": "apps/desktop/lib/ui/versions/new_version_dialog.dart",
+    "check": "ui-platform",
+    "symbol": "package:path/path.dart",
+    "value": 1,
+    "issue": 380
+  },
+  {
+    "file": "apps/desktop/lib/ui/versions/new_version_dialog.dart",
+    "check": "ui-theme-read",
+    "symbol": "_NewVersionDialogState.build",
+    "value": 1,
+    "issue": 380
+  },
+  {
+    "file": "apps/desktop/lib/ui/versions/new_version_dialog.dart",
+    "check": "ui-widget-function",
+    "symbol": "_NewVersionDialogState.build",
+    "value": 1,
+    "issue": 380
+  },
+  {
+    "file": "apps/desktop/lib/ui/versions/trash_view.dart",
+    "check": "function-lines",
+    "symbol": "TrashView.build",
+    "value": 80,
+    "issue": 380
+  },
+  {
+    "file": "apps/desktop/lib/ui/versions/trash_view.dart",
+    "check": "ui-import",
+    "symbol": "package:reaharvest_repository/reaharvest_repository.dart",
+    "value": 1,
+    "issue": 380
+  },
+  {
+    "file": "apps/desktop/lib/ui/versions/trash_view.dart",
+    "check": "ui-platform",
+    "symbol": "package:path/path.dart",
+    "value": 1,
+    "issue": 380
+  },
+  {
+    "file": "apps/desktop/lib/ui/versions/trash_view.dart",
+    "check": "ui-pure-build",
+    "symbol": "TrashView.build",
+    "value": 1,
+    "issue": 380
+  },
+  {
+    "file": "apps/desktop/lib/ui/versions/trash_view.dart",
+    "check": "ui-rule-in-widget",
+    "symbol": "TrashView.build",
+    "value": 2,
+    "issue": 380
+  },
+  {
+    "file": "apps/desktop/lib/ui/versions/trash_view.dart",
+    "check": "ui-theme-read",
+    "symbol": "TrashView.build",
+    "value": 1,
+    "issue": 380
+  },
+  {
+    "file": "apps/desktop/lib/ui/versions/unsorted_list.dart",
+    "check": "function-lines",
+    "symbol": "UnsortedList.build",
+    "value": 58,
+    "issue": 380
+  },
+  {
+    "file": "apps/desktop/lib/ui/versions/unsorted_list.dart",
+    "check": "ui-platform",
+    "symbol": "package:path/path.dart",
+    "value": 1,
+    "issue": 380
+  },
+  {
+    "file": "apps/desktop/lib/ui/versions/unsorted_list.dart",
+    "check": "ui-theme-read",
+    "symbol": "UnsortedList.build",
+    "value": 1,
+    "issue": 380
+  },
+  {
+    "file": "apps/desktop/lib/ui/versions/unsorted_view.dart",
+    "check": "ui-platform",
+    "symbol": "package:path/path.dart",
+    "value": 1,
+    "issue": 380
+  },
+  {
+    "file": "apps/desktop/lib/ui/versions/version_ui_actions.dart",
+    "check": "ui-theme-read",
+    "symbol": "confirm",
+    "value": 1,
+    "issue": 380
+  },
+  {
+    "file": "apps/desktop/test/app_test.dart",
+    "check": "file-lines",
+    "value": 3604,
+    "issue": 372
+  },
+  {
+    "file": "apps/desktop/test/app_test.dart",
+    "check": "function-lines",
+    "symbol": "a folder holding projects asks its known values",
+    "value": 64,
+    "issue": 372
+  },
+  {
+    "file": "apps/desktop/test/app_test.dart",
+    "check": "function-lines",
+    "symbol": "a title of the repository is read only (#181)",
+    "value": 86,
+    "issue": 372
+  },
+  {
+    "file": "apps/desktop/test/app_test.dart",
+    "check": "function-lines",
+    "symbol": "adopts a version after the REAPER warning",
+    "value": 62,
+    "issue": 372
+  },
+  {
+    "file": "apps/desktop/test/app_test.dart",
+    "check": "function-lines",
+    "symbol": "filters by library, mode, status, owner and plugins",
+    "value": 59,
+    "issue": 372
+  },
+  {
+    "file": "apps/desktop/test/app_test.dart",
+    "check": "function-lines",
+    "symbol": "filters by tags, missing media and no version",
+    "value": 56,
+    "issue": 372
+  },
+  {
+    "file": "apps/desktop/test/app_test.dart",
+    "check": "function-lines",
+    "symbol": "lists the versions by label, adoption and status",
+    "value": 67,
+    "issue": 372
+  },
+  {
+    "file": "apps/desktop/test/app_test.dart",
+    "check": "function-lines",
+    "symbol": "moves a title with an unassigned level, or cancels",
+    "value": 52,
+    "issue": 372
+  },
+  {
+    "file": "apps/desktop/test/app_test.dart",
+    "check": "function-lines",
+    "symbol": "opens and restores the backup points of a version",
+    "value": 69,
+    "issue": 372
+  },
+  {
+    "file": "apps/desktop/test/app_test.dart",
+    "check": "function-lines",
+    "symbol": "opens the title cards of To sort from its counter",
+    "value": 72,
+    "issue": 372
+  },
+  {
+    "file": "apps/desktop/test/app_test.dart",
+    "check": "function-lines",
+    "symbol": "settings declare the members of a library",
+    "value": 58,
+    "issue": 372
+  },
+  {
+    "file": "apps/desktop/test/app_test.dart",
+    "check": "function-lines",
+    "symbol": "settings popup changes and saves the theme",
+    "value": 52,
+    "issue": 372
+  },
+  {
+    "file": "apps/desktop/test/app_test.dart",
+    "check": "function-lines",
+    "symbol": "shows the absolute path of the selected version",
+    "value": 56,
+    "issue": 372
+  },
+  {
+    "file": "apps/desktop/test/app_test.dart",
+    "check": "mutable-fields",
+    "symbol": "FakeLibraryCatalog",
+    "value": 5,
+    "issue": 372
+  },
+  {
+    "file": "apps/desktop/test/app_test.dart",
+    "check": "mutable-fields",
+    "symbol": "FakeVersionActions",
+    "value": 13,
+    "issue": 372
+  },
+  {
+    "file": "apps/desktop/test/dropdown_focus_test.dart",
+    "check": "function-lines",
+    "symbol": "a folder following its label is skipped by the tab",
+    "value": 51,
+    "issue": 372
+  },
+  {
+    "file": "apps/desktop/test/filters_test.dart",
+    "check": "function-lines",
+    "symbol": "options and flags come from the known data",
+    "value": 64,
+    "issue": 372
+  },
+  {
+    "file": "apps/desktop/test/level_field_test.dart",
+    "check": "function-lines",
+    "symbol": "a level field completes from the existing values",
+    "value": 80,
+    "issue": 372
+  },
+  {
+    "file": "apps/desktop/test/library_catalog_test.dart",
+    "check": "function-lines",
+    "symbol": "'the roots of a collab library: known values used in any root, ' 'nothing to adopt in the repository (#181)'",
+    "value": 51,
+    "issue": 372
+  },
+  {
+    "file": "apps/desktop/test/library_catalog_test.dart",
+    "check": "function-lines",
+    "symbol": "declares, edits and extends the known values",
+    "value": 72,
+    "issue": 372
+  },
+  {
+    "file": "apps/desktop/test/migration_actions_test.dart",
+    "check": "file-lines",
+    "value": 835,
+    "issue": 372
+  },
+  {
+    "file": "apps/desktop/test/migration_actions_test.dart",
+    "check": "function-lines",
+    "symbol": "'a clean title of a repository is to sort, then organized in place ' '(#181)'",
+    "value": 59,
+    "issue": 372
+  },
+  {
+    "file": "apps/desktop/test/migration_actions_test.dart",
+    "check": "function-lines",
+    "symbol": "a collab library: both roots scanned, each fixed in place (#181)",
+    "value": 120,
+    "issue": 372
+  },
+  {
+    "file": "apps/desktop/test/migration_actions_test.dart",
+    "check": "function-lines",
+    "symbol": "a fix left to undo in a repository is offered to its creator only",
+    "value": 51,
+    "issue": 372
+  },
+  {
+    "file": "apps/desktop/test/migration_actions_test.dart",
+    "check": "function-lines",
+    "symbol": "attaches an orphan node file to the Unsorted folder of a title",
+    "value": 53,
+    "issue": 372
+  },
+  {
+    "file": "apps/desktop/test/migration_actions_test.dart",
+    "check": "function-lines",
+    "symbol": "fixes misplaced folders and projects without losing a file",
+    "value": 64,
+    "issue": 372
+  },
+  {
+    "file": "apps/desktop/test/migration_actions_test.dart",
+    "check": "function-lines",
+    "symbol": "moved or kept titles join the known values, steps told",
+    "value": 94,
+    "issue": 372
+  },
+  {
+    "file": "apps/desktop/test/migration_actions_test.dart",
+    "check": "function-lines",
+    "symbol": "moves a misplaced project into a title",
+    "value": 69,
+    "issue": 372
+  },
+  {
+    "file": "apps/desktop/test/migration_actions_test.dart",
+    "check": "function-lines",
+    "symbol": "organizes the media of one version only (#84)",
+    "value": 77,
+    "issue": 372
+  },
+  {
+    "file": "apps/desktop/test/statistics_test.dart",
+    "check": "function-lines",
+    "symbol": "the page picks the scope and applies the plugin filter",
+    "value": 80,
+    "issue": 372
+  },
+  {
+    "file": "apps/desktop/test/tasks_test.dart",
+    "check": "file-lines",
+    "value": 1032,
+    "issue": 372
+  },
+  {
+    "file": "apps/desktop/test/tasks_test.dart",
+    "check": "function-lines",
+    "symbol": "a fix report is grouped by title, then by version",
+    "value": 88,
+    "issue": 372
+  },
+  {
+    "file": "apps/desktop/test/tasks_test.dart",
+    "check": "function-lines",
+    "symbol": "block the interface in a popup, Cancel asks first",
+    "value": 104,
+    "issue": 372
+  },
+  {
+    "file": "apps/desktop/test/tasks_test.dart",
+    "check": "function-lines",
+    "symbol": "lock the tasks zone under a glass pane",
+    "value": 51,
+    "issue": 372
+  },
+  {
+    "file": "apps/desktop/test/tasks_test.dart",
+    "check": "function-lines",
+    "symbol": "reports open at the end, then from the zone",
+    "value": 82,
+    "issue": 372
+  },
+  {
+    "file": "apps/desktop/test/tasks_test.dart",
+    "check": "function-lines",
+    "symbol": "tasks zone",
+    "value": 59,
+    "issue": 372
+  },
+  {
+    "file": "apps/desktop/test/title_card_test.dart",
+    "check": "function-lines",
+    "symbol": "'card at ${scale * 100} % with ${tags.length} tags' '${withLevels ? '' : ', without levels'}'",
+    "value": 52,
+    "issue": 372
+  },
+  {
+    "file": "apps/desktop/test/to_sort_test.dart",
+    "check": "file-lines",
+    "value": 1419,
+    "issue": 372
+  },
+  {
+    "file": "apps/desktop/test/to_sort_test.dart",
+    "check": "function-lines",
+    "symbol": "one card per title candidate with a problem, with its fix",
+    "value": 105,
+    "issue": 372
+  },
+  {
+    "file": "apps/desktop/test/to_sort_test.dart",
+    "check": "function-lines",
+    "symbol": "previews the plan of a title by version",
+    "value": 76,
+    "issue": 372
+  },
+  {
+    "file": "apps/desktop/test/to_sort_test.dart",
+    "check": "function-lines",
+    "symbol": "previews the plan of each fix before running it",
+    "value": 71,
+    "issue": 372
+  },
+  {
+    "file": "apps/desktop/test/to_sort_test.dart",
+    "check": "function-lines",
+    "symbol": "shows the progress of the preview: step and projects read",
+    "value": 63,
+    "issue": 372
+  },
+  {
+    "file": "apps/desktop/test/to_sort_test.dart",
+    "check": "mutable-fields",
+    "symbol": "_Migration",
+    "value": 10,
+    "issue": 372
+  },
+  {
+    "file": "apps/desktop/test/version_actions_test.dart",
+    "check": "function-lines",
+    "symbol": "manages the versions of a title",
+    "value": 91,
+    "issue": 372
+  },
+  {
+    "file": "packages/domain/lib/src/library.dart",
+    "check": "file-lines",
+    "value": 412,
+    "issue": 369
+  },
+  {
+    "file": "packages/domain/test/domain_test.dart",
+    "check": "file-lines",
+    "value": 881,
+    "issue": 372
+  },
+  {
+    "file": "packages/index/lib/src/index_tasks.dart",
+    "check": "adapter-construction",
+    "symbol": "scanIntoIndex",
+    "value": 1,
+    "issue": 368
+  },
+  {
+    "file": "packages/index/lib/src/index_tasks.dart",
+    "check": "adapter-construction",
+    "symbol": "scanTitleIntoIndex",
+    "value": 1,
+    "issue": 368
+  },
+  {
+    "file": "packages/index/lib/src/local_index.dart",
+    "check": "file-lines",
+    "value": 979,
+    "issue": 368
+  },
+  {
+    "file": "packages/index/lib/src/local_index.dart",
+    "check": "function-lines",
+    "symbol": "LocalIndex.updateTitle",
+    "value": 73,
+    "issue": 368
+  },
+  {
+    "file": "packages/index/test/index_tasks_test.dart",
+    "check": "function-lines",
+    "symbol": "stores both roots of a library apart, each tagged",
+    "value": 59,
+    "issue": 372
+  },
+  {
+    "file": "packages/index/test/index_test.dart",
+    "check": "file-lines",
+    "value": 1028,
+    "issue": 372
+  },
+  {
+    "file": "packages/index/test/index_test.dart",
+    "check": "function-lines",
+    "symbol": "rescans one title of 1,000 as a full scan would",
+    "value": 56,
+    "issue": 372
+  },
+  {
+    "file": "packages/index/test/index_test.dart",
+    "check": "function-lines",
+    "symbol": "stores and restores libraries, titles, versions and issues",
+    "value": 158,
+    "issue": 372
+  },
+  {
+    "file": "packages/index/test/index_test.dart",
+    "check": "function-lines",
+    "symbol": "stores and restores title candidates",
+    "value": 68,
+    "issue": 372
+  },
+  {
+    "file": "packages/library/lib/src/settings.dart",
+    "check": "file-lines",
+    "value": 600,
+    "issue": 370
+  },
+  {
+    "file": "packages/library/test/library_test.dart",
+    "check": "function-lines",
+    "symbol": "round-trips libraries and paths",
+    "value": 129,
+    "issue": 372
+  },
+  {
+    "file": "packages/repository/lib/src/fix_proposals.dart",
+    "check": "function-lines",
+    "symbol": "_version",
+    "value": 63,
+    "issue": 365
+  },
+  {
+    "file": "packages/repository/lib/src/fix_proposals.dart",
+    "check": "function-lines",
+    "symbol": "proposeFix",
+    "value": 65,
+    "issue": 365
+  },
+  {
+    "file": "packages/repository/lib/src/known_values.dart",
+    "check": "adapter-construction",
+    "symbol": "prefillKnownValuesIn",
+    "value": 1,
+    "issue": 364
+  },
+  {
+    "file": "packages/repository/lib/src/leftovers.dart",
+    "check": "function-lines",
+    "symbol": "titleLeftovers",
+    "value": 74,
+    "issue": 365
+  },
+  {
+    "file": "packages/repository/lib/src/media.dart",
+    "check": "adapter-construction",
+    "symbol": "_preview",
+    "value": 1,
+    "issue": 365
+  },
+  {
+    "file": "packages/repository/lib/src/media.dart",
+    "check": "file-lines",
+    "value": 741,
+    "issue": 365
+  },
+  {
+    "file": "packages/repository/lib/src/media.dart",
+    "check": "function-lines",
+    "symbol": "_gatherAttach",
+    "value": 58,
+    "issue": 365
+  },
+  {
+    "file": "packages/repository/lib/src/media.dart",
+    "check": "function-lines",
+    "symbol": "_gatherProjects",
+    "value": 175,
+    "issue": 365
+  },
+  {
+    "file": "packages/repository/lib/src/media.dart",
+    "check": "function-lines",
+    "symbol": "applyPlan",
+    "value": 73,
+    "issue": 365
+  },
+  {
+    "file": "packages/repository/lib/src/media.dart",
+    "check": "function-lines",
+    "symbol": "planFixesOn",
+    "value": 64,
+    "issue": 365
+  },
+  {
+    "file": "packages/repository/lib/src/media.dart",
+    "check": "nesting",
+    "symbol": "_gatherAttach",
+    "value": 5,
+    "issue": 365
+  },
+  {
+    "file": "packages/repository/lib/src/media_plan.dart",
+    "check": "file-lines",
+    "value": 1592,
+    "issue": 365
+  },
+  {
+    "file": "packages/repository/lib/src/media_plan.dart",
+    "check": "function-lines",
+    "symbol": "_Planner._organize",
+    "value": 192,
+    "issue": 365
+  },
+  {
+    "file": "packages/repository/lib/src/media_plan.dart",
+    "check": "function-lines",
+    "symbol": "_Planner._planAssets",
+    "value": 79,
+    "issue": 365
+  },
+  {
+    "file": "packages/repository/lib/src/media_plan.dart",
+    "check": "function-lines",
+    "symbol": "_Planner._planLeftovers",
+    "value": 113,
+    "issue": 365
+  },
+  {
+    "file": "packages/repository/lib/src/media_plan.dart",
+    "check": "function-lines",
+    "symbol": "_Planner.plan",
+    "value": 127,
+    "issue": 365
+  },
+  {
+    "file": "packages/repository/lib/src/media_plan.dart",
+    "check": "function-lines",
+    "symbol": "_planAttach",
+    "value": 82,
+    "issue": 365
+  },
+  {
+    "file": "packages/repository/lib/src/media_plan.dart",
+    "check": "mutable-fields",
+    "symbol": "_Planner",
+    "value": 12,
+    "issue": 365
+  },
+  {
+    "file": "packages/repository/lib/src/migration_batch.dart",
+    "check": "adapter-construction",
+    "symbol": "_spawn",
+    "value": 1,
+    "issue": 366
+  },
+  {
+    "file": "packages/repository/lib/src/migration_batch.dart",
+    "check": "function-lines",
+    "symbol": "runMigrationBatch",
+    "value": 105,
+    "issue": 366
+  },
+  {
+    "file": "packages/repository/lib/src/migration_batch.dart",
+    "check": "nesting",
+    "symbol": "runMigrationBatch",
+    "value": 5,
+    "issue": 366
+  },
+  {
+    "file": "packages/repository/lib/src/migration_journal.dart",
+    "check": "mutable-fields",
+    "symbol": "MigrationJournal",
+    "value": 9,
+    "issue": 366
+  },
+  {
+    "file": "packages/repository/lib/src/migration_journal.dart",
+    "check": "nesting",
+    "symbol": "MigrationJournal.rewrittenAfter",
+    "value": 5,
+    "issue": 366
+  },
+  {
+    "file": "packages/repository/lib/src/plugin_names.dart",
+    "check": "function-lines",
+    "symbol": "namedOutsideSources",
+    "value": 57,
+    "issue": 363
+  },
+  {
+    "file": "packages/repository/lib/src/scanner.dart",
+    "check": "adapter-construction",
+    "symbol": "scanFolder",
+    "value": 1,
+    "issue": 364
+  },
+  {
+    "file": "packages/repository/lib/src/scanner.dart",
+    "check": "adapter-construction",
+    "symbol": "scanTitleFolder",
+    "value": 1,
+    "issue": 364
+  },
+  {
+    "file": "packages/repository/lib/src/scanner.dart",
+    "check": "file-lines",
+    "value": 1516,
+    "issue": 364
+  },
+  {
+    "file": "packages/repository/lib/src/scanner.dart",
+    "check": "function-lines",
+    "symbol": "_Scanner._findCopies",
+    "value": 58,
+    "issue": 364
+  },
+  {
+    "file": "packages/repository/lib/src/scanner.dart",
+    "check": "function-lines",
+    "symbol": "_Scanner._scanLayout",
+    "value": 58,
+    "issue": 364
+  },
+  {
+    "file": "packages/repository/lib/src/scanner.dart",
+    "check": "mutable-fields",
+    "symbol": "_Scanner",
+    "value": 22,
+    "issue": 364
+  },
+  {
+    "file": "packages/repository/lib/src/undo.dart",
+    "check": "adapter-construction",
+    "symbol": "undoUnfinishedFixOn",
+    "value": 1,
+    "issue": 366
+  },
+  {
+    "file": "packages/repository/lib/src/undo.dart",
+    "check": "adapter-construction",
+    "symbol": "unfinishedFixOn",
+    "value": 1,
+    "issue": 366
+  },
+  {
+    "file": "packages/repository/lib/src/undo.dart",
+    "check": "function-lines",
+    "symbol": "undoFix",
+    "value": 111,
+    "issue": 366
+  },
+  {
+    "file": "packages/repository/test/fixes_test.dart",
+    "check": "file-lines",
+    "value": 1289,
+    "issue": 372
+  },
+  {
+    "file": "packages/repository/test/fixes_test.dart",
+    "check": "function-lines",
+    "symbol": "organizes a title: one version folder per project",
+    "value": 59,
+    "issue": 372
+  },
+  {
+    "file": "packages/repository/test/fixes_test.dart",
+    "check": "function-lines",
+    "symbol": "takes the choices of the user, its source kept",
+    "value": 77,
+    "issue": 372
+  },
+  {
+    "file": "packages/repository/test/guarded_storage_test.dart",
+    "check": "function-lines",
+    "symbol": "journals, keeps originals and restores project dates",
+    "value": 57,
+    "issue": 372
+  },
+  {
+    "file": "packages/repository/test/media_plan_test.dart",
+    "check": "file-lines",
+    "value": 1960,
+    "issue": 372
+  },
+  {
+    "file": "packages/repository/test/media_plan_test.dart",
+    "check": "function-lines",
+    "symbol": "the backups of a project moved alone follow it",
+    "value": 59,
+    "issue": 372
+  },
+  {
+    "file": "packages/repository/test/memory_storage.dart",
+    "check": "mutable-fields",
+    "symbol": "MemoryStorage",
+    "value": 15,
+    "issue": 372
+  },
+  {
+    "file": "packages/repository/test/migration_batch_test.dart",
+    "check": "mutable-fields",
+    "symbol": "Reporter",
+    "value": 5,
+    "issue": 372
+  },
+  {
+    "file": "packages/repository/test/repository_test.dart",
+    "check": "file-lines",
+    "value": 2681,
+    "issue": 372
+  },
+  {
+    "file": "packages/repository/test/repository_test.dart",
+    "check": "function-lines",
+    "symbol": "finds titles, versions, to sort and to adopt",
+    "value": 108,
+    "issue": 372
+  },
+  {
+    "file": "packages/repository/test/repository_test.dart",
+    "check": "function-lines",
+    "symbol": "gathers every project of a title folder, one issue per problem",
+    "value": 70,
+    "issue": 372
+  },
+  {
+    "file": "packages/repository/test/repository_test.dart",
+    "check": "function-lines",
+    "symbol": "recognize misplaced levels with their target",
+    "value": 80,
+    "issue": 372
+  },
+  {
+    "file": "packages/repository/test/repository_test.dart",
+    "check": "function-lines",
+    "symbol": "reports media, record path and render target issues",
+    "value": 80,
+    "issue": 372
+  },
+  {
+    "file": "packages/repository/test/undo_test.dart",
+    "check": "file-lines",
+    "value": 838,
+    "issue": 372
+  },
+  {
+    "file": "packages/repository/test/undo_test.dart",
+    "check": "function-lines",
+    "symbol": "'a $name stopped at any change is undone later$cut'",
+    "value": 52,
+    "issue": 372
+  },
+  {
+    "file": "packages/repository/test/undo_test.dart",
+    "check": "function-lines",
+    "symbol": "'the undo of a $name stopped at any change is resumed'",
+    "value": 55,
+    "issue": 372
+  }
+]

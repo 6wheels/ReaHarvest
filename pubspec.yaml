@@ -24,6 +24,8 @@ dev_dependencies:
     path: packages/index
   reaharvest_library:
     path: packages/library
+  reaharvest_lints:
+    path: packages/lints
   reaharvest_repository:
     path: packages/repository
   reaharvest_rpp:
