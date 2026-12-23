@@ -129,7 +129,7 @@ lib/state/services/  library_catalog, library_scans, migration_actions,
                      version_actions, reaper_actions
 lib/state/views/     titles, filters, to_sort, issues, title_files,
                      version_detail, statistics
-lib/state/infra/     ports, tasks, library_turns, window_behavior, logs
+lib/state/infra/     ports, tasks, library_turns, reaper, window_behavior, logs
 ```
 
 - Each service method: resolve the library, run one package operation in an
