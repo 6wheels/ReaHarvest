@@ -15,6 +15,7 @@ Read it from `gh` and git, never from the markdown files:
 - **Current milestone**: the lowest open milestone whose title starts with `M` (`gh api repos/{owner}/{repo}/milestones?state=open --jq '.[].title'`).
 - **Issues**: `gh issue list --state open --limit 500 --milestone "<current>" --json number,title,labels`.
 - **Blockers** of each candidate: `gh api repos/{owner}/{repo}/issues/<n>/dependencies/blocked_by --jq '.[] | "#\(.number) \(.state) \(.title)"'`.
+- **What each candidate unblocks**, for the ranking: the same command with `dependencies/blocking`, open issues only.
 - **Work in progress**: `gh pr list --state open --json number,headRefName,title,statusCheckRollup`, `git worktree list`, `git branch -a` (branches `<n>-*` of an open issue; the branch of a closed issue is a leftover, not work in progress), after `git fetch origin`.
 
 Then the order and the advice, which only the files hold: `progress/M<n>.md` (waves, lanes, models, notes) and, during a restructuring, the order of `docs/architecture/target.md`.
@@ -31,14 +32,16 @@ A dependency written in those files or in an issue, without its native "blocked 
 |---|---|
 | Refinement, full | open, `needs-refinement`, no open blocker that will change its files |
 | Refinement, decisions only | open, `needs-refinement`, with such a blocker: its Design waits for the merge |
-| Implementation | open, `ready`, in the current milestone, every blocker closed, a Design section with its track and expertise and without **Open:** point, a line in `progress/M<n>.md` |
+| Implementation | open, `ready`, complete (`docs/architecture/guardrails.md`, "Writing an issue"), in the current milestone, every blocker closed, a line in `progress/M<n>.md` |
+
+An issue not `ready` or not complete goes to `refine-issue`, with what it lacks: never propose to add the label here.
 
 **Stale Design**: before an implementation, compare the files the Design names with `origin/main`. A file moved, removed, or whose line count is no longer the one written makes the Design stale: the issue goes back to `refine-issue` for its Design, and is not selected.
 
 ## 3. Rank
 
 - **Refinement**: full before decisions only; then the order of the plan; then the issue that unblocks the most open issues, directly or through others; then `priority:high`, `medium`, `low`; then the lowest number. An issue the plan attaches to a step takes the place of that step, and is refined in the same batch as it when the slots allow. When the current milestone has nothing left to refine, take the next one, and say so.
-- **Implementation**: `priority:high`, `medium`, `low`; then the order of the plan (the earliest wave); then the issue that unblocks the most; then the lowest number.
+- **Implementation**: `priority:high`, `medium`, `low`; then the order of the plan (the earliest wave or step; the issues of one step are equal); then the issue that unblocks the most; then the lowest number.
 
 ## 4. Compose the batch
 

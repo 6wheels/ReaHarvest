@@ -105,7 +105,7 @@ Refining never writes code. Implementation is another phase, started by the user
    - Planning line:
      - Edit only the line or lane cell of this issue in the main working tree. Keep the table format and the numeric order of the lane.
      - Do not commit. Tell the user the file is changed and waiting for a commit.
-10. **`ready` label**: only when the user explicitly says the issue is ready. Then run `gh issue edit <n> --add-label ready --remove-label needs-refinement`. Never suggest `ready` while a gap is still open, or while the Design section is missing or holds an **Open:** point.
+10. **`ready` label**: only when the user explicitly says the issue is ready. Then run `gh issue edit <n> --add-label ready --remove-label needs-refinement`. Never suggest `ready` while a gap is still open, or while the issue is not complete (`docs/architecture/guardrails.md`, "Writing an issue").
 
 ## Stop conditions
 

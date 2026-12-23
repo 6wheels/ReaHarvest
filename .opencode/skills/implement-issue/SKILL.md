@@ -22,7 +22,7 @@ Load the `select-issues` skill and follow it for the phase `implementation`:
 - Read the issue with its comments, the SPEC.md sections it names, and its line in `progress/M<n>.md`. When the advised model differs from the current model, tell the user.
 - Load the `expert-*` skills named by the Design section, and `expert-testing`.
 - Read `docs/architecture/`, the files its `README.md` names. It is the reference: the existing code is not a model, and the code of the quarantine is never copied, extended or imitated.
-- An issue without a Design section, or with an **Open:** point in it, is not ready: stop and suggest `refine-issue`.
+- An issue that is not complete (`docs/architecture/guardrails.md`, "Writing an issue") is not ready: stop and suggest `refine-issue`.
 - Count the running work: at most 3 agents at once. When 3 issues already have an open branch or worktree, stop and say so.
 - Create a worktree and a branch from an up-to-date `main`: `git fetch origin && git worktree add ../ReaHarvest-worktrees/<n>-<slug> -b <n>-<slug> origin/main`. Work only inside it.
 

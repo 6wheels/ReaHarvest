@@ -55,7 +55,10 @@ dismantles it**.
   how each budget stays met. A file that would exceed a budget names the
   split it needs first.
 - A new issue is `needs-refinement`. Only `refine-issue` and the maintainer
-  make it `ready`. An issue without a Design section is never `ready`.
+  make it `ready`, and only when it is **complete**: every section of the
+  template filled ("None" where nothing applies), no **Open:** point in any
+  of them, and a Design with its track, its expertise, its expected size and,
+  on the critical track, its failure scenarios.
 - A chantier larger than one pull request is an umbrella issue with native
   sub-issues. Every real dependency is a native "blocked by" relation.
 - Found work is a new issue or a comment on the open issue that will do it
