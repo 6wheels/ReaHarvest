@@ -7,13 +7,13 @@ description: Add or rework a ReaHarvest UI component. The component goes into th
 
 Arguments, from the request: the component name, and optionally the issue number.
 
-Order: **kit, then showcase, then golden test, then screens**. A screen never gets a component that the showcase does not show.
+Order: **component, then showcase, then golden test, then screens**. The Design says where the component lives (`docs/architecture/ui.md`, "Kit") and whether its showcase part goes to another issue. Without a showcase section, the user validates the look on the golden images.
 
 ## Steps
 
 1. **Look for an existing component**: check the kit, `apps/desktop/lib/ui/kit/` (one file per component, exported by `kit/kit.dart`), and the other files of `apps/desktop/lib/ui/`. When one fits, or fits with a parameter, propose to reuse or extend it, and stop there unless the user disagrees.
 2. **Map the tokens**: list every color, spacing, radius, text style, size and duration the component needs, each mapped to an existing token of `apps/desktop/lib/theme/app_theme.dart` (`Space`, `Radii`, `AppColors`, `Fonts`, `context.legend`, `context.readout`…). Write no literal value: no `Color(…)`, no hard-coded `EdgeInsets` numbers, radius, font size or `Duration`.
-3. **Write the component in the kit**:
+3. **Write the component in the kit, or where the Design puts it**:
    - a public widget with a doc comment;
    - one file per component, `ui/kit/<name>.dart`, exported by `ui/kit/kit.dart`;
    - states as the issue specifies them; simple states on LEDs, with color and animation where possible, no extra icon or shape unless asked;
@@ -30,7 +30,6 @@ Order: **kit, then showcase, then golden test, then screens**. A screen never ge
 
 - A needed value has no token: stop and propose the new token (name, value in each theme). Never add a literal.
 - The component is not in the scope of the current issue: stop and ask.
-- The user has not validated the look in the showcase: change no screen.
+- The user has not validated the look: change no screen.
 - Not running on Windows: stop and ask. Never commit golden images made on another platform.
-- The CI has no Windows job for the `golden` tag yet (#179): write the test and its images, and say in the report that the CI does not check them yet.
 - `flutter analyze` or the tests fail: fix them, or stop and report the output.

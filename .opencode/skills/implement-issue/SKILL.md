@@ -57,7 +57,7 @@ A deviation met later, while coding: stop and ask, whatever the track.
 - `dart format .`, then `flutter analyze` with no issue.
 - The architecture check of `docs/architecture/guardrails.md` passing, with the quarantine entries of the code dismantled removed and no entry added or raised.
 - The benchmarks, when `docs/architecture/guardrails.md` ("Performance") asks for them.
-- `dart tool/coverage.dart <suite>` for every suite the issue names, plus the suites of every package changed. The `app` suite does not fit in one command. Delete `coverage/app-*.lcov`, then run one command each, stopping at the first failure:
+- `dart tool/coverage.dart <suite>` for every suite the issue names, plus the suites of every package changed. The `app` suite does not fit in one command. Delete `coverage/app-*.lcov`, then run one command each, one after the other (the batches share a generated file), stopping at the first failure:
   1. `dart tool/coverage.dart --no-gate widget`
   2. `dart tool/coverage.dart --no-gate --batch=<i>/3 integration`, for `<i>` = 1, 2, 3
   3. `dart tool/coverage.dart --gate-only app`: only this one checks the threshold.

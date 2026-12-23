@@ -48,7 +48,7 @@ Show one table, one row per selected issue:
 
 For each report of a subagent:
 - **Check it before relaying**: the issue text (quote it), the code (`file:line`), the CI runs (`gh run view`). A subagent can misread the issue, or a review can flag a point that does not hold: say so.
-- Relay it short: what is done, what deviates from the issue, the questions. Give one recommendation per question, as a lettered or numbered choice the user can answer in one word.
+- Relay it short: what is done, what deviates from the issue, the questions. Give one recommendation per question, as a lettered or numbered choice the user can answer in one word. A question already asked is not repeated: name its number only.
 - **A plan**: compare it yourself with the Design section and with the code, file by file; never rely on its "no deviation".
   - Light or standard track, and it follows the Design: resume the subagent, and tell the user in one line.
   - Critical track, or any deviation: relay it and **wait for the user**.
