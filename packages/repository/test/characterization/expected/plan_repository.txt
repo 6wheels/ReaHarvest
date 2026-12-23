@@ -1,0 +1,95 @@
+fix organizeTitle
+  path: Band/Album/Draft
+  target: Band/Album/Draft
+  version Band/Album/Draft/Versions/v1/v1.rpp
+    folder: v1
+    label: v1
+  operations
+    CreateTitle
+      dir: Band/Album/Draft
+      level: title
+    CreateFolder
+      path: Band/Album/Draft/Versions/v1/Media
+      version: Band/Album/Draft/Versions/v1/v1.rpp
+    CreateFolder
+      path: Band/Album/Draft/Versions/v1/Renders
+      version: Band/Album/Draft/Versions/v1/v1.rpp
+    MoveFile
+      from: Band/Album/Draft/Versions/v1/take.wav
+      to: Band/Album/Draft/Versions/v1/Media/take.wav
+      role: media
+      version: Band/Album/Draft/Versions/v1/v1.rpp
+    SetVersionEntries
+      titleDir: Band/Album/Draft
+      id: <id1>
+      label: v1
+      version: Band/Album/Draft/Versions/v1/v1.rpp
+    RewriteProject
+      path: Band/Album/Draft/Versions/v1/v1.rpp
+      references:
+        - .\take.wav -> Media\take.wav
+      versionId: <id1>
+      reported: true
+      version: Band/Album/Draft/Versions/v1/v1.rpp
+  report
+    title Band/Album/Draft
+      version Band/Album/Draft/Versions/v1/v1.rpp
+        label: v1
+        folder: Band/Album/Draft/Versions/v1
+fix organizeTitle
+  path: Band/Album/Song
+  target: Band/Album/Song
+  version Band/Album/Song/Versions/v1/v1.rpp
+    folder: v1
+    label: v1
+  operations
+    CreateFolder
+      path: Band/Album/Song/Versions/v1/Renders
+      version: Band/Album/Song/Versions/v1/v1.rpp
+    SetVersionEntries
+      titleDir: Band/Album/Song
+      id: 01TREE00000000000000000002
+      label: v1
+      version: Band/Album/Song/Versions/v1/v1.rpp
+  report
+    title Band/Album/Song
+      version Band/Album/Song/Versions/v1/v1.rpp
+        label: v1
+        folder: Band/Album/Song/Versions/v1
+fix organizeTitle
+  path: Other/Demo/Take
+  target: Other/Demo/Take
+  version Other/Demo/Take/Versions/v1/v1.rpp
+    folder: v1
+    label: v1
+  operations
+    CreateTitle
+      dir: Other/Demo/Take
+      level: title
+    CreateNode
+      dir: Other
+      level: artist
+    CreateNode
+      dir: Other/Demo
+      level: album
+    CreateFolder
+      path: Other/Demo/Take/Versions/v1/Media
+      version: Other/Demo/Take/Versions/v1/v1.rpp
+    CreateFolder
+      path: Other/Demo/Take/Versions/v1/Renders
+      version: Other/Demo/Take/Versions/v1/v1.rpp
+    SetVersionEntries
+      titleDir: Other/Demo/Take
+      id: <id2>
+      label: v1
+      version: Other/Demo/Take/Versions/v1/v1.rpp
+    RewriteProject
+      path: Other/Demo/Take/Versions/v1/v1.rpp
+      versionId: <id2>
+      reported: true
+      version: Other/Demo/Take/Versions/v1/v1.rpp
+  report
+    title Other/Demo/Take
+      version Other/Demo/Take/Versions/v1/v1.rpp
+        label: v1
+        folder: Other/Demo/Take/Versions/v1

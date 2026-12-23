@@ -1,0 +1,564 @@
+fix organizeTitle
+  path: Album/Moved
+  target: Band/Album/Moved
+  version Album/Moved/Versions/v1/v1.rpp
+    folder: v1
+    label: v1
+  operations
+    MoveFile
+      from: Album/Moved
+      to: Band/Album/Moved
+      role: folder
+    CreateTitle
+      dir: Band/Album/Moved
+      level: title
+    CreateFolder
+      path: Band/Album/Moved/Versions/v1/Media
+      version: Album/Moved/Versions/v1/v1.rpp
+    CreateFolder
+      path: Band/Album/Moved/Versions/v1/Renders
+      version: Album/Moved/Versions/v1/v1.rpp
+    SetVersionEntries
+      titleDir: Band/Album/Moved
+      id: <id1>
+      label: v1
+      version: Album/Moved/Versions/v1/v1.rpp
+    RewriteProject
+      path: Band/Album/Moved/Versions/v1/v1.rpp
+      versionId: <id1>
+      reported: true
+      version: Album/Moved/Versions/v1/v1.rpp
+  report
+    title Band/Album/Moved
+      version Album/Moved/Versions/v1/v1.rpp
+        label: v1
+        folder: Band/Album/Moved/Versions/v1
+fix organizeTitle
+  path: Album/One
+  target: Band/Album/One
+  version Album/One/Versions/v1/v1.rpp
+    folder: v1
+    label: v1
+  operations
+  report
+    title Band/Album/One
+      targetExists
+        path: Album/One
+        detail: Band/Album/One
+fix organizeTitle
+  path: Band/Album/Broken
+  target: Band/Album/Broken
+  version Band/Album/Broken/Versions/v1/v1.rpp
+    folder: v1
+    label: v1
+  operations
+  report
+    title Band/Album/Broken
+      leftoversKept
+        path: Band/Album/Broken
+        detail: A project of the title is not read: Band/Album/Broken/Versions/bad/bad.rpp
+      version Band/Album/Broken/Versions/v1/v1.rpp
+        label: v1
+        missingMedia
+          path: Band/Album/Broken/Versions/v1/v1.rpp
+          detail: Media\gone.wav
+        externalMedia
+          path: Band/Album/Broken/Versions/v1/v1.rpp
+          detail: C:\Sounds\x.wav
+fix organizeTitle
+  path: Band/Album/Clash
+  target: Band/Album/Clash
+  version Band/Album/Clash/Versions/v1/v1.rpp
+    folder: v1
+    label: v1
+  operations
+  report
+    title Band/Album/Clash
+      version Band/Album/Clash/Versions/v1/v1.rpp
+        label: v1
+        fixFailed
+          path: Band/Album/Clash/Versions/v1/v1.rpp
+          detail: Name taken in its media folder: a.wav
+fix attachVersions
+  path: Band/Album/Found
+  target: Band/Album/Song
+  version Band/Album/Found/Versions/v1/v1.rpp
+    folder: Old take
+    label: Old take
+    owner: 01TREE00000000000000000001
+    status: mixing
+  operations
+    MoveFile
+      from: Band/Album/Found/Versions/v1
+      to: Band/Album/Song/Versions/Old take
+      role: folder
+      version: Band/Album/Found/Versions/v1/v1.rpp
+    CreateFolder
+      path: Band/Album/Song/Versions/Old take/Media
+      version: Band/Album/Found/Versions/v1/v1.rpp
+    CreateFolder
+      path: Band/Album/Song/Versions/Old take/Renders
+      version: Band/Album/Found/Versions/v1/v1.rpp
+    SetVersionEntries
+      titleDir: Band/Album/Song
+      id: 01TREE00000000000000000004
+      label: Old take
+      owner: 01TREE00000000000000000001
+      status: mixing
+      version: Band/Album/Found/Versions/v1/v1.rpp
+  report
+    title Band/Album/Song
+      version Band/Album/Found/Versions/v1/v1.rpp
+        label: Old take
+        owner: Leo
+        status: mixing
+        folder: Band/Album/Song/Versions/Old take
+fix organizeTitle
+  path: Band/Album/Mix
+  target: Band/Album/Mix
+  version Band/Album/Mix/Versions/v1/v1.rpp
+    folder: v1
+    label: v1
+  operations
+    CreateFolder
+      path: Band/Album/Mix/Versions/v1/Renders
+      version: Band/Album/Mix/Versions/v1/v1.rpp
+    SetVersionEntries
+      titleDir: Band/Album/Mix
+      id: 01TREE00000000000000000006
+      label: v1
+      version: Band/Album/Mix/Versions/v1/v1.rpp
+  report
+    title Band/Album/Mix
+      referencedByPlugin
+        path: Band/Album/Mix/sample.wav
+        detail: Band/Album/Mix/Versions/v1/v1.rpp
+      version Band/Album/Mix/Versions/v1/v1.rpp
+        label: v1
+        folder: Band/Album/Mix/Versions/v1
+fix organizeTitle
+  path: Band/Album/Mute
+  target: Band/Album/Mute
+  version Band/Album/Mute/Versions/v1/v1.rpp
+    folder: v1
+    label: v1
+  operations
+    CreateFolder
+      path: Band/Album/Mute/Versions/v1/Media
+      version: Band/Album/Mute/Versions/v1/v1.rpp
+    CreateFolder
+      path: Band/Album/Mute/Versions/v1/Renders
+      version: Band/Album/Mute/Versions/v1/v1.rpp
+    SetVersionEntries
+      titleDir: Band/Album/Mute
+      id: 01TREE00000000000000000007
+      label: v1
+      version: Band/Album/Mute/Versions/v1/v1.rpp
+  report
+    title Band/Album/Mute
+      version Band/Album/Mute/Versions/v1/v1.rpp
+        label: v1
+        folder: Band/Album/Mute/Versions/v1
+fix organizeTitle
+  path: Band/Album/One
+  target: Band/Album/One
+  version Band/Album/One/Versions/v1/v1.rpp
+    folder: v1
+    label: v1
+  operations
+    CreateFolder
+      path: Band/Album/One/Versions/v1/Media
+      version: Band/Album/One/Versions/v1/v1.rpp
+    CreateFolder
+      path: Band/Album/One/Versions/v1/Renders
+      version: Band/Album/One/Versions/v1/v1.rpp
+    MoveFile
+      from: Band/shared.wav
+      to: Band/Album/One/Versions/v1/Media/shared.wav
+      role: media
+      version: Band/Album/One/Versions/v1/v1.rpp
+    SetVersionEntries
+      titleDir: Band/Album/One
+      id: 01TREE00000000000000000005
+      label: v1
+      version: Band/Album/One/Versions/v1/v1.rpp
+    RewriteProject
+      path: Band/Album/One/Versions/v1/v1.rpp
+      references:
+        - ..\..\..\..\shared.wav -> Media\shared.wav
+      reported: true
+      version: Band/Album/One/Versions/v1/v1.rpp
+  report
+    title Band/Album/One
+      version Band/Album/One/Versions/v1/v1.rpp
+        label: v1
+        folder: Band/Album/One/Versions/v1
+fix organizeTitle
+  path: Band/Album/Rough
+  target: Band/Album/Rough
+  version Band/Album/Rough/Leo/Mixing/idea.rpp
+    folder: idea
+    label: idea
+    owner: 01TREE00000000000000000001
+    status: mixing
+  version Band/Album/Rough/Old/idea.rpp
+    folder: idea
+    label: idea
+  operations
+    MoveFile
+      from: Band/Album/Rough/Leo/Mixing/idea.rpp
+      to: Band/Album/Rough/Versions/idea/idea.rpp
+      role: project
+      version: Band/Album/Rough/Leo/Mixing/idea.rpp
+    MoveFile
+      from: Band/Album/Rough/Leo/Mixing/idea.rpp-bak
+      to: Band/Album/Rough/Versions/idea/idea.rpp-bak
+      role: backup
+      version: Band/Album/Rough/Leo/Mixing/idea.rpp
+    CreateFolder
+      path: Band/Album/Rough/Versions/idea/Media
+      version: Band/Album/Rough/Leo/Mixing/idea.rpp
+    CreateFolder
+      path: Band/Album/Rough/Versions/idea/Renders
+      version: Band/Album/Rough/Leo/Mixing/idea.rpp
+    SetVersionEntries
+      titleDir: Band/Album/Rough
+      id: <id2>
+      label: idea
+      owner: 01TREE00000000000000000001
+      status: mixing
+      version: Band/Album/Rough/Leo/Mixing/idea.rpp
+    RewriteProject
+      path: Band/Album/Rough/Versions/idea/idea.rpp
+      versionId: <id2>
+      reported: true
+      version: Band/Album/Rough/Leo/Mixing/idea.rpp
+    MoveFile
+      from: Band/Album/Rough/Old
+      to: Band/Album/Rough/Versions/idea (2)
+      role: folder
+      version: Band/Album/Rough/Old/idea.rpp
+    CreateFolder
+      path: Band/Album/Rough/Versions/idea (2)/Media
+      version: Band/Album/Rough/Old/idea.rpp
+    CreateFolder
+      path: Band/Album/Rough/Versions/idea (2)/Renders
+      version: Band/Album/Rough/Old/idea.rpp
+    SetVersionEntries
+      titleDir: Band/Album/Rough
+      id: <id3>
+      label: idea
+      version: Band/Album/Rough/Old/idea.rpp
+    RewriteProject
+      path: Band/Album/Rough/Versions/idea (2)/idea.rpp
+      versionId: <id3>
+      reported: true
+      version: Band/Album/Rough/Old/idea.rpp
+    RemoveFolder
+      path: Band/Album/Rough/Leo/Mixing
+    RemoveFolder
+      path: Band/Album/Rough/Leo
+  report
+    title Band/Album/Rough
+      version Band/Album/Rough/Leo/Mixing/idea.rpp
+        label: idea
+        owner: Leo
+        status: mixing
+        folder: Band/Album/Rough/Versions/idea
+        ownerFromFolder
+          path: Band/Album/Rough/Versions/idea/idea.rpp
+          detail: Band/Album/Rough/Leo
+        statusFromFolder
+          path: Band/Album/Rough/Versions/idea/idea.rpp
+          detail: Band/Album/Rough/Leo/Mixing
+      version Band/Album/Rough/Old/idea.rpp
+        label: idea
+        folder: Band/Album/Rough/Versions/idea (2)
+        fileRenamed
+          path: Band/Album/Rough/Versions/idea (2)
+          detail: idea
+fix organizeTitle
+  path: Band/Album/Song
+  target: Band/Album/Song
+  version Band/Album/Song/Versions/v1/v1.rpp
+    folder: v1
+    label: v1
+    owner: 01TREE00000000000000000001
+    status: mixing
+  version Band/Album/Song/Versions/v2/alt.rpp
+    folder: alt
+    label: alt
+  version Band/Album/Song/Versions/v2/v2.rpp
+    folder: v2
+    label: v2
+  operations
+    CopyFile
+      from: Band/Album/Song/Samples/kick.wav
+      to: Band/Album/Song/Versions/v1/Media/kick.wav
+      role: media
+      version: Band/Album/Song/Versions/v1/v1.rpp
+    SetVersionEntries
+      titleDir: Band/Album/Song
+      id: 01TREE00000000000000000002
+      label: v1
+      owner: 01TREE00000000000000000001
+      status: mixing
+      version: Band/Album/Song/Versions/v1/v1.rpp
+    RewriteProject
+      path: Band/Album/Song/Versions/v1/v1.rpp
+      references:
+        - ..\..\Samples\kick.wav -> Media\kick.wav
+      reported: true
+      version: Band/Album/Song/Versions/v1/v1.rpp
+    MoveFile
+      from: Band/Album/Song/Versions/v2/alt.rpp
+      to: Band/Album/Song/Versions/alt/alt.rpp
+      role: project
+      version: Band/Album/Song/Versions/v2/alt.rpp
+    CreateFolder
+      path: Band/Album/Song/Versions/alt/Media
+      version: Band/Album/Song/Versions/v2/alt.rpp
+    CreateFolder
+      path: Band/Album/Song/Versions/alt/Renders
+      version: Band/Album/Song/Versions/v2/alt.rpp
+    CopyFile
+      from: Band/Album/Song/Versions/v2/Media/b.wav
+      to: Band/Album/Song/Versions/alt/Media/b.wav
+      role: media
+      version: Band/Album/Song/Versions/v2/alt.rpp
+    SetVersionEntries
+      titleDir: Band/Album/Song
+      id: <id4>
+      label: alt
+      version: Band/Album/Song/Versions/v2/alt.rpp
+    RewriteProject
+      path: Band/Album/Song/Versions/alt/alt.rpp
+      versionId: <id4>
+      reported: true
+      version: Band/Album/Song/Versions/v2/alt.rpp
+    CreateFolder
+      path: Band/Album/Song/Versions/v2/Renders
+      version: Band/Album/Song/Versions/v2/v2.rpp
+    MoveFile
+      from: Band/Album/Song/Versions/v1/Media/sub.rpp
+      to: Band/Album/Song/Versions/v2/Media/sub.rpp
+      role: media
+      version: Band/Album/Song/Versions/v2/v2.rpp
+    MoveFile
+      from: Band/Album/Song/Versions/v1/Media/sub.rpp-PROX
+      to: Band/Album/Song/Versions/v2/Media/sub.rpp-PROX
+      role: proxy
+      version: Band/Album/Song/Versions/v2/v2.rpp
+    MoveFile
+      from: Band/Album/Song/Samples/kick.wav
+      to: Band/Album/Song/Versions/v2/Media/kick.wav
+      role: media
+      version: Band/Album/Song/Versions/v2/v2.rpp
+    SetVersionEntries
+      titleDir: Band/Album/Song
+      id: 01TREE00000000000000000003
+      label: v2
+      version: Band/Album/Song/Versions/v2/v2.rpp
+    RewriteProject
+      path: Band/Album/Song/Versions/v2/v2.rpp
+      references:
+        - ..\v1\Media\sub.rpp -> Media\sub.rpp
+        - ..\..\Samples\kick.wav -> Media\kick.wav
+      recordPath:
+        - Media
+        - ""
+      renderFile:
+        - Renders
+      renderPattern:
+        - $project
+      reported: true
+      version: Band/Album/Song/Versions/v2/v2.rpp
+    CreateFolder
+      path: Band/Album/Song/Assets
+    MoveFile
+      from: Band/Album/Song/notes.txt
+      to: Band/Album/Song/Assets/notes.txt
+      role: asset
+    RemoveFolder
+      path: Band/Album/Song/Samples
+    CreateFolder
+      path: Band/Album/Song/Unsorted
+    MoveFile
+      from: Band/Album/Song/stray.wav
+      to: Band/Album/Song/Unsorted/stray.wav
+      role: leftover
+  report
+    title Band/Album/Song
+      version Band/Album/Song/Versions/v1/v1.rpp
+        label: v1
+        owner: Leo
+        status: mixing
+        folder: Band/Album/Song/Versions/v1
+      version Band/Album/Song/Versions/v2/alt.rpp
+        label: alt
+        folder: Band/Album/Song/Versions/alt
+      version Band/Album/Song/Versions/v2/v2.rpp
+        label: v2
+        folder: Band/Album/Song/Versions/v2
+fix organizeTitle
+  path: Band/Album/Two
+  target: Band/Album/Two
+  version Band/Album/Two/Versions/v1/v1.rpp
+    folder: v1
+    label: v1
+  operations
+    CreateFolder
+      path: Band/Album/Two/Versions/v1/Media
+      version: Band/Album/Two/Versions/v1/v1.rpp
+    CreateFolder
+      path: Band/Album/Two/Versions/v1/Renders
+      version: Band/Album/Two/Versions/v1/v1.rpp
+    SetVersionEntries
+      titleDir: Band/Album/Two
+      id: 01TREE00000000000000000005
+      label: v1
+      version: Band/Album/Two/Versions/v1/v1.rpp
+  report
+    title Band/Album/Two
+      version Band/Album/Two/Versions/v1/v1.rpp
+        label: v1
+        folder: Band/Album/Two/Versions/v1
+fix organizeTitle
+  path: Band/Loose
+  target: Band/_Unassigned/Loose
+  version Band/Loose/Versions/v1/v1.rpp
+    folder: v1
+    label: v1
+  operations
+    MoveFile
+      from: Band/Loose
+      to: Band/_Unassigned/Loose
+      role: folder
+    CreateNode
+      dir: Band/_Unassigned
+      level: album
+    CreateFolder
+      path: Band/_Unassigned/Loose/Versions/v1/Media
+      version: Band/Loose/Versions/v1/v1.rpp
+    CreateFolder
+      path: Band/_Unassigned/Loose/Versions/v1/Renders
+      version: Band/Loose/Versions/v1/v1.rpp
+    SetVersionEntries
+      titleDir: Band/_Unassigned/Loose
+      id: <id5>
+      label: v1
+      version: Band/Loose/Versions/v1/v1.rpp
+    RewriteProject
+      path: Band/_Unassigned/Loose/Versions/v1/v1.rpp
+      versionId: <id5>
+      reported: true
+      version: Band/Loose/Versions/v1/v1.rpp
+  report
+    title Band/_Unassigned/Loose
+      version Band/Loose/Versions/v1/v1.rpp
+        label: v1
+        folder: Band/_Unassigned/Loose/Versions/v1
+fix organizeTitle
+  path: Guest/Single
+  target: Guest/Single/demo
+  version Guest/Single/demo.rpp
+    folder: demo
+    label: demo
+  operations
+    CreateTitle
+      dir: Guest/Single/demo
+      level: title
+    MoveFile
+      from: Guest/Single/demo.rpp
+      to: Guest/Single/demo/Versions/demo/demo.rpp
+      role: project
+      version: Guest/Single/demo.rpp
+    CreateFolder
+      path: Guest/Single/demo/Versions/demo/Media
+      version: Guest/Single/demo.rpp
+    CreateFolder
+      path: Guest/Single/demo/Versions/demo/Renders
+      version: Guest/Single/demo.rpp
+    SetVersionEntries
+      titleDir: Guest/Single/demo
+      id: <id6>
+      label: demo
+      version: Guest/Single/demo.rpp
+    RewriteProject
+      path: Guest/Single/demo/Versions/demo/demo.rpp
+      versionId: <id6>
+      reported: true
+      version: Guest/Single/demo.rpp
+  report
+    title Guest/Single/demo
+      version Guest/Single/demo.rpp
+        label: demo
+        folder: Guest/Single/demo/Versions/demo
+fix organizeTitle
+  path: Solo/Set/Track
+  target: Solo/Set/Track
+  version Solo/Set/Track/Versions/v1/v1.rpp
+    folder: v1
+    label: v1
+  operations
+    CreateTitle
+      dir: Solo/Set/Track
+      level: title
+    CreateFolder
+      path: Solo/Set/Track/Versions/v1/Media
+      version: Solo/Set/Track/Versions/v1/v1.rpp
+    CreateFolder
+      path: Solo/Set/Track/Versions/v1/Renders
+      version: Solo/Set/Track/Versions/v1/v1.rpp
+    SetVersionEntries
+      titleDir: Solo/Set/Track
+      id: <id7>
+      label: v1
+      version: Solo/Set/Track/Versions/v1/v1.rpp
+    RewriteProject
+      path: Solo/Set/Track/Versions/v1/v1.rpp
+      versionId: <id7>
+      reported: true
+      version: Solo/Set/Track/Versions/v1/v1.rpp
+  report
+    title Solo/Set/Track
+      version Solo/Set/Track/Versions/v1/v1.rpp
+        label: v1
+        folder: Solo/Set/Track/Versions/v1
+fix organizeTitle
+  path: Stranger/Disc/Tune
+  target: Stranger/Disc/Tune
+  version Stranger/Disc/Tune/Versions/v1/v1.rpp
+    folder: v1
+    label: v1
+  operations
+    CreateTitle
+      dir: Stranger/Disc/Tune
+      level: title
+    CreateNode
+      dir: Stranger
+      level: artist
+    CreateNode
+      dir: Stranger/Disc
+      level: album
+    CreateFolder
+      path: Stranger/Disc/Tune/Versions/v1/Media
+      version: Stranger/Disc/Tune/Versions/v1/v1.rpp
+    CreateFolder
+      path: Stranger/Disc/Tune/Versions/v1/Renders
+      version: Stranger/Disc/Tune/Versions/v1/v1.rpp
+    SetVersionEntries
+      titleDir: Stranger/Disc/Tune
+      id: <id8>
+      label: v1
+      version: Stranger/Disc/Tune/Versions/v1/v1.rpp
+    RewriteProject
+      path: Stranger/Disc/Tune/Versions/v1/v1.rpp
+      versionId: <id8>
+      reported: true
+      version: Stranger/Disc/Tune/Versions/v1/v1.rpp
+  report
+    title Stranger/Disc/Tune
+      version Stranger/Disc/Tune/Versions/v1/v1.rpp
+        label: v1
+        folder: Stranger/Disc/Tune/Versions/v1

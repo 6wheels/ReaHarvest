@@ -1,0 +1,130 @@
+fix moveProject
+  path: Band/Album/Song/Versions/v2/v2.rpp
+  target: Band/Album/Elsewhere
+  version Band/Album/Song/Versions/v2/v2.rpp
+    folder: v2
+    label: v2
+  operations
+    CreateTitle
+      dir: Band/Album/Elsewhere
+      level: title
+    MoveFile
+      from: Band/Album/Song/Versions/v2/v2.rpp
+      to: Band/Album/Elsewhere/Versions/v2/v2.rpp
+      role: project
+      version: Band/Album/Song/Versions/v2/v2.rpp
+    CreateFolder
+      path: Band/Album/Elsewhere/Versions/v2/Media
+      version: Band/Album/Song/Versions/v2/v2.rpp
+    CreateFolder
+      path: Band/Album/Elsewhere/Versions/v2/Renders
+      version: Band/Album/Song/Versions/v2/v2.rpp
+    CopyFile
+      from: Band/Album/Song/Versions/v2/Media/b.wav
+      to: Band/Album/Elsewhere/Versions/v2/Media/b.wav
+      role: media
+      version: Band/Album/Song/Versions/v2/v2.rpp
+    MoveFile
+      from: Band/Album/Song/Versions/v1/Media/sub.rpp
+      to: Band/Album/Elsewhere/Versions/v2/Media/sub.rpp
+      role: media
+      version: Band/Album/Song/Versions/v2/v2.rpp
+    MoveFile
+      from: Band/Album/Song/Versions/v1/Media/sub.rpp-PROX
+      to: Band/Album/Elsewhere/Versions/v2/Media/sub.rpp-PROX
+      role: proxy
+      version: Band/Album/Song/Versions/v2/v2.rpp
+    CopyFile
+      from: Band/Album/Song/Samples/kick.wav
+      to: Band/Album/Elsewhere/Versions/v2/Media/kick.wav
+      role: media
+      version: Band/Album/Song/Versions/v2/v2.rpp
+    SetVersionEntries
+      titleDir: Band/Album/Elsewhere
+      id: 01TREE00000000000000000003
+      label: v2
+      version: Band/Album/Song/Versions/v2/v2.rpp
+    RewriteProject
+      path: Band/Album/Elsewhere/Versions/v2/v2.rpp
+      references:
+        - ..\v1\Media\sub.rpp -> Media\sub.rpp
+        - ..\..\Samples\kick.wav -> Media\kick.wav
+      recordPath:
+        - Media
+        - ""
+      renderFile:
+        - Renders
+      renderPattern:
+        - $project
+      reported: true
+      version: Band/Album/Song/Versions/v2/v2.rpp
+    CreateFolder
+      path: Band/Album/Song/Unsorted
+    MoveFile
+      from: Band/Album/Song/stray.wav
+      to: Band/Album/Song/Unsorted/stray.wav
+      role: leftover
+  report
+    title Band/Album/Elsewhere
+      version Band/Album/Song/Versions/v2/v2.rpp
+        label: v2
+        folder: Band/Album/Elsewhere/Versions/v2
+fix attachFile
+  path: Band/readme.txt
+  target: Band/Album/Song
+  operations
+    CreateFolder
+      path: Band/Album/Song/Unsorted
+    MoveFile
+      from: Band/readme.txt
+      to: Band/Album/Song/Unsorted/readme.txt
+      role: unsorted
+  report
+    title Band/Album/Song
+fix attachFile
+  path: Band/shared.wav
+  target: Band/Album/Song
+  operations
+  report
+    title Band/Album/Song
+      referencedByProject
+        path: Band/shared.wav
+        detail: Band/Album/One/Versions/v1/v1.rpp
+fix attachFile
+  path: Guest/Single/cover.txt
+  target: Band/Album/Song
+  operations
+  report
+    title Band/Album/Song
+      projectUnreadable
+        path: Guest/Single/cover.txt
+        detail: Guest/Single/bad.rpp
+fix organizeVersionMedia
+  path: Band/Album/One/Versions/v1
+  target: Band/Album/One
+  version Band/Album/One/Versions/v1/v1.rpp
+    folder: v1
+    label: v1
+  operations
+    CreateFolder
+      path: Band/Album/One/Versions/v1/Media
+      version: Band/Album/One/Versions/v1/v1.rpp
+    CreateFolder
+      path: Band/Album/One/Versions/v1/Renders
+      version: Band/Album/One/Versions/v1/v1.rpp
+    MoveFile
+      from: Band/shared.wav
+      to: Band/Album/One/Versions/v1/Media/shared.wav
+      role: media
+      version: Band/Album/One/Versions/v1/v1.rpp
+    RewriteProject
+      path: Band/Album/One/Versions/v1/v1.rpp
+      references:
+        - ..\..\..\..\shared.wav -> Media\shared.wav
+      reported: true
+      version: Band/Album/One/Versions/v1/v1.rpp
+  report
+    title Band/Album/One
+      version Band/Album/One/Versions/v1/v1.rpp
+        label: v1
+        folder: Band/Album/One/Versions/v1
