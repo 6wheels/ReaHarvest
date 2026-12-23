@@ -11,6 +11,7 @@ enum ReportKind {
   fileLost(ReportLevel.error),
   fixFailed(ReportLevel.error),
   undoFailed(ReportLevel.error),
+  undoCopyUnusable(ReportLevel.error),
   titleTooHigh(ReportLevel.warning),
   misplacedLevel(ReportLevel.warning),
   unknownValue(ReportLevel.warning),

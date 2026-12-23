@@ -7,14 +7,14 @@
 
 import 'dart:io';
 
+import 'package:reaharvest_repository/reaharvest_repository.dart'
+    show tempSuffix;
+
 /// Files written by library initialization and by the scan (title nodes).
 const _files = {'.library.json', '.node.json'};
 
 /// Folders owned by ReaHarvest (collab journal).
 const _folders = {'.collab', '.migration'};
-
-/// Suffix of temporary files left by an interrupted atomic write.
-const _tempSuffix = '.reaharvest-tmp';
 
 void main(List<String> args) {
   final dryRun = args.contains('--dry-run');
@@ -40,7 +40,7 @@ void main(List<String> args) {
       if (e is Directory) {
         _folders.contains(name) ? targets.add(e) : visit(e);
       } else if (e is File &&
-          (_files.contains(name) || name.endsWith(_tempSuffix))) {
+          (_files.contains(name) || name.endsWith(tempSuffix))) {
         targets.add(e);
       }
     }

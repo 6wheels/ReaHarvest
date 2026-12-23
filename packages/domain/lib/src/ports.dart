@@ -29,8 +29,11 @@ abstract interface class RepositoryStorage {
 
   Stream<List<int>> read(String path);
 
-  /// Writes [path] atomically (temporary file, then rename), creating
-  /// parent folders.
+  /// Writes [path] atomically, creating parent folders: [content] goes to a
+  /// temporary file, is on the disk (not only handed to the system) before
+  /// the rename puts it in place. A failed write leaves [path] as it was and
+  /// removes the temporary file when it can; it throws its first error,
+  /// never one of this clean-up.
   Future<void> write(String path, Stream<List<int>> content);
 
   /// Appends [bytes] to the file [path], created with its parent folders if

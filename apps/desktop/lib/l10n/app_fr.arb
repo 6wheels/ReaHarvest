@@ -344,6 +344,8 @@
   "reportFileLost": "Fichiers manquants ou modifiés depuis l'inventaire",
   "reportFixFailed": "Corrections en échec",
   "reportUndoFailed": "Annulation impossible",
+  "reportUndoCopyUnusable": "Annulation refusée : copies manquantes ou abîmées",
+  "reportUndoCopyUnusableHint": "Chaque fichier a besoin de la copie indiquée sous son nom. Remettez une version saine de cette copie au même endroit (historique des versions de votre service cloud). L'annulation est proposée de nouveau au prochain démarrage ou à la prochaine correction.",
   "reportTargetExists": "Non déplacés : la cible existe déjà",
   "reportFolderMoved": "Dossiers déplacés",
   "taskStepInventory": "Inventaire des fichiers",

@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 import 'package:reaharvest_domain/reaharvest_domain.dart';
 
+import 'conventions.dart';
 import 'windows_hidden.dart' as windows;
 
 /// [RepositoryStorage] over a local, mounted or provider-synchronized folder
@@ -11,9 +12,6 @@ import 'windows_hidden.dart' as windows;
 /// (SPEC §3.2).
 final class MountedFolderStorage implements RepositoryStorage {
   MountedFolderStorage(this.root);
-
-  /// Suffix of temporary files used for atomic writes.
-  static const tempSuffix = '.reaharvest-tmp';
 
   final String root;
 
@@ -69,15 +67,42 @@ final class MountedFolderStorage implements RepositoryStorage {
     final target = File(_abs(path));
     await target.parent.create(recursive: true);
     final tmp = File('${target.path}$tempSuffix');
-    final sink = tmp.openWrite();
     try {
-      await sink.addStream(content);
-      await sink.flush();
-    } finally {
-      await sink.close();
+      await _writeSynced(tmp, content);
+      await tmp.rename(target.path);
+    } on Object {
+      // Whatever failed, the target is as it was: the first error is thrown.
+      await _quietly(tmp.delete);
+      rethrow;
     }
-    await tmp.rename(target.path);
     _hideDotSegments(path);
+  }
+
+  /// Writes [content] to [file], on the disk once done: `IOSink.flush` would
+  /// only hand the bytes to the system, and a rename could survive a power
+  /// cut without them.
+  static Future<void> _writeSynced(File file, Stream<List<int>> content) async {
+    final out = await file.open(mode: FileMode.writeOnly);
+    try {
+      await for (final chunk in content) {
+        await out.writeFrom(chunk);
+      }
+      await out.flush();
+    } on Object {
+      // Closed whatever failed, so that the file can be removed.
+      await _quietly(out.close);
+      rethrow;
+    }
+    await out.close();
+  }
+
+  /// Runs [cleanUp] after a failure, whose error it never replaces.
+  static Future<void> _quietly(Future<void> Function() cleanUp) async {
+    try {
+      await cleanUp();
+    } on Object {
+      // The error that led here is the one to throw.
+    }
   }
 
   @override

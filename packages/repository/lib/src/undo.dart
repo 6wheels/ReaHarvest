@@ -3,12 +3,14 @@ import 'dart:isolate';
 import 'package:reaharvest_domain/reaharvest_domain.dart';
 
 import 'content_hash.dart';
+import 'conventions.dart';
 import 'free_names.dart';
 import 'library_path.dart';
 import 'migration.dart';
 import 'migration_journal.dart';
 import 'mounted_folder_storage.dart';
 import 'project_file.dart';
+import 'undo_check.dart';
 
 /// A fix left to undo (SPEC §5.8 step 5, #94): failed and not undone, or
 /// interrupted. [folder] is its migration folder, [path] the library path
@@ -38,28 +40,24 @@ Future<UnfinishedFix?> unfinishedFixIn(RepositoryStorage storage) async {
   return (folder: folder, fix: fix, path: journal.pathOf(fix) ?? '');
 }
 
-/// Throws unless [path], read from a journal, is a path inside the library:
-/// a journal in a shared folder is not trusted to name any file.
-void _checkInLibrary(String path) {
-  if (path.isEmpty ||
-      isAbsoluteReference(path) ||
-      path.replaceAll(r'\', '/').split('/').contains('..')) {
-    throw StateError('Path outside the library in the journal: $path');
+/// Moves the temporary file left by the last of [operations], a write cut by
+/// the end of the application, into `undone/` of the migration [folder]: the
+/// folders the fix created are then empty again. Only the last one can have
+/// left one: a write that fails removes its own.
+Future<void> _setAsideTemporaryFile(
+  RepositoryStorage storage,
+  String folder,
+  List<Map<String, dynamic>> operations,
+) async {
+  if (operations.lastOrNull case {
+    'op': 'rewrite' || 'create',
+    'path': final String path,
+  }) {
+    final left = '$path$tempSuffix';
+    if (await storage.stat(left) case StorageEntry(isDirectory: false)) {
+      await storage.move(left, await freePath(storage, '$folder/undone/$left'));
+    }
   }
-}
-
-/// Whether the files [a] and [b] have the same content.
-Future<bool> _sameContent(RepositoryStorage storage, String a, String b) async {
-  if ((await storage.stat(a))?.size != (await storage.stat(b))?.size) {
-    return false;
-  }
-  final bytesA = await storage.read(a).expand((c) => c).toList();
-  final bytesB = await storage.read(b).expand((c) => c).toList();
-  if (bytesA.length != bytesB.length) return false;
-  for (var i = 0; i < bytesA.length; i++) {
-    if (bytesA[i] != bytesB[i]) return false;
-  }
-  return true;
 }
 
 /// Undoes the fix [fix] of [migration] (SPEC §5.8 step 5, #94), on the
@@ -72,17 +70,18 @@ Future<bool> _sameContent(RepositoryStorage storage, String a, String b) async {
 ///   source came back since (REAPER, a sync client) and the undo stops;
 /// - a rewritten file still there gets back the copy named by its line,
 ///   with the date of the line; the content it had, unless it is already
-///   the one of the copy, is kept first under `<migration>/replaced/`;
+///   the one of the line, is kept first under `<migration>/replaced/`;
 /// - a created file still there is moved to `<migration>/undone/`, unless
 ///   an earlier move of the fix, already undone, put a file back there;
 /// - a folder removed by the fix is created again;
 /// - a folder created by the fix is removed when it is empty, left in
 ///   place otherwise.
 ///
-/// No file is deleted. Each step can be repeated: an interrupted undo is
-/// run again from the start. Throws before any change if a rewrite has no
-/// copy or a line names a path outside the library (a copy outside the
-/// migration folder); throws, leaving the fix to undo, if a step fails.
+/// First, the temporary file left by its last operation is moved to
+/// `<migration>/undone/`. No file is deleted. Each step can be repeated: an
+/// interrupted undo is run again from the start. Throws before any change if
+/// the lines or the copies of the fix do not allow its undo ([checkUndo]);
+/// throws, leaving the fix to undo, if a step fails.
 /// Returns the fix as [ReportKind.fixUndone].
 Future<Report> undoFix(
   RepositoryStorage storage,
@@ -92,34 +91,9 @@ Future<Report> undoFix(
   final journal = await MigrationJournal.read(storage, migration.folder);
   final operations = journal.operationsOf(fix);
   // Checked before the first change: no undo stopped halfway for good.
-  for (final op in operations) {
-    switch (op) {
-      case {'op': 'move', 'from': final String from, 'to': final String to}:
-        _checkInLibrary(from);
-        _checkInLibrary(to);
-      case {
-        'op': 'create' || 'createDir' || 'removeDir',
-        'path': final String path,
-      }:
-        _checkInLibrary(path);
-      case {
-        'op': 'rewrite',
-        'path': final String path,
-        'copy': final String copy,
-      }:
-        _checkInLibrary(path);
-        _checkInLibrary(copy);
-        if (!isWithin(copy, migration.folder, caseSensitive: true)) {
-          throw StateError('Copy of $path outside the migration: $copy');
-        }
-        if (await storage.stat(copy) == null) {
-          throw StateError('Copy of $path missing: $copy');
-        }
-      case {'op': 'rewrite', 'path': final String path}:
-        throw StateError('No copy recorded to restore $path');
-    }
-  }
+  await checkUndo(storage, migration.folder, operations);
   await journal.startUndo(fix);
+  await _setAsideTemporaryFile(storage, migration.folder, operations);
   for (final (i, op) in operations.indexed.toList().reversed) {
     switch (op) {
       case {'op': 'move', 'from': final String from, 'to': final String to}:
@@ -128,16 +102,13 @@ Future<Report> undoFix(
           throw StateError('Cannot move $to back: $from exists again');
         }
         await storage.move(to, from);
-      case {
-        'op': 'rewrite',
-        'path': final String path,
-        'modified': final int modified,
-        'copy': final String copy,
-      }:
+      case {'op': 'rewrite'}:
+        final JournaledRewrite(:path, :modified, :copy, :digest) =
+            JournaledRewrite.fromJson(op);
         // Absent: moved back already by an interrupted undo.
         if (await storage.stat(path) == null) continue;
         // What the copy replaces may hold work saved since the fix.
-        if (!await _sameContent(storage, path, copy)) {
+        if (!await holdsContent(storage, path, digest)) {
           await copyKeepingProjectDate(
             storage,
             path,
@@ -145,10 +116,7 @@ Future<Report> undoFix(
           );
           await storage.write(path, storage.read(copy));
         }
-        await storage.setModified(
-          path,
-          DateTime.fromMicrosecondsSinceEpoch(modified),
-        );
+        await storage.setModified(path, modified);
       case {'op': 'create', 'path': final String path}:
         // On a resumed undo, the file there may be the one a move of the
         // fix took away, already moved back.
@@ -196,9 +164,25 @@ Future<Report> undoFix(
   });
 }
 
+/// Report of the undo of the fix of [path] stopped by [error], the fix left
+/// to undo: its reason, or the copies to put back, each under its file.
+Report undoFailure(String path, Object error) => switch (error) {
+  UnusableCopies(:final rewrites) => Report({
+    ReportKind.undoFailed: [ReportItem(path)],
+    ReportKind.undoCopyUnusable: [
+      for (final r in rewrites) ReportItem(r.path, r.copy),
+    ],
+  }),
+  _ => Report({
+    ReportKind.undoFailed: [ReportItem(path, '$error')],
+  }),
+};
+
 /// Undoes the fix left to undo in [storage] ([unfinishedFixIn], [undoFix]),
 /// then checks the inventory of its migration, hashing with [hash]. Returns
 /// the undo and the gaps of the check; empty when there is nothing to undo.
+/// A failed undo is reported ([undoFailure]), without check; an error of the
+/// check is thrown.
 Future<Report> undoUnfinishedFix(
   RepositoryStorage storage, {
   required ContentHash hash,
@@ -206,7 +190,13 @@ Future<Report> undoUnfinishedFix(
   final migration = await Migration.latest(storage);
   final fix = migration?.journal.unfinishedFix;
   if (fix == null) return const Report();
-  final undone = await undoFix(storage, migration!, fix);
+  final Report undone;
+  try {
+    undone = await undoFix(storage, migration!, fix);
+  } on Object catch (error) {
+    // Whatever stopped it, the fix is left to undo and the report says why.
+    return undoFailure(migration!.journal.pathOf(fix) ?? '', error);
+  }
   final journal = await MigrationJournal.read(storage, migration.folder);
   return undone + await migration.inventory.check(hash, locate: journal.locate);
 }
