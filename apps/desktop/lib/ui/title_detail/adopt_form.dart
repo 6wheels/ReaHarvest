@@ -65,7 +65,7 @@ class _AdoptState extends ConsumerState<Adopt> {
     if (!_ready) return;
     final owner = _owner;
     try {
-      // Spinner once confirmed, while the project is rewritten.
+      // Spinner until the project is rewritten, or the change cancelled.
       await runProjectChange(context, ref, () {
         setState(() => _busy = true);
         return ref

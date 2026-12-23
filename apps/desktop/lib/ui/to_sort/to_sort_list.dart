@@ -567,8 +567,8 @@ class _ToSortListState extends ConsumerState<ToSortList> {
     });
   }
 
-  /// Previews [fixes], then runs them library by library, each batch in
-  /// the foreground (SPEC §5.2), once confirmed.
+  /// Previews [fixes], then runs them library by library, once confirmed,
+  /// each in the foreground (SPEC §5.2); one without report stops the next.
   Future<void> _run(
     BuildContext context,
     Map<FixRoot, List<MigrationFix>> fixes,
@@ -577,13 +577,13 @@ class _ToSortListState extends ConsumerState<ToSortList> {
     final tasks = ref.read(tasksProvider.notifier);
     final actions = ref.read(migrationActionsProvider);
     if (!await confirmFixes(context, fixes)) return;
-    for (final MapEntry(key: (library, source), value: batch)
-        in fixes.entries) {
-      try {
-        await actions.fix(library, batch, source: source);
-      } on Object catch (error) {
-        tasks.notify(failureMessage(l10n, error), level: NoticeLevel.error);
+    try {
+      for (final MapEntry(key: (library, source), value: batch)
+          in fixes.entries) {
+        if (await actions.fix(library, batch, source: source) == null) return;
       }
+    } on Object catch (error) {
+      tasks.notify(failureMessage(l10n, error), level: NoticeLevel.error);
     }
   }
 }

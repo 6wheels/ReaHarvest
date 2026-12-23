@@ -8,22 +8,21 @@ import 'package:reaharvest_library/reaharvest_library.dart';
 import 'package:reaharvest_reaper/reaharvest_reaper.dart';
 import 'package:reaharvest_repository/reaharvest_repository.dart';
 
-import '../l10n/app_localizations.dart';
+import 'infra/title_turn.dart';
 import 'library_catalog.dart';
 import 'library_scans.dart';
-import 'library_turns.dart';
 import 'navigation.dart';
 import 'providers.dart';
 import 'reaper.dart';
-import 'tasks.dart';
 
 final _log = Logger('library.versions');
 
 /// Actions on the versions of a title: adopt, separate a duplicate, create,
 /// edit, status, trash, keep only some, move, purge, backup and restore (SPEC
 /// §4.2, §5.4, §5.9),
-/// each a foreground task in the turn of its library ([_turn]). "Then rescans":
-/// the folder of the title only ([LibraryScans.rescanTitle], SPEC §8).
+/// each a foreground task in the turn of its library ([TitleTurn]), with
+/// REAPER closed when it changes a project. "Then rescans": the folder of the
+/// title only ([LibraryScans.rescanTitle], SPEC §8).
 class VersionActions {
   VersionActions(this.ref);
 
@@ -37,7 +36,7 @@ class VersionActions {
     Version version,
     String label, {
     MemberId? owner,
-  }) => _turn(
+  }) => ref.projectTurn(
     title,
     (l10n) => l10n.taskAdopt,
     () => _adopt(title, version, label, owner: owner),
@@ -73,11 +72,12 @@ class VersionActions {
   /// title with the same id, else [version] itself when the original is in
   /// another title), owned by the local member when the library declares
   /// it. Then rescans.
-  Future<void> separateDuplicate(Title title, Version version) => _turn(
-    title,
-    (l10n) => l10n.taskSeparateDuplicate,
-    () => _separateDuplicate(title, version),
-  );
+  Future<void> separateDuplicate(Title title, Version version) =>
+      ref.projectTurn(
+        title,
+        (l10n) => l10n.taskSeparateDuplicate,
+        () => _separateDuplicate(title, version),
+      );
 
   Future<void> _separateDuplicate(Title title, Version version) async {
     final entry = ref.libraryEntry(title.libraryId);
@@ -109,11 +109,12 @@ class VersionActions {
 
   /// Sets the render target of [version] of [title] to its `Renders/`
   /// ([setRenderTarget], #84). Then rescans.
-  Future<void> renderIntoRenders(Title title, Version version) => _turn(
-    title,
-    (l10n) => l10n.taskRenderTarget,
-    () => _renderIntoRenders(title, version),
-  );
+  Future<void> renderIntoRenders(Title title, Version version) =>
+      ref.projectTurn(
+        title,
+        (l10n) => l10n.taskRenderTarget,
+        () => _renderIntoRenders(title, version),
+      );
 
   Future<void> _renderIntoRenders(Title title, Version version) async {
     final entry = ref.libraryEntry(title.libraryId);
@@ -127,8 +128,11 @@ class VersionActions {
 
   /// Backs up [version] of [title] into its `.history/` (UI: « Créer un
   /// point de sauvegarde », SPEC §5.4); the version is unchanged.
-  Future<void> backup(Title title, Version version) =>
-      _turn(title, (l10n) => l10n.taskBackup, () => _backup(title, version));
+  Future<void> backup(Title title, Version version) => ref.titleTurn(
+    title,
+    (l10n) => l10n.taskBackup,
+    () => _backup(title, version),
+  );
 
   Future<void> _backup(Title title, Version version) async {
     final root = ref.libraryEntry(title.libraryId).rootOf(title.source);
@@ -145,11 +149,12 @@ class VersionActions {
 
   /// Restores [backup] into [version] of [title], after backing up its
   /// current state (SPEC §5.4). Then rescans.
-  Future<void> restore(Title title, Version version, Backup backup) => _turn(
-    title,
-    (l10n) => l10n.taskRestore,
-    () => _restore(title, version, backup),
-  );
+  Future<void> restore(Title title, Version version, Backup backup) =>
+      ref.projectTurn(
+        title,
+        (l10n) => l10n.taskRestore,
+        () => _restore(title, version, backup),
+      );
 
   Future<void> _restore(Title title, Version version, Backup backup) async {
     final entry = ref.libraryEntry(title.libraryId);
@@ -180,7 +185,7 @@ class VersionActions {
     String label, {
     Version? source,
     String? template,
-  }) => _turn(
+  }) => ref.titleTurn(
     title,
     (l10n) => l10n.taskAddVersion,
     () => _addVersion(title, name, label, source: source, template: template),
@@ -249,11 +254,17 @@ class VersionActions {
     Version version, {
     required String name,
     required String label,
-  }) => _turn(
-    title,
-    (l10n) => l10n.taskEditVersion,
-    () => _editVersion(title, version, name: name, label: label),
-  );
+  }) {
+    // A label alone is stored outside the project (SPEC §4.2).
+    final turn = name == version.folder
+        ? ref.titleTurn<String>
+        : ref.projectTurn<String>;
+    return turn(
+      title,
+      (l10n) => l10n.taskEditVersion,
+      () => _editVersion(title, version, name: name, label: label),
+    );
+  }
 
   Future<String> _editVersion(
     Title title,
@@ -290,7 +301,7 @@ class VersionActions {
   /// Sets the [status] of [version] of [title] (null clears it), in the
   /// title's `.node.json` (SPEC §5.9). Then rescans.
   Future<void> setStatusOf(Title title, Version version, String? status) =>
-      _turn(
+      ref.titleTurn(
         title,
         (l10n) => l10n.taskSetStatus,
         () => _setStatusOf(title, version, status),
@@ -315,14 +326,14 @@ class VersionActions {
   /// Adds the free [tag] to [title], in the title's `.node.json` (SPEC
   /// §5.9): applied to the tags read again from the file, so that no
   /// concurrent change is lost. Then rescans.
-  Future<void> addTag(Title title, String tag) => _turn(
+  Future<void> addTag(Title title, String tag) => ref.titleTurn(
     title,
     (l10n) => l10n.taskEditTags,
     () => _editTags(title, tag, add: true),
   );
 
   /// Removes the free [tag] from [title] (ignoring case), like [addTag].
-  Future<void> removeTag(Title title, String tag) => _turn(
+  Future<void> removeTag(Title title, String tag) => ref.titleTurn(
     title,
     (l10n) => l10n.taskEditTags,
     () => _editTags(title, tag, add: false),
@@ -344,7 +355,7 @@ class VersionActions {
 
   /// Moves [version] of [title] to the trash: its whole folder (SPEC §5.4).
   /// Then rescans.
-  Future<void> trashVersion(Title title, Version version) => _turn(
+  Future<void> trashVersion(Title title, Version version) => ref.projectTurn(
     title,
     (l10n) => l10n.taskTrashVersion,
     () => _trashVersion(title, version),
@@ -364,8 +375,11 @@ class VersionActions {
 
   /// Moves every version folder of [title] but the ones of [keep] to the
   /// trash (SPEC §5.4). Then rescans.
-  Future<void> keepOnly(Title title, List<Version> keep) =>
-      _turn(title, (l10n) => l10n.taskKeepOnly, () => _keepOnly(title, keep));
+  Future<void> keepOnly(Title title, List<Version> keep) => ref.projectTurn(
+    title,
+    (l10n) => l10n.taskKeepOnly,
+    () => _keepOnly(title, keep),
+  );
 
   Future<void> _keepOnly(Title title, List<Version> keep) async {
     final entry = ref.libraryEntry(title.libraryId);
@@ -392,8 +406,11 @@ class VersionActions {
   /// library (SPEC §5.2), the missing level folders created, then adds the
   /// new level values to the known values and scans the library. Throws
   /// [TitleTargetExistsException] when the position is taken.
-  Future<void> moveTo(Title title, String target) =>
-      _turn(title, (l10n) => l10n.taskMoveTitle, () => _moveTo(title, target));
+  Future<void> moveTo(Title title, String target) => ref.projectTurn(
+    title,
+    (l10n) => l10n.taskMoveTitle,
+    () => _moveTo(title, target),
+  );
 
   Future<void> _moveTo(Title title, String target) async {
     final entry = ref.libraryEntry(title.libraryId);
@@ -421,8 +438,11 @@ class VersionActions {
 
   /// Permanently deletes the trash entries [paths] of [title], version
   /// folders and assets (SPEC §5.4).
-  Future<void> purge(Title title, List<String> paths) =>
-      _turn(title, (l10n) => l10n.taskPurge, () => _purge(title, paths));
+  Future<void> purge(Title title, List<String> paths) => ref.titleTurn(
+    title,
+    (l10n) => l10n.taskPurge,
+    () => _purge(title, paths),
+  );
 
   Future<void> _purge(Title title, List<String> paths) async {
     final root = ref.libraryEntry(title.libraryId).rootOf(title.source);
@@ -435,7 +455,7 @@ class VersionActions {
   /// Moves the unsorted file [path] of [title] to the trash of the title
   /// (#180). Then rescans. Throws [StateError] when the member may not
   /// handle the unsorted files of the library.
-  Future<void> trashUnsortedFile(Title title, String path) => _turn(
+  Future<void> trashUnsortedFile(Title title, String path) => ref.titleTurn(
     title,
     (l10n) => l10n.taskTrashUnsorted,
     () => _unsorted(title, path, trash: true),
@@ -443,7 +463,7 @@ class VersionActions {
 
   /// Permanently deletes the unsorted file [path] of [title] (#180). Then
   /// rescans. Throws [StateError] like [trashUnsortedFile].
-  Future<void> deleteUnsortedFile(Title title, String path) => _turn(
+  Future<void> deleteUnsortedFile(Title title, String path) => ref.titleTurn(
     title,
     (l10n) => l10n.taskDeleteUnsorted,
     () => _unsorted(title, path, trash: false),
@@ -475,30 +495,6 @@ class VersionActions {
     ref.invalidate(unsortedProvider(title.id));
     await ref.rescanTitle(entry, title);
   }
-
-  /// Runs [change] of [title] as a foreground task labelled [label], in the
-  /// turn of its library ([LibraryTurns]): the interface is blocked by its
-  /// popup, the change waits for the scan or the other action of the
-  /// library and never runs with another change of the same node file. Its
-  /// caller tells the outcome: rethrows what [change] throws, and throws
-  /// [TaskCancelled] when cancelled while it waits; once started, the change
-  /// goes to its end.
-  Future<T> _turn<T>(
-    Title title,
-    String Function(AppLocalizations l10n) label,
-    Future<T> Function() change,
-  ) async =>
-      await ref
-              .read(tasksProvider.notifier)
-              .run<T>(
-                label,
-                (_) => change(),
-                foreground: true,
-                quiet: true,
-                cancellable: false,
-                library: title.libraryId,
-              )
-          as T;
 
   /// [version] of [title], with its library, for the logs.
   String _at(Title title, Version version) =>

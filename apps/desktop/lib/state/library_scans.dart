@@ -12,6 +12,16 @@ import 'tasks.dart';
 
 final _log = Logger('library.scans');
 
+/// The folder of a library cannot be read (drive unmounted, file missing).
+final class LibraryUnavailableException implements Exception {
+  const LibraryUnavailableException(this.root);
+
+  final String root;
+
+  @override
+  String toString() => 'Library unavailable at $root';
+}
+
 /// Number of scans running (a scan task, or a scan or rescan of a library):
 /// the library page tells a scan from an empty library with it.
 class ScanActivity extends Notifier<int> {
@@ -88,6 +98,11 @@ class LibraryScans {
     }
   }
 
+  /// Scans [entry] like [scan], but throws its failure, an unavailable
+  /// library included: for a change that must not run on a stale index.
+  Future<void> refresh(LibraryEntry entry) =>
+      _counted(() => _scanLibrary(entry));
+
   /// Scans again the folder of [title] of [entry] only, in an isolate,
   /// after an action on one of its versions (SPEC §8); the whole library is
   /// scanned instead ([scan]) when the title is not indexed, when its folder
@@ -160,18 +175,24 @@ class LibraryScans {
   /// since read again).
   /// Unavailable libraries are skipped. Reports the problems found (SPEC
   /// §5.2), with absolute paths.
-  Future<Report> _scanReport(LibraryEntry entry, {bool full = false}) =>
-      _counted(() => _scanLibrary(entry, full: full));
+  Future<Report> _scanReport(LibraryEntry entry, {bool full = false}) async {
+    try {
+      return await _counted(() => _scanLibrary(entry, full: full));
+    } on LibraryUnavailableException catch (error) {
+      return Report({
+        ReportKind.libraryUnavailable: [ReportItem(error.root)],
+      });
+    }
+  }
 
+  /// The scan of [_scanReport]; throws [LibraryUnavailableException].
   Future<Report> _scanLibrary(LibraryEntry entry, {bool full = false}) async {
     final root = entry.libraryRoot;
     final storage = MountedFolderStorage(root);
     final library = await readLibrary(storage);
     if (library == null) {
       _log.warning('Library ${entry.displayName} unavailable at $root');
-      return Report({
-        ReportKind.libraryUnavailable: [ReportItem(root)],
-      });
+      throw LibraryUnavailableException(root);
     }
     var report = const Report();
     for (final source in entry.rootKinds) {

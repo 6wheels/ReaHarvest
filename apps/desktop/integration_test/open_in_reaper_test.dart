@@ -138,23 +138,23 @@ void main() {
     await tester.pumpAndSettle();
     final adopt = find.widgetWithText(FilledButton, 'Adopt');
     await tester.tap(adopt);
-    await waitForText(tester, 'REAPER is open');
+    await waitForReaperQuestion(tester);
     // Retry with REAPER still running: the warning stays, and says so (#88).
     expect(find.text('REAPER is still running.'), findsNothing);
-    await tapText(tester, 'Retry');
+    await answerReaper(tester, 'Retry');
     expect(find.text('REAPER is open'), findsOne);
     expect(find.text('REAPER is still running.'), findsOne);
     expect(File(latest).readAsStringSync(), before);
-    await tapText(tester, 'Cancel');
+    await answerReaper(tester, 'Cancel');
     expect(find.text('REAPER is open'), findsNothing);
     expect(File(latest).readAsStringSync(), before);
     expect(adopt, findsOne);
 
     // Retry once REAPER is closed: the warning closes and the change runs.
     await tester.tap(adopt);
-    await waitForText(tester, 'REAPER is open');
+    await waitForReaperQuestion(tester);
     h.reaperRunning = false;
-    await tapText(tester, 'Retry');
+    await answerReaper(tester, 'Retry');
     await waitFor(tester, () => adopt.evaluate().isEmpty, reason: 'adopted');
     expect(find.text('REAPER is open'), findsNothing);
     expect(File(latest).readAsStringSync(), contains('VERSIONID'));

@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:reaharvest/state/version_actions.dart';
 import 'package:reaharvest/state/providers.dart';
+import 'package:reaharvest/state/reaper.dart';
 import 'package:reaharvest_library/reaharvest_library.dart';
 
 import 'library_env.dart';
@@ -49,5 +50,35 @@ void main() {
         ...saved.path.split('/'),
       ]),
     ]);
+  });
+
+  test('normalizes the paths of a backup while REAPER runs, without a '
+      'question (#328)', () async {
+    await bandWithSong();
+    await versions.adopt(title(), version('v1.rpp'), 'main');
+    await versions.backup(title(), version('v1.rpp'));
+    final saved = (await container.read(
+      historyProvider((title().id, version('v1.rpp').fileName)).future,
+    )).single;
+    final band = container.read(settingsProvider).libraries.single.libraryRoot;
+    final file = File(p.joinAll([band, ...saved.path.split('/')]));
+    // As REAPER lengthens them on a save.
+    file.writeAsStringSync(
+      file.readAsStringSync().replaceFirst(
+        RegExp('RECORD_PATH .*'),
+        'RECORD_PATH "../Media/../Media" ""',
+      ),
+    );
+    await container
+        .read(settingsProvider.notifier)
+        .change((s) => s.copyWith(reaperExecutable: 'reaper.exe'));
+    reaperState = ReaperStatus.running;
+    reaperChecks = 0;
+
+    expect(await reaper.openBackup(title(), saved), isTrue);
+
+    expect(file.readAsStringSync(), contains('RECORD_PATH'));
+    expect(file.readAsStringSync(), isNot(contains('../Media/../Media')));
+    expect(reaperChecks, 0);
   });
 }

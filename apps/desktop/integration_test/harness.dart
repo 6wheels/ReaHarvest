@@ -317,6 +317,27 @@ Future<void> waitFor(
 Future<void> waitForText(WidgetTester tester, String text) =>
     waitFor(tester, () => find.text(text).evaluate().isNotEmpty, reason: text);
 
+/// Waits until the popup of a task asks to close REAPER. Its task still
+/// runs, and the meter of the tasks zone with it: the frames never settle.
+Future<void> waitForReaperQuestion(WidgetTester tester) async {
+  final end = DateTime.now().add(const Duration(seconds: 15));
+  while (find.text('REAPER is open').evaluate().isEmpty) {
+    if (DateTime.now().isAfter(end)) fail('Timed out: REAPER question');
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+  // The transition of the popup.
+  await tester.pump(const Duration(milliseconds: 500));
+}
+
+/// Taps [button] of the question of [waitForReaperQuestion].
+Future<void> answerReaper(WidgetTester tester, String button) async {
+  // Not the one of the tasks zone, locked behind it.
+  await tester.tap(
+    find.descendant(of: find.byType(AlertDialog), matching: find.text(button)),
+  );
+  await tester.pump(const Duration(milliseconds: 500));
+}
+
 /// Taps the last widget showing [text].
 Future<void> tapText(WidgetTester tester, String text) async {
   await tester.ensureVisible(find.text(text).last);

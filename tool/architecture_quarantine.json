@@ -77,13 +77,6 @@
     "issue": 372
   },
   {
-    "file": "apps/desktop/integration_test/migration_check_test.dart",
-    "check": "function-lines",
-    "symbol": "resumes the inventory of a cancelled batch",
-    "value": 53,
-    "issue": 372
-  },
-  {
     "file": "apps/desktop/integration_test/migration_fixes_test.dart",
     "check": "file-lines",
     "value": 932,
@@ -677,7 +670,7 @@
   {
     "file": "apps/desktop/lib/state/version_actions.dart",
     "check": "file-lines",
-    "value": 617,
+    "value": 613,
     "issue": 371
   },
   {
@@ -819,36 +812,8 @@
   },
   {
     "file": "apps/desktop/lib/ui/common/project_actions.dart",
-    "check": "function-lines",
-    "symbol": "runProjectChange",
-    "value": 64,
-    "issue": 377
-  },
-  {
-    "file": "apps/desktop/lib/ui/common/project_actions.dart",
-    "check": "nesting",
-    "symbol": "runProjectChange",
-    "value": 5,
-    "issue": 377
-  },
-  {
-    "file": "apps/desktop/lib/ui/common/project_actions.dart",
     "check": "ui-import",
     "symbol": "package:reaharvest_repository/reaharvest_repository.dart",
-    "value": 1,
-    "issue": 377
-  },
-  {
-    "file": "apps/desktop/lib/ui/common/project_actions.dart",
-    "check": "ui-stateful-builder",
-    "symbol": "runProjectChange",
-    "value": 1,
-    "issue": 377
-  },
-  {
-    "file": "apps/desktop/lib/ui/common/project_actions.dart",
-    "check": "ui-widget-function",
-    "symbol": "runProjectChange",
     "value": 1,
     "issue": 377
   },
@@ -2713,7 +2678,7 @@
   {
     "file": "apps/desktop/test/app_test.dart",
     "check": "file-lines",
-    "value": 3604,
+    "value": 3575,
     "issue": 372
   },
   {
@@ -2728,13 +2693,6 @@
     "check": "function-lines",
     "symbol": "a title of the repository is read only (#181)",
     "value": 86,
-    "issue": 372
-  },
-  {
-    "file": "apps/desktop/test/app_test.dart",
-    "check": "function-lines",
-    "symbol": "adopts a version after the REAPER warning",
-    "value": 62,
     "issue": 372
   },
   {

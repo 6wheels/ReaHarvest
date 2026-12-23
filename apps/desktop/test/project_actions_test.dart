@@ -1,173 +1,57 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:reaharvest/l10n/app_localizations.dart';
-import 'package:reaharvest/state/reaper.dart';
+import 'package:reaharvest/state/tasks.dart';
 import 'package:reaharvest/theme/app_theme.dart';
 import 'package:reaharvest/ui/common/project_actions.dart';
 
-/// What the button under test observed.
-class Probe {
-  var changes = 0;
-  final results = <bool>[];
-}
-
-/// Pumps a button running [runProjectChange] with a REAPER state that
-/// answers [answers] in order, then "not running", and taps it.
-Future<void> pumpChange(
-  WidgetTester tester,
-  Probe probe,
-  List<Future<ReaperStatus>> answers,
-) async {
-  final queue = [...answers];
-  await tester.pumpWidget(
-    ProviderScope(
-      overrides: [
-        reaperStatusProvider.overrideWithValue(
-          () => queue.isEmpty
-              ? Future.value(ReaperStatus.notRunning)
-              : queue.removeAt(0),
-        ),
-      ],
-      child: MaterialApp(
-        theme: buildTheme(Brightness.light),
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        home: Consumer(
-          builder: (context, ref, _) => TextButton(
-            onPressed: () async => probe.results.add(
-              await runProjectChange(context, ref, () async => probe.changes++),
-            ),
-            child: const Text('Change'),
+void main() {
+  /// Runs [change] through [runProjectChange]: its result, and the notices.
+  Future<(bool, List<String>)> run(
+    WidgetTester tester,
+    Future<void> Function() change,
+  ) async {
+    late BuildContext context;
+    late WidgetRef ref;
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          theme: buildTheme(Brightness.light),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          home: Consumer(
+            builder: (c, r, _) {
+              (context, ref) = (c, r);
+              return const SizedBox();
+            },
           ),
         ),
       ),
-    ),
-  );
-  await tester.tap(find.text('Change'));
-  await tester.pumpAndSettle();
-}
-
-// A new future per use: each test runs in its own fake zone.
-Future<ReaperStatus> get running => Future.value(ReaperStatus.running);
-Future<ReaperStatus> get notRunning => Future.value(ReaperStatus.notRunning);
-Future<ReaperStatus> get unknown => Future.value(ReaperStatus.unknown);
-
-void main() {
-  testWidgets('an unknown state shows the dialog and changes nothing', (
-    tester,
-  ) async {
-    final probe = Probe();
-    await pumpChange(tester, probe, [unknown]);
-
-    expect(find.text('REAPER is open'), findsOneWidget);
-    expect(probe.changes, 0);
-    expect(probe.results, isEmpty);
-  });
-
-  testWidgets('retry answering unknown keeps the dialog open', (tester) async {
-    final probe = Probe();
-    await pumpChange(tester, probe, [unknown, unknown]);
-
-    await tester.tap(find.text('Retry'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('REAPER is open'), findsOneWidget);
-    expect(probe.changes, 0);
-    expect(probe.results, isEmpty);
-  });
-
-  testWidgets('retry answering not running after unknown changes once', (
-    tester,
-  ) async {
-    final probe = Probe();
-    await pumpChange(tester, probe, [unknown, notRunning]);
-
-    await tester.tap(find.text('Retry'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('REAPER is open'), findsNothing);
-    expect(probe.changes, 1);
-    expect(probe.results, [true]);
-  });
-
-  testWidgets('retry after REAPER is gone runs the change once', (
-    tester,
-  ) async {
-    final probe = Probe();
-    // Checked before the dialog, then by Retry.
-    await pumpChange(tester, probe, [running, notRunning]);
-    expect(find.text('REAPER is open'), findsOneWidget);
-    expect(find.text('Continue anyway'), findsNothing);
-    expect(find.text('REAPER is still running.'), findsNothing);
-
-    await tester.tap(find.text('Retry'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('REAPER is open'), findsNothing);
-    expect(probe.changes, 1);
-    expect(probe.results, [true]);
-  });
-
-  testWidgets('retry while REAPER runs keeps the dialog open', (tester) async {
-    final probe = Probe();
-    await pumpChange(tester, probe, [running, running]);
-
-    await tester.tap(find.text('Retry'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('REAPER is open'), findsOneWidget);
-    expect(find.text('REAPER is still running.'), findsOneWidget);
-    expect(probe.changes, 0);
-    expect(probe.results, isEmpty);
-  });
-
-  testWidgets('retry fails then succeeds', (tester) async {
-    final probe = Probe();
-    await pumpChange(tester, probe, [running, running, notRunning]);
-
-    await tester.tap(find.text('Retry'));
-    await tester.pumpAndSettle();
-    expect(find.text('REAPER is open'), findsOneWidget);
-    expect(find.text('REAPER is still running.'), findsOneWidget);
-    expect(probe.changes, 0);
-
-    await tester.tap(find.text('Retry'));
-    await tester.pumpAndSettle();
-    expect(find.text('REAPER is open'), findsNothing);
-    expect(probe.changes, 1);
-    expect(probe.results, [true]);
-  });
-
-  testWidgets('retry is disabled while the check runs', (tester) async {
-    final probe = Probe();
-    final check = Completer<ReaperStatus>();
-    await pumpChange(tester, probe, [running, check.future]);
-
-    await tester.tap(find.text('Retry'));
-    await tester.pump();
-    final retry = tester.widget<FilledButton>(
-      find.widgetWithText(FilledButton, 'Retry'),
     );
-    expect(retry.onPressed, isNull);
+    final done = await runProjectChange(context, ref, change);
+    final l10n = AppLocalizations.of(context);
+    return (done, [for (final t in ref.read(tasksProvider)) t.label(l10n)]);
+  }
 
-    check.complete(ReaperStatus.notRunning);
-    await tester.pumpAndSettle();
-    expect(find.text('REAPER is open'), findsNothing);
-    expect(probe.changes, 1);
-    expect(probe.results, [true]);
+  testWidgets('a change done tells nothing', (tester) async {
+    final (done, notices) = await run(tester, () async {});
+    expect((done, notices.length), (true, 0));
   });
 
-  testWidgets('cancel does not run the change', (tester) async {
-    final probe = Probe();
-    await pumpChange(tester, probe, [running]);
+  testWidgets('a cancelled change is no failure', (tester) async {
+    final (done, notices) = await run(
+      tester,
+      () async => throw const TaskCancelled(),
+    );
+    expect((done, notices.length), (false, 0));
+  });
 
-    await tester.tap(find.text('Cancel'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('REAPER is open'), findsNothing);
-    expect(probe.changes, 0);
-    expect(probe.results, [false]);
+  testWidgets('a failed change is notified', (tester) async {
+    final (done, notices) = await run(
+      tester,
+      () async => throw StateError('locked'),
+    );
+    expect(done, isFalse);
+    expect(notices.single, contains('locked'));
   });
 }

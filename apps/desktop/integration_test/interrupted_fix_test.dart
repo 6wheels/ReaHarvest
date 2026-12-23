@@ -88,11 +88,11 @@ void main() {
     // Undone, after the warning that REAPER is open: the project back in
     // its member subfolder, nothing lost.
     h.reaperRunning = true;
-    await tapText(tester, 'Undo');
-    await waitForText(tester, 'REAPER is open');
-    expect(h.tasks.length, tasks);
+    await tester.tap(find.text('Undo'));
+    await waitForReaperQuestion(tester);
+    expect(h.tasks.length, tasks + 1);
     h.reaperRunning = false;
-    await tapText(tester, 'Retry');
+    await answerReaper(tester, 'Retry');
     await waitFor(
       tester,
       () => h.tasks.length > tasks && !h.tasks.last.isRunning,

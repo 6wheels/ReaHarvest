@@ -56,12 +56,14 @@ Future<void> decodeImages(WidgetTester tester) async {
 
 /// One golden test of [name] per theme, dark and light: the [child] on the
 /// background of the application, compared with `<name>-<theme>.png` next
-/// to the test. Generated on Windows, the platform the CI compares on:
+/// to the test, [width] wide. Generated on Windows, the platform the CI
+/// compares on:
 /// `flutter test --tags golden --update-goldens test/goldens/<file>`.
 void goldenTest(
   String name,
   Widget Function(BuildContext) child, {
   bool withImages = false,
+  double width = _width,
 }) {
   setUpAll(loadFonts);
   for (final brightness in Brightness.values) {
@@ -79,7 +81,7 @@ void goldenTest(
                   builder: (context) => ColoredBox(
                     color: context.colors.background,
                     child: SizedBox(
-                      width: _width,
+                      width: width,
                       child: Padding(
                         padding: const EdgeInsets.all(Space.m),
                         child: Column(

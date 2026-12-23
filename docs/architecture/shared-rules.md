@@ -42,6 +42,7 @@ first if it does not exist yet. The column empties as the refactor goes.
 | Root of a title (workspace or repository) | `LibraryEntry.rootOf`, one app helper `rootOfTitle` in `state/` | about 25 call sites, two of them in `ui/` |
 | Folder overlap between libraries | `AppSettings.overlapping` | `library_catalog.dart` |
 | Title filter matching, filter options | `library/title_filter.dart` | `apps/desktop/lib/state/navigation.dart` |
+| A project is changed only with REAPER closed (SPEC §5.7) | `apps/desktop/lib/state/infra/reaper_gate.dart` | |
 | Known values merge | `KnownValues` extension (`domain`) | `library_catalog.dart` |
 | Whether repository fixes are allowed (`createdBy`, `ready`) | `Library` | `canFixRepository` in `navigation.dart` |
 | Derived status of a title, status order | `Title.status`, the library's list once #47 lands | `navigation.dart`, `library_statistics.dart` |

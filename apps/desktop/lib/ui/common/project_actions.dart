@@ -4,14 +4,11 @@ import 'package:reaharvest_domain/reaharvest_domain.dart';
 import 'package:reaharvest_repository/reaharvest_repository.dart';
 
 import '../../l10n/app_localizations.dart';
-import '../../state/reaper.dart';
 import '../../state/reaper_actions.dart';
 import '../../state/tasks.dart';
-import '../kit/kit.dart';
 
-/// Runs [change] of a project file, after a confirmation unless REAPER is
-/// reported closed (SPEC §5.7); failures are reported in the notification zone.
-/// Returns whether [change] was done: not on a failure or a cancel.
+/// Runs [change] of a project and reports its failure in the notification
+/// zone. Returns whether [change] was done: not on a failure or a cancel.
 Future<bool> runProjectChange(
   BuildContext context,
   WidgetRef ref,
@@ -19,53 +16,6 @@ Future<bool> runProjectChange(
 ) async {
   final l10n = AppLocalizations.of(context);
   final tasks = ref.read(tasksProvider.notifier);
-  if (await ref.read(reaperStatusProvider)() != ReaperStatus.notRunning) {
-    if (!context.mounted) return false;
-    final readStatus = ref.read(reaperStatusProvider);
-    var stillOpen = false;
-    var checking = false;
-    final confirmed = await showGlassDialog<bool>(
-      context,
-      (context) => StatefulBuilder(
-        builder: (context, setState) => AlertDialog(
-          title: Text(l10n.reaperOpenTitle),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(l10n.reaperOpenHint),
-              if (stillOpen) Text(l10n.reaperStillOpen),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(false),
-              child: Text(l10n.cancel),
-            ),
-            FilledButton(
-              onPressed: checking
-                  ? null
-                  : () async {
-                      setState(() => checking = true);
-                      final status = await readStatus();
-                      if (!context.mounted) return;
-                      if (status == ReaperStatus.notRunning) {
-                        Navigator.of(context).pop(true);
-                        return;
-                      }
-                      setState(() {
-                        checking = false;
-                        stillOpen = true;
-                      });
-                    },
-              child: Text(l10n.retry),
-            ),
-          ],
-        ),
-      ),
-    );
-    if (confirmed != true) return false;
-  }
   try {
     await change();
     return true;

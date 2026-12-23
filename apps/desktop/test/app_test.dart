@@ -373,8 +373,6 @@ void main() {
   Future<void> pumpApp(
     WidgetTester tester, {
     List<Title> titles = const [],
-    bool reaperRunning = false,
-    ValueNotifier<bool>? reaperOpen,
     NavigationSettings navigation = const NavigationSettings(),
     String language = 'en',
     List<LibraryIssue> issues = const [],
@@ -449,9 +447,6 @@ void main() {
           ),
           projectTemplatesProvider.overrideWith((ref, id) async => const []),
           pluginCacheProvider.overrideWith((ref) async => null),
-          reaperStatusProvider.overrideWithValue(
-            () async => reaperStatus(reaperOpen?.value ?? reaperRunning),
-          ),
           logFolderProvider.overrideWithValue('/data/logs'),
           openFolderProvider.overrideWithValue(
             (folder) async => openedFolders.add(folder),
@@ -2225,9 +2220,10 @@ void main() {
     expect(find.widgetWithText(TextField, 'tide'), findsOneWidget);
   });
 
-  testWidgets('adopts a version after the REAPER warning', (tester) async {
-    final reaperOpen = ValueNotifier(true);
-    await pumpApp(tester, titles: demoTitles(), reaperOpen: reaperOpen);
+  testWidgets('counts the versions to adopt, but in the detail', (
+    tester,
+  ) async {
+    await pumpApp(tester, titles: demoTitles());
     // Hidden on the cards of titles without versions to adopt.
     expect(find.textContaining(' TO ADOPT'), findsOneWidget);
     expect(
@@ -2264,20 +2260,25 @@ void main() {
       ),
       findsNothing,
     );
+  });
 
-    // The label is required.
+  testWidgets('adopts a version, its label required', (tester) async {
+    await pumpApp(tester, titles: demoTitles());
+    await tester.tap(find.text('Glass Garden'));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: find.byType(Overview),
+        matching: find.byTooltip('Open detail'),
+      ),
+    );
+    await tester.pumpAndSettle();
     Finder adoptButton() => find.widgetWithText(FilledButton, 'Adopt');
     expect(tester.widget<FilledButton>(adoptButton()).onPressed, isNull);
     await tester.enterText(find.widgetWithText(TextField, 'Label'), 'intro');
     await tester.pump();
     final slow = pending = Completer<void>();
     await tester.tap(find.text('Adopt'));
-    await tester.pumpAndSettle();
-    expect(find.text('REAPER is open'), findsOneWidget);
-    expect(busyLabel, findsNothing);
-    reaperOpen.value = false;
-    await tester.tap(find.text('Retry'));
-    await tester.pump();
     await tester.pump();
     expect(busyLabel, findsOneWidget);
     slow.complete();
@@ -2573,8 +2574,7 @@ void main() {
   });
 
   testWidgets('sets the status and deletes a version', (tester) async {
-    final reaperOpen = ValueNotifier(true);
-    await pumpApp(tester, titles: demoTitles(), reaperOpen: reaperOpen);
+    await pumpApp(tester, titles: demoTitles());
     await openMidnightFerry(tester);
     await tester.tap(find.text('Change status'));
     await tester.pumpAndSettle();
@@ -2588,10 +2588,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Move “Midnight Ferry v1” to the trash?'), findsOne);
     await tester.tap(find.text('Move to the trash').last);
-    await tester.pumpAndSettle();
-    expect(find.text('REAPER is open'), findsOne);
-    reaperOpen.value = false;
-    await tester.tap(find.text('Retry'));
     await tester.pumpAndSettle();
     expect(versions.trashed, [
       'Versions/Midnight Ferry v1/Midnight Ferry v1.rpp',
@@ -2796,30 +2792,6 @@ void main() {
       expect(fixes.single, isA<OrganizeVersionMedia>());
       expect(fixes.single.path, project.substring(0, project.lastIndexOf('/')));
       expect(fixes.single.versions.single.source, project);
-    });
-
-    testWidgets('the fixes wait for REAPER to be closed', (tester) async {
-      final reaperOpen = ValueNotifier(true);
-      await pumpApp(
-        tester,
-        titles: demoTitles(),
-        reaperOpen: reaperOpen,
-        versionIssues: [media, render],
-      );
-      await openMidnightFerry(tester);
-      await tester.tap(find.text('Render into Renders'));
-      await tester.pumpAndSettle();
-      await tester.tap(
-        find.widgetWithText(FilledButton, 'Render into Renders'),
-      );
-      await tester.pumpAndSettle();
-      expect(find.text('REAPER is open'), findsOne);
-      reaperOpen.value = false;
-      await tester.tap(find.text('Retry'));
-      await tester.pumpAndSettle();
-      expect(versions.rendered, [
-        'Versions/Midnight Ferry v1/Midnight Ferry v1.rpp',
-      ]);
     });
 
     testWidgets('the render target is set in the version folder only', (
@@ -3047,8 +3019,7 @@ void main() {
   testWidgets('moves a title to another position of its library', (
     tester,
   ) async {
-    final reaperOpen = ValueNotifier(false);
-    await pumpApp(tester, titles: demoTitles(), reaperOpen: reaperOpen);
+    await pumpApp(tester, titles: demoTitles());
     await openMidnightFerry(tester);
     final path = demoTitles()
         .firstWhere((t) => titleName(t) == 'Midnight Ferry')

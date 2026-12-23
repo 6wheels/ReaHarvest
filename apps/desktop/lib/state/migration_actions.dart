@@ -7,6 +7,7 @@ import 'package:reaharvest_repository/reaharvest_repository.dart';
 
 import '../l10n/app_localizations.dart';
 import 'background_inventory.dart';
+import 'infra/title_turn.dart';
 import 'library_catalog.dart';
 import 'library_scans.dart';
 import 'library_turns.dart';
@@ -132,7 +133,9 @@ class MigrationActions {
     );
   }
 
-  /// The batch of [_fix], under its [task].
+  /// The batch of [_fix], under its [task]: once REAPER is closed, on an
+  /// index read again, as a project saved since the last scan may use
+  /// another media.
   Future<Report> _batch(
     LibraryEntry entry,
     RootKind source,
@@ -140,6 +143,10 @@ class MigrationActions {
     TaskControl task,
   ) async {
     final root = entry.rootOf(source);
+    await ref.reaperClosed(task);
+    task.step((l10n) => l10n.taskStepScan);
+    await ref.read(libraryScansProvider).refresh(entry);
+    task.checkCancelled();
     // From the index: stale for the titles changed by the previous fixes
     // of the batch, which can only copy more, never break a reference
     // (SPEC §5.8).
@@ -167,12 +174,7 @@ class MigrationActions {
           result.knownPaths,
           tree: MountedFolderStorage(root),
         );
-        if (added.isNotEmpty) {
-          _log.info(
-            'Known values of ${entry.displayName} added: '
-            '${added.join(', ')}',
-          );
-        }
+        _logKnownValues(entry, added);
       }
       await ref.scanLibrary(entry);
     }
@@ -180,6 +182,13 @@ class MigrationActions {
     // What was done before stopping is kept: the report tells it.
     if (result.cancelled) throw TaskCancelled(report);
     return report;
+  }
+
+  void _logKnownValues(LibraryEntry entry, Iterable<String> added) {
+    if (added.isEmpty) return;
+    _log.info(
+      'Known values of ${entry.displayName} added: ${added.join(', ')}',
+    );
   }
 
   /// Offers to undo the fix left to undo in [entry], in any of its roots,
@@ -235,7 +244,8 @@ class MigrationActions {
 
   /// Undoes the fix left to undo in the root [source] of [library] (SPEC
   /// §5.8 step 5, [undoUnfinishedFixOn]), as a task whose report opens at
-  /// the end. Then rescans. Runs in the turn of the library.
+  /// the end, once REAPER is closed: the fix stays to undo when the user
+  /// gives up. Then rescans. Runs in the turn of the library.
   Future<Report?> undoInterruptedFix(
     LibraryId library, {
     RootKind source = RootKind.workspace,
@@ -247,6 +257,7 @@ class MigrationActions {
         .run(
           (l10n) => l10n.taskUndoFix,
           (task) async {
+            await ref.reaperClosed(task);
             try {
               return rootedReport(
                 root,

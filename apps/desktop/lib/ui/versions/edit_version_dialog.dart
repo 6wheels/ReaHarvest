@@ -3,21 +3,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:reaharvest_domain/reaharvest_domain.dart';
 
 import '../../l10n/app_localizations.dart';
-import '../../state/tasks.dart';
 import '../../state/version_actions.dart';
 import '../../theme/app_theme.dart';
 import '../common/formats.dart';
 import '../kit/kit.dart';
 import '../common/project_actions.dart';
-import 'version_ui_actions.dart';
 
 /// Width of the dialog.
 const _width = 440.0;
 
 /// Asks for a new name (of its folder and its `.RPP`) and label of
-/// [version] of [title] and applies them. A rename waits for the REAPER
-/// warning (SPEC §5.7); a label, stored outside the project, does not (SPEC
-/// §4.2). Returns its [Version.fileName], null when cancelled or failed.
+/// [version] of [title] and applies them. Returns its [Version.fileName],
+/// null when cancelled or failed.
 Future<String?> showEditVersionDialog(
   BuildContext context,
   WidgetRef ref,
@@ -33,22 +30,15 @@ Future<String?> showEditVersionDialog(
   if (name == version.folder && label == (version.metadata?.label ?? '')) {
     return null;
   }
-  Future<String?> edit() => ref
-      .read(versionActionsProvider)
-      .editVersion(title, version, name: name, label: label);
-  if (name != version.folder) {
-    String? result;
-    await runProjectChange(context, ref, () async => result = await edit());
-    return result;
-  }
-  final l10n = AppLocalizations.of(context);
-  final tasks = ref.read(tasksProvider.notifier);
-  try {
-    return await edit();
-  } on Object catch (e) {
-    fail(tasks, l10n, e);
-    return null;
-  }
+  String? result;
+  await runProjectChange(
+    context,
+    ref,
+    () async => result = await ref
+        .read(versionActionsProvider)
+        .editVersion(title, version, name: name, label: label),
+  );
+  return result;
 }
 
 class _EditVersionDialog extends StatefulWidget {

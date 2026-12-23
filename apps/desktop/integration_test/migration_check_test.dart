@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
@@ -5,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:reaharvest/l10n/app_localizations.dart';
+import 'package:reaharvest/state/library_scans.dart';
 import 'package:reaharvest/state/tasks.dart';
 import 'package:reaharvest_domain/reaharvest_domain.dart';
 import 'package:reaharvest_repository/reaharvest_repository.dart';
@@ -136,20 +138,17 @@ void main() {
     await start(tester);
     final library = h.settings.libraries.single.id;
 
-    // Cancelled as soon as its task starts (after the check for a fix to
-    // undo): during its inventory, before any fix. Driven through the
+    // Cancelled as soon as the index is read again (the scan of the batch
+    // ended): during its inventory, before any fix. Driven through the
     // service, as the cancel button would be tapped too late for a library
     // this small.
     final before = h.tasks.length;
-    final cancelling = h.container.listen<List<BackgroundTask>>(tasksProvider, (
-      _,
-      tasks,
-    ) {
-      if (tasks.length > before && tasks.last.isRunning) {
-        if (!tasks.last.cancelling) {
-          h.container.read(tasksProvider.notifier).cancel(tasks.last.id);
-        }
-      }
+    final cancelling = h.container.listen(scanActiveProvider, (was, scans) {
+      if (scans > 0 || was == 0) return;
+      // Once the batch went on to its isolate, before its inventory ends.
+      Timer.run(
+        () => h.container.read(tasksProvider.notifier).cancel(h.tasks.last.id),
+      );
     });
     addTearDown(cancelling.close);
     final fixing = h.migration.fix(library, [ballad]);

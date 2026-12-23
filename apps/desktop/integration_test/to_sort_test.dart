@@ -47,6 +47,54 @@ void main() {
     );
   }
 
+  testWidgets('a batch waits for REAPER to be closed (#328)', (tester) async {
+    h.copyCleanProject('Band/Artist/Lonely/Versions/v1/v1.rpp');
+    await h.writeSettings();
+    await h.start(tester);
+    await tapText(tester, 'Later');
+    await h.addLibrary(
+      tester,
+      'Band',
+      Layout.classic(),
+      knownValues: const [
+        KnownValue('Artist', [KnownValue('Album')]),
+      ],
+    );
+    await tester.tap(find.textContaining('TO SORT //'));
+    await tester.pumpAndSettle();
+    final original = File(h.path('Band/Artist/Lonely/Versions/v1/v1.rpp'));
+    final fix = find.descendant(
+      of: find.byType(AlertDialog),
+      matching: find.widgetWithText(FilledButton, 'Fix 1 item'),
+    );
+
+    // Cancelled: neither an inventory nor a change.
+    h.reaperRunning = true;
+    await tapText(tester, 'Fix…');
+    await tester.tap(fix);
+    await waitForReaperQuestion(tester);
+    await answerReaper(tester, 'Cancel');
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(original.existsSync(), isTrue);
+    expect(Directory(h.path('Band/.migration')).existsSync(), isFalse);
+
+    // Retried once REAPER is closed: the batch runs.
+    await tapText(tester, 'Fix…');
+    await tester.tap(fix);
+    await waitForReaperQuestion(tester);
+    h.reaperRunning = false;
+    await answerReaper(tester, 'Retry');
+    await waitFor(tester, () => !h.tasks.last.isRunning, reason: 'batch done');
+    await tapText(tester, 'Close');
+    expect(original.existsSync(), isFalse);
+    expect(
+      File(h.path('Band/Artist/_Unassigned/Lonely/Versions/v1/v1.rpp'))
+          .existsSync(),
+      isTrue,
+    );
+  });
+
   testWidgets('lists the title candidates, fixes them from their card', (
     tester,
   ) async {

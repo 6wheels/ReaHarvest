@@ -4,10 +4,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../state/infra/reaper_gate.dart';
+import '../../state/reaper.dart';
 import '../../state/tasks.dart';
 import '../kit/kit.dart';
 import 'cancel_task_dialog.dart';
 import 'progress_popup.dart';
+import 'reaper_open_dialog.dart';
 import 'foreground_lock.dart';
 import 'tasks_zone.dart';
 
@@ -16,6 +19,11 @@ import 'tasks_zone.dart';
 /// enough for the quick version actions (a copy, a rename), short enough
 /// for the wait not to feel dead.
 const foregroundPopupDelay = Duration(milliseconds: 200);
+
+/// How long the first check of REAPER holds the popup back: the check often
+/// takes longer than [foregroundPopupDelay], which starts again when it ends,
+/// so that it never makes a quick action flash the popup.
+const reaperCheckPopupDelay = Duration(seconds: 1);
 
 /// Whether the popup of a foreground task is shown: the glass pane over the
 /// tasks zone follows it ([ForegroundLock]).
@@ -33,8 +41,8 @@ class _PopupShown extends Notifier<bool> {
 /// Shows the foreground tasks ([BackgroundTask.foreground]) one after the
 /// other, each in a popup over the glass pane that blocks the interface
 /// until the task ends (SPEC §5.2). The popup shows after
-/// [foregroundPopupDelay], and never once its task has ended. Takes no
-/// room.
+/// [foregroundPopupDelay], at once when REAPER must be closed ([ReaperGate]),
+/// and never once its task has ended. Takes no room.
 class ForegroundTaskHost extends ConsumerStatefulWidget {
   const ForegroundTaskHost({super.key});
 
@@ -66,7 +74,29 @@ class _ForegroundTaskHostState extends ConsumerState<ForegroundTaskHost> {
     }
     if (_shown != null || active.isEmpty) return;
     final id = _shown = active.first.id;
-    _delay = Timer(foregroundPopupDelay, () => _show(id));
+    _showAfter(id, foregroundPopupDelay);
+    // Its check may have started first.
+    _syncWait(null, ref.read(reaperGateProvider)[id]);
+  }
+
+  void _showAfter(int id, Duration delay) {
+    _delay?.cancel();
+    _delay = Timer(delay, () => _show(id));
+  }
+
+  /// Follows the wait for REAPER of the task whose popup is not shown yet:
+  /// held back by the first check, shown at once with a question.
+  void _syncWait(ReaperWait? before, ReaperWait? wait) {
+    final id = _shown;
+    if (id == null || _route != null) return;
+    if (wait == null) {
+      if (before != null) _showAfter(id, foregroundPopupDelay);
+    } else if (wait.isAsked) {
+      _delay?.cancel();
+      _show(id);
+    } else if (before == null) {
+      _showAfter(id, reaperCheckPopupDelay);
+    }
   }
 
   /// Pushes the popup of [id] if its task is still there.
@@ -75,7 +105,7 @@ class _ForegroundTaskHostState extends ConsumerState<ForegroundTaskHost> {
     final navigator = appNavigatorKey.currentState;
     if (navigator == null) {
       // The navigator is not there yet: try again, the task stays locked.
-      _delay = Timer(foregroundPopupDelay, () => _show(id));
+      _showAfter(id, foregroundPopupDelay);
       return;
     }
     if (!_active(ref.read(tasksProvider)).any((t) => t.id == id)) return;
@@ -97,11 +127,17 @@ class _ForegroundTaskHostState extends ConsumerState<ForegroundTaskHost> {
   @override
   Widget build(BuildContext context) {
     ref.listen(tasksProvider, (_, tasks) => _sync(tasks));
+    ref.listen(
+      reaperGateProvider,
+      (before, waits) => _syncWait(before?[_shown], waits[_shown]),
+    );
     return const SizedBox.shrink();
   }
 }
 
-/// Popup of the task [id]: Cancel and Escape ask for a confirmation first.
+/// Popup of the task [id]: its progress, where Cancel and Escape ask for a
+/// confirmation first, or the question of its wait for REAPER, where they
+/// answer it.
 class _ProgressPopup extends ConsumerStatefulWidget {
   const _ProgressPopup(this.id);
 
@@ -115,7 +151,20 @@ class _ProgressPopupState extends ConsumerState<_ProgressPopup> {
   /// The route of the confirmation while it is open.
   Route<bool>? _confirmation;
 
+  /// Keeps the keyboard in the popup while no button has the focus.
+  final _focus = FocusNode();
+
+  @override
+  void dispose() {
+    _focus.dispose();
+    super.dispose();
+  }
+
   Future<void> _cancel() async {
+    final wait = ref.read(reaperGateProvider)[widget.id];
+    if (wait?.isAsked ?? false) {
+      return ref.read(reaperGateProvider.notifier).cancel(widget.id);
+    }
     final task = ref
         .read(tasksProvider)
         .where((t) => t.id == widget.id)
@@ -131,7 +180,18 @@ class _ProgressPopupState extends ConsumerState<_ProgressPopup> {
     if (stop ?? false) ref.read(tasksProvider.notifier).cancel(widget.id);
   }
 
-  /// The task ended: its confirmation goes with its popup.
+  /// Follows the wait for REAPER: a question outdates the confirmation, and
+  /// once answered, or while it is checked again, its button goes away with
+  /// the focus: the popup takes it back, to hear Escape.
+  void _syncWait(ReaperWait? before, ReaperWait? wait) {
+    final asked = wait?.isAsked ?? false;
+    if (asked) _closeConfirmation();
+    if ((before?.isAsked ?? false) && (!asked || wait!.checking)) {
+      _focus.requestFocus();
+    }
+  }
+
+  /// The task ended, or asks about REAPER: the confirmation is outdated.
   void _closeConfirmation() {
     if (_confirmation case final route? when route.isActive) {
       Navigator.of(context).removeRoute(route);
@@ -151,6 +211,11 @@ class _ProgressPopupState extends ConsumerState<_ProgressPopup> {
         _closeConfirmation();
       }
     });
+    ref.listen<ReaperWait?>(
+      reaperGateProvider.select((w) => w[widget.id]),
+      _syncWait,
+    );
+    final wait = ref.watch(reaperGateProvider.select((w) => w[widget.id]));
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
@@ -159,8 +224,21 @@ class _ProgressPopupState extends ConsumerState<_ProgressPopup> {
       child: CallbackShortcuts(
         bindings: {const SingleActivator(LogicalKeyboardKey.escape): _cancel},
         child: Focus(
+          focusNode: _focus,
           autofocus: true,
-          child: ProgressPopup(task, onCancel: _cancel),
+          child: wait != null && wait.isAsked
+              ? ReaperOpenDialog(
+                  unknown: wait.status == ReaperStatus.unknown,
+                  checking: wait.checking,
+                  retried: wait.retried,
+                  onRetry: () =>
+                      ref.read(reaperGateProvider.notifier).retry(widget.id),
+                  onCancel: _cancel,
+                  onConfirmClosed: () => ref
+                      .read(reaperGateProvider.notifier)
+                      .confirmClosed(widget.id),
+                )
+              : ProgressPopup(task, onCancel: _cancel),
         ),
       ),
     );

@@ -640,12 +640,12 @@ void main() {
     expect(known.knows(['Artist', 'New']), isTrue);
     expect(known.knows(['Artist', 'Live']), isTrue);
     expect(steps, [
+      'Updating the library',
       'Inventory of the files',
       'Fix 1 of 3: Artist/New/One',
       'Fix 2 of 3: Artist/New/Two',
       'Fix 3 of 3: Artist/Live/Three',
       'Checking that no file is lost',
-      'Updating the library',
     ]);
     // Every step and every change of the library is logged.
     final name = entry.displayName;

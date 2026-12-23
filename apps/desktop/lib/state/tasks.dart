@@ -34,6 +34,9 @@ final class TaskControl {
   final TasksNotifier _notifier;
   final int _id;
 
+  /// Id of the task ([BackgroundTask.id]).
+  int get id => _id;
+
   /// Whether the task was asked to stop.
   bool get isCancelled => _notifier._task(_id).cancelling;
 
