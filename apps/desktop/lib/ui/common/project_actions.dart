@@ -9,8 +9,8 @@ import '../../state/reaper_actions.dart';
 import '../../state/tasks.dart';
 import '../kit/kit.dart';
 
-/// Runs [change] of a project file, after a confirmation when REAPER is
-/// running (SPEC §5.7); failures are reported in the notification zone.
+/// Runs [change] of a project file, after a confirmation unless REAPER is
+/// reported closed (SPEC §5.7); failures are reported in the notification zone.
 /// Returns whether [change] was done: not on a failure or a cancel.
 Future<bool> runProjectChange(
   BuildContext context,
@@ -19,9 +19,9 @@ Future<bool> runProjectChange(
 ) async {
   final l10n = AppLocalizations.of(context);
   final tasks = ref.read(tasksProvider.notifier);
-  if (await ref.read(reaperRunningProvider)()) {
+  if (await ref.read(reaperStatusProvider)() != ReaperStatus.notRunning) {
     if (!context.mounted) return false;
-    final isRunning = ref.read(reaperRunningProvider);
+    final readStatus = ref.read(reaperStatusProvider);
     var stillOpen = false;
     var checking = false;
     final confirmed = await showGlassDialog<bool>(
@@ -47,9 +47,9 @@ Future<bool> runProjectChange(
                   ? null
                   : () async {
                       setState(() => checking = true);
-                      final running = await isRunning();
+                      final status = await readStatus();
                       if (!context.mounted) return;
-                      if (!running) {
+                      if (status == ReaperStatus.notRunning) {
                         Navigator.of(context).pop(true);
                         return;
                       }

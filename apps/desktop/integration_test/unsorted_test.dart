@@ -60,7 +60,9 @@ void main() {
         defaultReaperResourcesProvider.overrideWithValue(
           p.join(root.path, 'resources'),
         ),
-        reaperRunningProvider.overrideWithValue(() async => false),
+        reaperStatusProvider.overrideWithValue(
+          () async => ReaperStatus.notRunning,
+        ),
         logFolderProvider.overrideWithValue(p.join(data, 'logs')),
       ],
     );

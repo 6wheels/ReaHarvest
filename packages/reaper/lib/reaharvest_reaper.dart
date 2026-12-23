@@ -2,8 +2,7 @@
 /// checks.
 library;
 
-export 'src/launcher.dart'
-    show isReaperRunning, openInReaper, openProjectCommand;
+export 'src/launcher.dart' show openInReaper, openProjectCommand;
 export 'src/plugin_cache.dart' show PluginCache, PluginStatus;
 export 'src/preferences.dart'
     show
@@ -19,4 +18,5 @@ export 'src/reaper_paths.dart'
         defaultResourcePath,
         detectReaperExecutable,
         parseRegDefaultValue;
+export 'src/reaper_status.dart' show ReaperStatus, detectReaperStatus;
 export 'src/run_command.dart' show RunCommand;

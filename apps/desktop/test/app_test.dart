@@ -449,8 +449,8 @@ void main() {
           ),
           projectTemplatesProvider.overrideWith((ref, id) async => const []),
           pluginCacheProvider.overrideWith((ref) async => null),
-          reaperRunningProvider.overrideWithValue(
-            () async => reaperOpen?.value ?? reaperRunning,
+          reaperStatusProvider.overrideWithValue(
+            () async => reaperStatus(reaperOpen?.value ?? reaperRunning),
           ),
           logFolderProvider.overrideWithValue('/data/logs'),
           openFolderProvider.overrideWithValue(

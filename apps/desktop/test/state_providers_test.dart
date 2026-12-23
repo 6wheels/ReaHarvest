@@ -47,7 +47,7 @@ void main() {
       final detected = await machine.read(detectedReaperProvider.future);
       if (detected != null) expect(File(detected).existsSync(), isTrue);
       expect(machine.read(defaultReaperResourcesProvider), isNotNull);
-      expect(machine.read(reaperRunningProvider), isReaperRunning);
+      expect(machine.read(reaperStatusProvider), detectReaperStatus);
       expect(machine.read(reaperLauncherProvider), openInReaper);
     });
   });
