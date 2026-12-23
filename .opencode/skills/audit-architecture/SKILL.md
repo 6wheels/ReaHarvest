@@ -36,7 +36,7 @@ Read-only until step 6: change no file, commit nothing, write nothing to GitHub.
    - the issues to create, drafted in English in the feature template, each `needs-refinement` with no Design section of its own (it goes through `refine-issue`);
    - the doc changes to make, as diffs;
    - **Verdict**: the milestone can go to hand validation, or the list of what blocks it.
-7. **Apply only what the user approved**: create the issues (`gh issue create`), then the doc changes on a branch, shown before any commit. Write the commit audited in `progress/M<n>.md`, on the line `Last audited commit: <short hash> (<date>)`, added when missing.
+7. **Apply only what the user approved**: create the issues (`gh issue create`), then the doc changes in a dedicated worktree, shown before any commit. Write the commit audited in `progress/M<n>.md`, on the line `Last audited commit: <short hash> (<date>)`, added when missing.
 
 ## Stop conditions
 

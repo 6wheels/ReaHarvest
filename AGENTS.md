@@ -46,6 +46,7 @@ Test fixtures: real `.rpp` files in `test/fixtures/`.
 - RPP writer: targeted text patches only, never re-emit a whole file; atomic writes (temp file + rename).
 - No destructive operation without trash/history and explicit confirmation.
 - At most 3 agents at once, one worktree and one branch per issue.
+- The main working tree stays on `main`, unchanged: every conversation shares it. Whoever changes a file of the repository, agent or main conversation, does it in a dedicated worktree and branch, removed once merged or pushed to `main`.
 - Effort at most `medium`, for implementation and review (the model variant of every agent): never `high`, `xhigh`, `max` or `ultra`.
 - Fixtures are saved by REAPER, never edited by hand, and hold no plugin storing a path (`test/fixtures/README.md`); a special file a test needs is built by the test.
 - The tests of `packages/repository` share an in-memory `RepositoryStorage` with injected failures (`packages/repository/test/memory_storage.dart`): reuse it.

@@ -103,8 +103,8 @@ Refining never writes code. Implementation is another phase, started by the user
    - Comment for the questions left open: `gh issue comment <n> --body-file <file>`.
    - Each relation: `gh api -X POST repos/{owner}/{repo}/issues/<n>/dependencies/blocked_by -F issue_id=$(gh api repos/{owner}/{repo}/issues/<blocker> --jq .id)`. Afterwards, list the blockers again to check the relation was created.
    - Planning line:
-     - Edit only the line or lane cell of this issue in the main working tree. Keep the table format and the numeric order of the lane.
-     - Do not commit. Tell the user the file is changed and waiting for a commit.
+     - Edit only the line or lane cell of this issue, in a dedicated worktree (one for the whole batch). Keep the table format and the numeric order of the lane.
+     - Show the diff, then commit. Push to `main` only when the user asks: an implementation starts from `origin/main` and needs this line.
 10. **`ready` label**: only when the user explicitly says the issue is ready. Then run `gh issue edit <n> --add-label ready --remove-label needs-refinement`. Never suggest `ready` while a gap is still open, or while the issue is not complete (`docs/architecture/guardrails.md`, "Writing an issue").
 
 ## Stop conditions
