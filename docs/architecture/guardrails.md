@@ -51,8 +51,9 @@ dismantles it**.
   criteria, Out of scope, Showcase UI components, **Design**.
 - **Design** says: the modules changed or created (from
   [layers.md](layers.md)), the shared rules reused (from
-  [shared-rules.md](shared-rules.md)), the files touched with their size, and
-  how each budget stays met. A file that would exceed a budget names the
+  [shared-rules.md](shared-rules.md)), the files touched with their size (all
+  lines, blank ones included, as the check counts them), and how each budget
+  stays met. A file that would exceed a budget names the
   split it needs first.
 - A new issue is `needs-refinement`. Only `refine-issue` and the maintainer
   make it `ready`, and only when it is **complete**: every section of the
