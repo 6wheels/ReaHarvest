@@ -28,11 +28,12 @@ first if it does not exist yet. The column empties as the refactor goes.
 | Rule | Home | Today |
 |---|---|---|
 | Join, parent, prefix, "is within" | `repository/paths/library_path.dart` | hand-written `x.isEmpty ? '' : '$x/'` in `index`, `title_figures`, `library_statistics`, `navigation.dart`; `_inside` in `media_plan.dart` |
+| Path from outside a module is safe: relative, no empty, `.` or `..` segment | `repository/paths/library_path.dart` | `_checkInLibrary` in `undo_check.dart` (`..` only), guard of `purgeTrash` in `versions.dart` |
 | Where is this file after these moves | `repository/migration/path_remap.dart`, with an explicit case policy | `_Planner.locate`/`move`, `MigrationJournal.locate`/`origin`/`rewrittenAfter`, `fix_proposals.dart`, `undoFix` |
 | Free name `name (n)` | `repository/paths/naming.dart` | four loops in `media_plan.dart`, `freePath` |
 | Version folder name (`<label> - <member>`, then `(n)`) | `repository/paths/naming.dart` | `_Planner._free`, `_withOwner`, `_isFolderOf` |
 | Reserved, excluded, set-aside and application folders; what the listing skips | `repository/paths/conventions.dart` | `_Scanner._add`, `prefillKnownValues`, four filters in `media.dart` and `media_plan.dart` |
-| Application file names (`.library.json`, `Assets`, `Unsorted`…) | `repository/paths/conventions.dart` | private constants in `inventory.dart`, `scanner.dart`; literals in `title_figures`, `library_statistics`, `version_actions.dart` |
+| Application file names (`.library.json`, `Assets`, `Unsorted`…) | `repository/paths/conventions.dart` | private constants in `inventory.dart`, `scanner.dart`, `tool/clean_library.dart`; literals in `title_figures`, `library_statistics`, `version_actions.dart` |
 
 ## Libraries and settings
 

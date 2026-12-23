@@ -36,7 +36,7 @@ lib/src/
                       plan_assets, plan_leftovers, plan_attach_file,
                       plan_report)
   migration/   migration, inventory, journal, journal_op, path_remap,
-               guarded_storage, undo, migration_batch
+               guarded_storage, undo, undo_check, migration_batch
 ```
 
 ### Scan pipeline
@@ -158,12 +158,12 @@ Umbrella: #358. Core steps:
 |---|---|---|
 | 1 | Guardrails: architecture check, quarantine, CI | #359 |
 | 2 | Characterization tests: scan and plan dumps; the three duplicate rules pinned | #360, #386 |
-| 3 | Safety fixes of M1, small and targeted | #328 to #332, #334, #390 to #394 |
+| 3 | Safety fixes of M1, small and targeted | #328 to #332, #334, #390 to #394, #397 |
 | 4 | `repository` folders, trimmed barrel; `media.dart` and `media_plan.dart` split by file move only | #361 |
 | 5 | `paths/`: helpers, naming, conventions, constants | #362 |
-| 6 | `project/`: project facts, patches, plugin names | #363 (#342, #343) |
+| 6 | `project/`: project facts, patches, plugin names | #363 (#342, #343, #402) |
 | 7 | Scan pipeline, node files written at the end, one duplicate rule | #364 (#344) |
-| 8 | Fix pipeline: scope, usage, planned tree, plan split, facts split | #365 (#342) |
+| 8 | Fix pipeline: scope, usage, planned tree, plan split, facts split | #365 (#342, #401) |
 | 9 | Migration: typed journal, path remap, undo, batch | #366 (#342, #343) |
 | 10 | Issues, reduced version (decision 3) | #367 |
 | 11 | `index` split, storage factory, ranges | #368 (#339, #340, #341) |
