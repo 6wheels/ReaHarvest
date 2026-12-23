@@ -72,7 +72,7 @@ The full bodies are available on request, and written in files of the scratch di
 - Integrate the decisions into the bodies. A decision that changes another draft of the batch: run step 4 again on it, and show what changed.
 - Write what the user approved with the commands of step 9 of `refine-issue`, one issue at a time.
 - `ready`: the user may give it for the whole batch in one answer, naming the issues. The conditions of step 10 of `refine-issue` hold for each.
-- List what was written, then stop.
+- List what was written, then stop: suggest no next step, and never offer to implement.
 
 ## Stop conditions
 

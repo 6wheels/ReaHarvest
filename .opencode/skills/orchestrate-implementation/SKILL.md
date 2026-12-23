@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 The main conversation runs at effort `medium`: remind the user of it once, at the start.
 
-The main conversation orchestrates, the subagents implement. The orchestrator writes no feature code: it selects, launches, checks, relays and integrates. Without an argument, it selects the issues itself from the current state of the project; with issue numbers, it takes those.
+The main conversation orchestrates, the subagents implement. The orchestrator writes no feature code: it selects, launches, checks, relays and integrates. Without an argument, it selects the issues itself from the current state of the project; with issue numbers, it takes those. A report ends on its facts and the decisions it needs: suggest no next step, except the audit of step 7.
 
 ## 1. State
 
@@ -73,7 +73,7 @@ Only on the user's request, and by the orchestrator itself (the subagents cannot
 - **Push** the branch of the issue (`--force-with-lease` after an amend or a squash of its own branch).
 - **Pull request**: title = the Conventional Commits title, label `type:*` of the issue, body in English: changes, deviations from the issue, `SPEC.md` changed and why, verification (runs, coverage, measures), `Closes #<n>`. No AI attribution, no session link.
 - **Comments and new issues**: drafted in English, shown to the user, then written. A new issue gets no `ready` label and no Design section of its own invention: it goes through `refine-issue`.
-- **After a merge**: rebase the branches that waited for it on `origin/main`, then resume or relaunch their issue. Two branches that both remove their line from the same cell of `progress/M<n>.md` conflict: on rebase, keep both removals. A freed slot: offer to run step 2 again.
+- **After a merge**: rebase the branches that waited for it on `origin/main`, then resume or relaunch their issue. Two branches that both remove their line from the same cell of `progress/M<n>.md` conflict: on rebase, keep both removals.
 - **Batch merged**: once every issue of the batch is merged, propose `audit-architecture` on the batch, before the next one.
 
 ## Agents

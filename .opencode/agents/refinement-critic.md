@@ -40,4 +40,4 @@ Look for:
 - **A wrong level** (`docs/architecture/guardrails.md`, "Decision levels"): a choice made by the agent that belongs to the maintainer.
 - **A weak recommendation**: no source, an option left out, the existing code used as a model.
 
-Report in French, once: each finding with its evidence (`file:line`, section, issue), its severity (blocking, to fix, minor) and what you recommend instead. Then a verdict: sound, to fix, or to rethink. Report no finding you could not verify; an empty list is a valid result. You may demand more than the rules, never less: you cannot waive one.
+Report in French, once: the files of `docs/architecture/` and the `expert-*` skills you read, then each finding with its evidence (`file:line`, section, issue), its severity (blocking, to fix, minor) and what you recommend instead. Then a verdict: sound, to fix, or to rethink. Report no finding you could not verify; an empty list is a valid result. You may demand more than the rules, never less: you cannot waive one.
