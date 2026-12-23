@@ -1,0 +1,71 @@
+title
+  path: Band/Album/Song
+  id: 01TREE00000000000000000022
+  levels:
+    artist: Band
+    album: Album
+    title: Song
+  versions:
+    - Versions/v1/v1.rpp
+  trashedVersions: 0
+  trashSize: 0
+  backups: 0
+candidate
+  root: Band/Album/Draft
+  versions:
+    - Versions/v1/v1.rpp
+candidate
+  root: Band/Album/Song
+  title: Band/Album/Song
+  versions:
+    - Versions/v1/v1.rpp
+candidate
+  root: Other/Demo/Take
+  versions:
+    - Versions/v1/v1.rpp
+project
+  path: Band/Album/Draft/Versions/v1/v1.rpp
+  folder: v1
+  date: 2026-01-01T00:00:00.000
+  sizes:
+    project: 175
+    other: 4
+  length: 0.0
+  tracks: 1
+  items: 1
+  recordPath: Media
+  renderFile: Renders\mix.wav
+project
+  path: Band/Album/Song/Versions/v1/v1.rpp
+  folder: v1
+  date: 2026-01-01T00:00:00.000
+  sizes:
+    project: 257
+    media: 1
+  versionId: 01TREE00000000000000000002
+  label: v1
+  length: 0.0
+  tracks: 1
+  items: 1
+  recordPath: Media
+  renderFile: Renders\mix.wav
+project
+  path: Other/Demo/Take/Versions/v1/v1.rpp
+  folder: v1
+  date: 2026-01-01T00:00:00.000
+  sizes:
+    project: 106
+  length: 0.0
+  tracks: 1
+  items: 0
+  recordPath: Media
+  renderFile: Renders\mix.wav
+references
+  path: Band/Album/Draft/Versions/v1/v1.rpp
+  media:
+    - .\take.wav
+references
+  path: Band/Album/Song/Versions/v1/v1.rpp
+  media:
+    - Media\a.wav
+library

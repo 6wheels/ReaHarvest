@@ -1,0 +1,68 @@
+fix organizeTitle
+  path: Album/Moved
+  target: Album/Moved
+  version Album/Moved/Versions/v1/v1.rpp
+    folder: v1
+    label: v1
+  operations
+    CreateTitle
+      dir: Album/Moved
+      level: title
+    CreateNode
+      dir: Album
+      level: artist
+    CreateFolder
+      path: Album/Moved/Versions/v1/Media
+      version: Album/Moved/Versions/v1/v1.rpp
+    CreateFolder
+      path: Album/Moved/Versions/v1/Renders
+      version: Album/Moved/Versions/v1/v1.rpp
+    SetVersionEntries
+      titleDir: Album/Moved
+      id: <id1>
+      label: v1
+      version: Album/Moved/Versions/v1/v1.rpp
+    RewriteProject
+      path: Album/Moved/Versions/v1/v1.rpp
+      versionId: <id1>
+      reported: true
+      version: Album/Moved/Versions/v1/v1.rpp
+  report
+    title Album/Moved
+      version Album/Moved/Versions/v1/v1.rpp
+        label: v1
+        folder: Album/Moved/Versions/v1
+fix organizeTitle
+  path: Album/One
+  target: Album/One
+  version Album/One/Versions/v1/v1.rpp
+    folder: v1
+    label: v1
+  operations
+    CreateTitle
+      dir: Album/One
+      level: title
+    CreateNode
+      dir: Album
+      level: artist
+    CreateFolder
+      path: Album/One/Versions/v1/Media
+      version: Album/One/Versions/v1/v1.rpp
+    CreateFolder
+      path: Album/One/Versions/v1/Renders
+      version: Album/One/Versions/v1/v1.rpp
+    SetVersionEntries
+      titleDir: Album/One
+      id: <id2>
+      label: v1
+      version: Album/One/Versions/v1/v1.rpp
+    RewriteProject
+      path: Album/One/Versions/v1/v1.rpp
+      versionId: <id2>
+      reported: true
+      version: Album/One/Versions/v1/v1.rpp
+  report
+    title Album/One
+      version Album/One/Versions/v1/v1.rpp
+        label: v1
+        folder: Album/One/Versions/v1

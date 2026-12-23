@@ -1,0 +1,620 @@
+title
+  path: Band/Album/Broken
+  id: <id1>
+  levels:
+    artist: Band
+    album: Album
+    title: Broken
+  versions:
+    - Versions/v1/v1.rpp
+  trashedVersions: 0
+  trashSize: 0
+  backups: 0
+title
+  path: Band/Album/Clash
+  id: <id2>
+  levels:
+    artist: Band
+    album: Album
+    title: Clash
+  versions:
+    - Versions/v1/v1.rpp
+  trashedVersions: 0
+  trashSize: 0
+  backups: 0
+title
+  path: Band/Album/Found
+  id: <id3>
+  levels:
+    artist: Band
+    album: Album
+    title: Found
+  versions:
+    - Versions/v1/v1.rpp
+  trashedVersions: 0
+  trashSize: 0
+  backups: 0
+title
+  path: Band/Album/Mix
+  id: <id4>
+  levels:
+    artist: Band
+    album: Album
+    title: Mix
+  versions:
+    - Versions/v1/v1.rpp
+  trashedVersions: 1
+  trashSize: 106
+  backups: 1
+title
+  path: Band/Album/One
+  id: <id5>
+  levels:
+    artist: Band
+    album: Album
+    title: One
+  versions:
+    - Versions/v1/v1.rpp
+  trashedVersions: 0
+  trashSize: 0
+  backups: 0
+title
+  path: Band/Album/Rough
+  id: <id6>
+  levels:
+    artist: Band
+    album: Album
+    title: Rough
+  trashedVersions: 0
+  trashSize: 0
+  backups: 0
+title
+  path: Band/Album/Song
+  id: 01TREE00000000000000000010
+  levels:
+    artist: Band
+    album: Album
+    title: Song
+  tags:
+    - live
+  versions:
+    - Versions/v1 (2)/v1.rpp
+    - Versions/v1/v1.rpp
+    - Versions/v2/alt.rpp
+    - Versions/v2/v2.rpp
+  versionStatuses:
+    01TREE00000000000000000002: mixing
+    01TREE00000000000000000004: mixing
+  trashedVersions: 0
+  trashSize: 0
+  backups: 0
+title
+  path: Band/Album/Two
+  id: <id7>
+  levels:
+    artist: Band
+    album: Album
+    title: Two
+  versions:
+    - Versions/v1/v1.rpp
+  trashedVersions: 0
+  trashSize: 0
+  backups: 0
+title
+  path: Band/Loose
+  id: <id8>
+  levels:
+    artist: Band
+    album: _Unassigned
+    title: Loose
+  versions:
+    - Versions/v1/v1.rpp
+  trashedVersions: 0
+  trashSize: 0
+  backups: 0
+candidate
+  root: Album/Moved
+  versions:
+    - Versions/v1/v1.rpp
+  misplacedLevel
+    path: Album
+    level: album
+    target: Band/Album
+candidate
+  root: Album/One
+  versions:
+    - Versions/v1/v1.rpp
+  misplacedLevel
+    path: Album
+    level: album
+    target: Band/Album
+candidate
+  root: Band/Album/Broken
+  title: Band/Album/Broken
+  versions:
+    - Versions/v1/v1.rpp
+  missingMedia
+    path: Band/Album/Broken/Versions/v1/v1.rpp
+    detail: Media\gone.wav
+  externalMedia
+    path: Band/Album/Broken/Versions/v1/v1.rpp
+    detail: C:\Sounds\x.wav
+candidate
+  root: Band/Album/Clash
+  title: Band/Album/Clash
+  versions:
+    - Versions/v1/v1.rpp
+  mediaOutsideVersion
+    path: Band/Album/Clash/Versions/v1/v1.rpp
+    detail:
+      takes\a.wav
+      bounces\a.wav
+candidate
+  root: Band/Album/Found
+  title: Band/Album/Found
+  versions:
+    - Versions/v1/v1.rpp
+  knownVersionElsewhere
+    path: Band/Album/Found/Versions/v1/v1.rpp
+    level: title
+    target: Band/Album/Song
+candidate
+  root: Band/Album/Mix
+  title: Band/Album/Mix
+  versions:
+    - Versions/v1/v1.rpp
+candidate
+  root: Band/Album/Mute
+  versions:
+    - Versions/v1/v1.rpp
+candidate
+  root: Band/Album/One
+  title: Band/Album/One
+  versions:
+    - Versions/v1/v1.rpp
+  duplicateVersionId
+    path: Band/Album/One/Versions/v1/v1.rpp
+    detail: 01TREE00000000000000000005
+  mediaOutsideVersion
+    path: Band/Album/One/Versions/v1/v1.rpp
+    detail: ..\..\..\..\shared.wav
+candidate
+  root: Band/Album/Rough
+  title: Band/Album/Rough
+  versions:
+    - Leo/Mixing/idea.rpp
+    - Old/idea.rpp
+  projectInTitleFolder
+    path: Band/Album/Rough/Leo/Mixing/idea.rpp
+  projectInTitleFolder
+    path: Band/Album/Rough/Old/idea.rpp
+candidate
+  root: Band/Album/Song
+  title: Band/Album/Song
+  versions:
+    - Versions/v1/v1.rpp
+    - Versions/v2/alt.rpp
+    - Versions/v2/v2.rpp
+  severalProjectsInVersion
+    path: Band/Album/Song/Versions/v2
+    detail:
+      alt.rpp
+      v2.rpp
+  projectCopy
+    path: Band/Album/Song/Versions/v1 (2)
+    detail:
+      v1
+      2026-01-01T00:00:00.000 338 B
+      2026-01-01T00:00:00.000 257 B
+  projectCopy
+    path: Band/Album/Song/Versions/v1/v1 (2).rpp
+    detail:
+      v1.rpp
+      2026-01-01T00:00:00.000 338 B
+      2026-01-01T00:00:00.000 257 B
+  mediaOutsideVersion
+    path: Band/Album/Song/Versions/v1/v1.rpp
+    detail: ..\..\Samples\kick.wav
+  mediaOutsideVersion
+    path: Band/Album/Song/Versions/v2/v2.rpp
+    detail:
+      ..\v1\Media\sub.rpp
+      ..\..\Samples\kick.wav
+  recordPathNotMedia
+    path: Band/Album/Song/Versions/v2/v2.rpp
+    detail: audio
+  renderFileForm
+    path: Band/Album/Song/Versions/v2/v2.rpp
+    detail: mix.wav
+  otherFile
+    path: Band/Album/Song/notes.txt
+  leftover
+    path: Band/Album/Song/stray.wav
+    detail: 5
+candidate
+  root: Band/Album/Two
+  title: Band/Album/Two
+  versions:
+    - Versions/v1/v1.rpp
+  duplicateVersionId
+    path: Band/Album/Two/Versions/v1/v1.rpp
+    detail: 01TREE00000000000000000005
+candidate
+  root: Band/Loose
+  title: Band/Loose
+  versions:
+    - Versions/v1/v1.rpp
+  titleTooHigh
+    path: Band/Loose
+    level: title
+    target: Band/_Unassigned/Loose
+candidate
+  root: Guest/Single
+  versions:
+    - demo.rpp
+  projectTooShallow
+    path: Guest/Single/bad.rpp
+    level: title
+  projectTooShallow
+    path: Guest/Single/demo.rpp
+    level: title
+candidate
+  root: Solo/Set/Track
+  versions:
+    - Versions/v1/v1.rpp
+candidate
+  root: Stranger/Disc/Tune
+  versions:
+    - Versions/v1/v1.rpp
+  unknownValue
+    path: Stranger
+    level: artist
+project
+  path: Album/Moved/Versions/v1/v1.rpp
+  folder: v1
+  date: 2026-01-01T00:00:00.000
+  sizes:
+    project: 106
+  length: 0.0
+  tracks: 1
+  items: 0
+  recordPath: Media
+  renderFile: Renders\mix.wav
+project
+  path: Album/One/Versions/v1/v1.rpp
+  folder: v1
+  date: 2026-01-01T00:00:00.000
+  sizes:
+    project: 106
+  length: 0.0
+  tracks: 1
+  items: 0
+  recordPath: Media
+  renderFile: Renders\mix.wav
+project
+  path: Band/Album/Broken/Versions/v1/v1.rpp
+  folder: v1
+  date: 2026-01-01T00:00:00.000
+  sizes:
+    project: 253
+  length: 0.0
+  tracks: 1
+  items: 2
+  recordPath: Media
+  renderFile: Renders\mix.wav
+project
+  path: Band/Album/Clash/Versions/v1/v1.rpp
+  folder: v1
+  date: 2026-01-01T00:00:00.000
+  sizes:
+    project: 248
+    other: 10
+  length: 0.0
+  tracks: 1
+  items: 2
+  recordPath: Media
+  renderFile: Renders\mix.wav
+project
+  path: Band/Album/Found/Versions/v1/v1.rpp
+  folder: v1
+  date: 2026-01-01T00:00:00.000
+  sizes:
+    project: 187
+  versionId: 01TREE00000000000000000004
+  label: v1
+  length: 0.0
+  tracks: 1
+  items: 0
+  recordPath: Media
+  renderFile: Renders\mix.wav
+project
+  path: Band/Album/Mix/Versions/v1/v1.rpp
+  folder: v1
+  date: 2026-01-01T00:00:00.000
+  sizes:
+    project: 452
+    media: 1
+    history: 106
+  versionId: 01TREE00000000000000000006
+  label: v1
+  tempo: 96.0
+  sampleRate: 48000
+  length: 11.5
+  tracks: 1
+  items: 1
+  plugins:
+    - VST | ReaSamplOmatic5000 (Cockos) | reasamplomatic.dll
+  recordPath: Media
+  renderFile: Renders\mix.wav
+project
+  path: Band/Album/Mute/Versions/v1/v1.rpp
+  folder: v1
+  date: 2026-01-01T00:00:00.000
+  sizes:
+    project: 187
+  versionId: 01TREE00000000000000000007
+  label: ""
+  length: 0.0
+  tracks: 1
+  items: 0
+  recordPath: Media
+  renderFile: Renders\mix.wav
+project
+  path: Band/Album/One/Versions/v1/v1.rpp
+  folder: v1
+  date: 2026-01-01T00:00:00.000
+  sizes:
+    project: 268
+  versionId: 01TREE00000000000000000005
+  label: v1
+  length: 0.0
+  tracks: 1
+  items: 1
+  recordPath: Media
+  renderFile: Renders\mix.wav
+project
+  path: Band/Album/Rough/Leo/Mixing/idea.rpp
+  folder: Mixing
+  date: 2026-01-01T00:00:00.000
+  sizes:
+    project: 106
+    reaperBackups: 6
+  length: 0.0
+  tracks: 1
+  items: 0
+  recordPath: Media
+  renderFile: Renders\mix.wav
+project
+  path: Band/Album/Rough/Old/idea.rpp
+  folder: Old
+  date: 2026-01-01T00:00:00.000
+  sizes:
+    project: 106
+  length: 0.0
+  tracks: 1
+  items: 0
+  recordPath: Media
+  renderFile: Renders\mix.wav
+project
+  path: Band/Album/Song/Versions/v1 (2)/v1.rpp
+  folder: v1 (2)
+  date: 2026-01-01T00:00:00.000
+  sizes:
+    project: 257
+    media: 1
+  versionId: 01TREE00000000000000000002
+  label: v1
+  owner: 01TREE00000000000000000001
+  length: 0.0
+  tracks: 1
+  items: 1
+  recordPath: Media
+  renderFile: Renders\mix.wav
+project
+  path: Band/Album/Song/Versions/v1/v1.rpp
+  folder: v1
+  date: 2026-01-01T00:00:00.000
+  sizes:
+    project: 595
+    media: 112
+    renders: 6
+  versionId: 01TREE00000000000000000002
+  label: v1
+  owner: 01TREE00000000000000000001
+  length: 0.0
+  tracks: 1
+  items: 2
+  recordPath: Media
+  renderFile: Renders\mix.wav
+project
+  path: Band/Album/Song/Versions/v2/alt.rpp
+  folder: v2
+  date: 2026-01-01T00:00:00.000
+  sizes:
+    project: 584
+    media: 1
+  length: 0.0
+  tracks: 1
+  items: 1
+  recordPath: Media
+  renderFile: Renders\mix.wav
+project
+  path: Band/Album/Song/Versions/v2/v2.rpp
+  folder: v2
+  date: 2026-01-01T00:00:00.000
+  sizes:
+    project: 584
+    media: 1
+  versionId: 01TREE00000000000000000003
+  label: v2
+  length: 0.0
+  tracks: 1
+  items: 3
+  recordPath: audio
+  renderFile: mix.wav
+project
+  path: Band/Album/Two/Versions/v1/v1.rpp
+  folder: v1
+  date: 2026-01-01T00:00:00.000
+  sizes:
+    project: 187
+  versionId: 01TREE00000000000000000005
+  label: v1
+  length: 0.0
+  tracks: 1
+  items: 0
+  recordPath: Media
+  renderFile: Renders\mix.wav
+project
+  path: Band/Loose/Versions/v1/v1.rpp
+  folder: v1
+  date: 2026-01-01T00:00:00.000
+  sizes:
+    project: 106
+  length: 0.0
+  tracks: 1
+  items: 0
+  recordPath: Media
+  renderFile: Renders\mix.wav
+project
+  path: Guest/Single/demo.rpp
+  folder: Single
+  date: 2026-01-01T00:00:00.000
+  sizes:
+    project: 129
+    other: 5
+  length: 0.0
+  tracks: 1
+  items: 0
+  recordPath: Media
+  renderFile: Renders\mix.wav
+project
+  path: Solo/Set/Track/Versions/v1/v1.rpp
+  folder: v1
+  date: 2026-01-01T00:00:00.000
+  sizes:
+    project: 106
+  length: 0.0
+  tracks: 1
+  items: 0
+  recordPath: Media
+  renderFile: Renders\mix.wav
+project
+  path: Stranger/Disc/Tune/Versions/v1/v1.rpp
+  folder: v1
+  date: 2026-01-01T00:00:00.000
+  sizes:
+    project: 106
+  length: 0.0
+  tracks: 1
+  items: 0
+  recordPath: Media
+  renderFile: Renders\mix.wav
+references
+  path: Band/Album/Broken/Versions/v1/v1.rpp
+  media:
+    - Media\gone.wav
+    - C:\Sounds\x.wav
+references
+  path: Band/Album/Clash/Versions/v1/v1.rpp
+  media:
+    - takes\a.wav
+    - bounces\a.wav
+references
+  path: Band/Album/Mix/Versions/v1/v1.rpp
+  media:
+    - Media\a.wav
+  namedFiles:
+    - sample.wav
+references
+  path: Band/Album/One/Versions/v1/v1.rpp
+  media:
+    - ..\..\..\..\shared.wav
+references
+  path: Band/Album/Song/Versions/v1 (2)/v1.rpp
+  media:
+    - Media\a.wav
+references
+  path: Band/Album/Song/Versions/v1/v1.rpp
+  media:
+    - Media\a.wav
+    - ..\..\Samples\kick.wav
+references
+  path: Band/Album/Song/Versions/v2/alt.rpp
+  media:
+    - Media\b.wav
+references
+  path: Band/Album/Song/Versions/v2/v2.rpp
+  media:
+    - Media\b.wav
+    - ..\v1\Media\sub.rpp
+    - ..\..\Samples\kick.wav
+library
+  outsideLayout
+    path: Solo/Set
+    level: album
+  fileOutsideTitle
+    path: Band/readme.txt
+  corrupted:
+    - Band/Album/Broken/Versions/bad/bad.rpp
+    - Band/Album/Mute/.node.json
+    - Guest/Single/bad.rpp
+  orphanNodes:
+    - Band/Album/Empty/.node.json
+  toAdopt:
+    - Band/Album/Broken/Versions/v1/v1.rpp
+    - Band/Album/Clash/Versions/v1/v1.rpp
+    - Band/Album/Song/Versions/v2/alt.rpp
+    - Band/Loose/Versions/v1/v1.rpp
+  nodeFile
+    path: Band/.node.json
+    level: artist
+    id: <id9>
+  nodeFile
+    path: Band/Album/.node.json
+    level: album
+    id: <id10>
+  nodeFile
+    path: Band/Album/Broken/.node.json
+    level: title
+    id: <id1>
+  nodeFile
+    path: Band/Album/Clash/.node.json
+    level: title
+    id: <id2>
+  nodeFile
+    path: Band/Album/Found/.node.json
+    level: title
+    id: <id3>
+  nodeFile
+    path: Band/Album/Mix/.node.json
+    level: title
+    id: <id4>
+  nodeFile
+    path: Band/Album/One/.node.json
+    level: title
+    id: <id5>
+  nodeFile
+    path: Band/Album/Rough/.node.json
+    level: title
+    id: <id6>
+  nodeFile
+    path: Band/Album/Two/.node.json
+    level: title
+    id: <id7>
+  nodeFile
+    path: Band/Loose/.node.json
+    level: title
+    id: <id8>
+  nodeFile
+    path: Guest/.node.json
+    level: artist
+    id: <id11>
+  nodeFile
+    path: Guest/Single/.node.json
+    level: album
+    id: <id12>
+  nodeFile
+    path: Solo/.node.json
+    level: artist
+    id: <id13>
