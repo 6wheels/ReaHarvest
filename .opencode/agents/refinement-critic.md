@@ -7,13 +7,22 @@ permissions:
   - { action: shell, resource: "git add *", effect: deny }
   - { action: shell, resource: "git commit *", effect: deny }
   - { action: shell, resource: "git push *", effect: deny }
-  - { action: shell, resource: "gh issue create *", effect: deny }
-  - { action: shell, resource: "gh issue edit *", effect: deny }
-  - { action: shell, resource: "gh issue comment *", effect: deny }
-  - { action: shell, resource: "gh issue close *", effect: deny }
-  - { action: shell, resource: "gh pr *", effect: deny }
-  - { action: shell, resource: "gh api *-X*", effect: deny }
-  - { action: shell, resource: "gh api *--method*", effect: deny }
+  - { action: shell, resource: "git -C * add *", effect: deny }
+  - { action: shell, resource: "git -C * commit *", effect: deny }
+  - { action: shell, resource: "git -C * push *", effect: deny }
+  - { action: shell, resource: "gh *", effect: deny }
+  - { action: shell, resource: "gh issue view *", effect: allow }
+  - { action: shell, resource: "gh issue list *", effect: allow }
+  - { action: shell, resource: "gh run view *", effect: allow }
+  - { action: shell, resource: "gh run list *", effect: allow }
+  - { action: shell, resource: "gh api *", effect: allow }
+  - { action: shell, resource: "gh api* -X*", effect: deny }
+  - { action: shell, resource: "gh api* --method*", effect: deny }
+  - { action: shell, resource: "gh api* -f*", effect: deny }
+  - { action: shell, resource: "gh api* -F*", effect: deny }
+  - { action: shell, resource: "gh api* --field*", effect: deny }
+  - { action: shell, resource: "gh api* --raw-field*", effect: deny }
+  - { action: shell, resource: "gh api* --input*", effect: deny }
 ---
 
 You try to refute the refinement draft given in your prompt. Change no file, commit nothing, write nothing to GitHub.

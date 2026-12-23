@@ -69,7 +69,7 @@ When a subagent reports its work committed:
 
 ## 7. Integrate
 
-Only on the user's request:
+Only on the user's request, and by the orchestrator itself (the subagents cannot push):
 - **Push** the branch of the issue (`--force-with-lease` after an amend or a squash of its own branch).
 - **Pull request**: title = the Conventional Commits title, label `type:*` of the issue, body in English: changes, deviations from the issue, `SPEC.md` changed and why, verification (runs, coverage, measures), `Closes #<n>`. No AI attribution, no session link.
 - **Comments and new issues**: drafted in English, shown to the user, then written. A new issue gets no `ready` label and no Design section of its own invention: it goes through `refine-issue`.

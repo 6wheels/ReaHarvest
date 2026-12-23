@@ -19,7 +19,7 @@ Read it from `gh` and git, never from the markdown files:
 
 Then the order and the advice, which only the files hold: `progress/M<n>.md` (waves, lanes, models, notes) and, during a restructuring, the order of `docs/architecture/target.md`.
 
-A dependency written in those files or in an issue, without its native "blocked by" relation, counts as a blocker; report the missing relation.
+A dependency written in those files or in an issue, without its native "blocked by" relation, counts as a blocker; report the missing relation. An order between steps is not a dependency: it only ranks.
 
 **Slots**: 3 agents at once, of every kind (AGENTS.md). For an implementation, every issue with a worktree takes a slot, paused ones included.
 
@@ -31,7 +31,7 @@ A dependency written in those files or in an issue, without its native "blocked 
 |---|---|
 | Refinement, full | open, `needs-refinement`, no open blocker that will change its files |
 | Refinement, decisions only | open, `needs-refinement`, with such a blocker: its Design waits for the merge |
-| Implementation | open, `ready`, in the current milestone, every blocker closed, a Design section without **Open:** point, a line in `progress/M<n>.md` |
+| Implementation | open, `ready`, in the current milestone, every blocker closed, a Design section with its track and expertise and without **Open:** point, a line in `progress/M<n>.md` |
 
 **Stale Design**: before an implementation, compare the files the Design names with `origin/main`. A file moved, removed, or whose line count is no longer the one written makes the Design stale: the issue goes back to `refine-issue` for its Design, and is not selected.
 

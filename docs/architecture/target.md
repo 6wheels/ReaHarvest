@@ -146,8 +146,10 @@ lib/state/infra/     ports, tasks, library_turns, window_behavior, logs
 Each step is one issue. It keeps the behaviour of the product unless it says
 otherwise; code, APIs and file formats change freely (README, "No
 compatibility before the first release"). It removes the quarantine entries
-of the code it dismantles, and ends with every suite green. Steps 1 and 2
-come first: from then on, nothing new is built on the code to dismantle.
+of the code it dismantles, and ends with every suite green. Steps 1 to 3
+come before step 4: from then on, nothing new is built on the code to
+dismantle. The safety fixes of step 3 are taken before the tests of step 2;
+this is an order, not a dependency.
 The quarantine is empty when the last step merges, before M1 closes.
 
 Umbrella: #358. Core steps:
@@ -156,7 +158,7 @@ Umbrella: #358. Core steps:
 |---|---|---|
 | 1 | Guardrails: architecture check, quarantine, CI | #359 |
 | 2 | Characterization tests: scan and plan dumps; the three duplicate rules pinned | #360, #386 |
-| 3 | Safety fixes of M1, small and targeted | #328 to #332 |
+| 3 | Safety fixes of M1, small and targeted | #328 to #332, #334, #390 to #394 |
 | 4 | `repository` folders, trimmed barrel; `media.dart` and `media_plan.dart` split by file move only | #361 |
 | 5 | `paths/`: helpers, naming, conventions, constants | #362 |
 | 6 | `project/`: project facts, patches, plugin names | #363 (#342, #343) |

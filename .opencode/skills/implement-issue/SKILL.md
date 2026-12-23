@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 The argument is the issue number the user gives with the request (optional).
 
-**In a subagent** (launched by `orchestrate-implementation`): the user does not see this conversation. Each "wait for the user" below means: end with your report and stop; you are resumed with the user's decisions. Report in French, once, and leave no background work running after it. Push, open a pull request, or write to GitHub only when your prompt says so.
+**In a subagent** (launched by `orchestrate-implementation`): the user does not see this conversation. Each "wait for the user" below means: end with your report and stop; you are resumed with the user's decisions. Report in French, once, and leave no background work running after it. Never push nor open a pull request: the orchestrator does it. Write to an issue only when your prompt says so.
 
 ## 1. Select the issue
 
@@ -53,11 +53,14 @@ A deviation met later, while coding: stop and ask, whatever the track.
 
 ## 5. Verify
 
-- Run every check below in the foreground, never in the background, with an explicit shell timeout: 20 min for analyze and a package suite, 50 min for `app` (above the 45 min limit of `tool/coverage.dart`). On a timeout: stop the `dart`, `dartvm`, `flutter_tester` processes left in your worktree, run the check once again; a second timeout is reported with its output, never retried.
+- Run every check below in the foreground, never in the background, with an explicit shell timeout of 10 min (600000 ms), the longest the shell waits: a longer command moves to the background. On a timeout: stop the `dart`, `dartvm`, `flutter_tester` processes left in your worktree, run the check once again; a second timeout is reported with its output, never retried.
 - `dart format .`, then `flutter analyze` with no issue.
 - The architecture check of `docs/architecture/guardrails.md` passing, with the quarantine entries of the code dismantled removed and no entry added or raised.
 - The benchmarks, when `docs/architecture/guardrails.md` ("Performance") asks for them.
-- `dart tool/coverage.dart <suite>` for every suite the issue names, plus the suites of every package changed.
+- `dart tool/coverage.dart <suite>` for every suite the issue names, plus the suites of every package changed. The `app` suite does not fit in one command. Delete `coverage/app-*.lcov`, then run one command each, stopping at the first failure:
+  1. `dart tool/coverage.dart --no-gate widget`
+  2. `dart tool/coverage.dart --no-gate --batch=<i>/3 integration`, for `<i>` = 1, 2, 3
+  3. `dart tool/coverage.dart --gate-only app`: only this one checks the threshold.
 - The integration test, when the issue asks for one, and its line ticked in the integration tests issue of the milestone.
 - New texts in both ARB files.
 - Run the `review-against-issue` skill on the diff. Fix the confirmed findings that are inside the scope; report the others to the user, with your verdict on each.
