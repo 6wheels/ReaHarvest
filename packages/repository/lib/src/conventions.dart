@@ -3,8 +3,10 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 
 import 'library_path.dart';
-import 'mounted_folder_storage.dart';
 import 'node_file.dart';
+
+/// Suffix of the temporary files used for atomic writes.
+const tempSuffix = '.reaharvest-tmp';
 
 /// Collab journal folder, at the library root (SPEC §6.3).
 const collabFolderName = '.collab';
@@ -83,7 +85,7 @@ const _excludedExtensions = {
   '.gform',
   '.gmap',
   '.gsite',
-  MountedFolderStorage.tempSuffix,
+  tempSuffix,
 };
 
 /// Whether [name] is a REAPER project file (case-insensitive).

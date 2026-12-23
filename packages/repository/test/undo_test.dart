@@ -466,79 +466,6 @@ void main() {
     expect(await unfinishedFixIn(storage), isNull);
   });
 
-  test('a rewrite without copy cannot be undone', () async {
-    final m = await migration();
-    final journal = '${m.folder}/${MigrationJournal.fileName}';
-    String line(Map<String, Object?> json) => '${jsonEncode(json)}\n';
-    storage.put(
-      journal,
-      [
-        line({'op': 'fixStart', 'fix': 1, 'kind': 'liftProject', 'path': 'x'}),
-        line({'op': 'rewrite', 'path': '$song/a.rpp', 'modified': 0}),
-      ].join(),
-    );
-
-    await expectLater(
-      undoUnfinishedFix(storage, hash: hash),
-      throwsA(isA<StateError>()),
-    );
-    expect((await unfinishedFixIn(storage))?.fix, 1);
-  });
-
-  test('a missing copy stops the undo, the fix left to undo', () async {
-    final m = await migration();
-    final fix = await m.journal.startFix('normalizeMedia', song);
-    await m.storage.write('$song/a.rpp', Stream.value(utf8.encode('new')));
-    final copy =
-        (await MigrationJournal.read(
-              storage,
-              m.folder,
-            )).operationsOf(fix).single['copy']
-            as String;
-    storage.files.remove(copy);
-
-    await expectLater(
-      undoUnfinishedFix(storage, hash: hash),
-      throwsA(isA<StateError>()),
-    );
-    expect((await unfinishedFixIn(storage))?.fix, fix);
-    expect(storage.text('$song/a.rpp'), 'new');
-  });
-
-  test('a missing copy among several rewrites: nothing is undone', () async {
-    final m = await migration();
-    Stream<List<int>> text(String s) => Stream.value(utf8.encode(s));
-    final fix = await m.journal.startFix('normalizeMedia', song);
-    await m.storage.move('$song/audio/x.wav', '$song/Media/x.wav');
-    await m.storage.write('$song/a.rpp', text('new a'));
-    await m.storage.write('$song/b.rpp', text('new b'));
-    final copy =
-        (await MigrationJournal.read(
-              storage,
-              m.folder,
-            )).operationsOf(fix)[1]['copy']
-            as String;
-    final kept = storage.files.remove(copy)!;
-    final after = tree();
-
-    await expectLater(
-      undoUnfinishedFix(storage, hash: hash),
-      throwsA(isA<StateError>()),
-    );
-    // Not half undone: the later rewrite and the move are untouched.
-    expect(tree(), after);
-    expect(
-      storage.text('${m.folder}/${MigrationJournal.fileName}'),
-      isNot(contains('undoStart')),
-    );
-
-    // The copy is back (synced at last): the undo goes through.
-    storage.files[copy] = kept;
-    await undoUnfinishedFix(storage, hash: hash);
-    expect(await unfinishedFixIn(storage), isNull);
-    expect(tree().keys, contains('$song/audio/x.wav'));
-  });
-
   test('the content replaced by an undo is kept', () async {
     final m = await migration();
     Stream<List<int>> text(String s) => Stream.value(utf8.encode(s));
@@ -571,52 +498,6 @@ void main() {
     );
   });
 
-  test('a journal naming a path outside the library is not undone', () async {
-    final m = await migration();
-    final journal = '${m.folder}/${MigrationJournal.fileName}';
-    String line(Map<String, Object?> json) => '${jsonEncode(json)}\n';
-    Map<String, Object?> start(int fix) => {
-      'op': 'fixStart',
-      'fix': fix,
-      'kind': 'moveFolder',
-      'path': 'x',
-    };
-    final forged = <Map<String, Object?>>[
-      {'op': 'move', 'from': '../out.rpp', 'to': '$song/a.rpp'},
-      {'op': 'move', 'from': r'..\out.rpp', 'to': '$song/a.rpp'},
-      {'op': 'move', 'from': 'C:/out.rpp', 'to': '$song/a.rpp'},
-      {'op': 'move', 'from': '$song/b.rpp', 'to': '/out.rpp'},
-      {'op': 'create', 'path': '$song/../../out.rpp'},
-      {
-        'op': 'rewrite',
-        'path': '../out.rpp',
-        'modified': 0,
-        'copy': '${m.folder}/originals/$song/a.rpp',
-      },
-      // A copy outside the migration folder.
-      {
-        'op': 'rewrite',
-        'path': '$song/a.rpp',
-        'modified': 0,
-        'copy': '$song/b.rpp',
-      },
-    ];
-    final before = tree();
-    for (final op in forged) {
-      storage
-        ..put('${m.folder}/originals/$song/a.rpp', 'copy')
-        ..put(journal, [line(start(1)), line(op)].join());
-
-      await expectLater(
-        undoUnfinishedFix(storage, hash: hash),
-        throwsA(isA<StateError>()),
-        reason: '$op',
-      );
-      expect(tree(), before, reason: '$op');
-      expect(storage.text(journal), isNot(contains('undoStart')));
-    }
-  });
-
   test('a move whose source exists again stops the undo', () async {
     final m = await migration();
     final fix = await m.journal.startFix('moveFolder', 'Band/Song');
@@ -624,9 +505,13 @@ void main() {
     // Created again since, by REAPER or a sync client.
     storage.put('Band/Song/a.rpp', 'again');
 
-    await expectLater(
-      undoUnfinishedFix(storage, hash: hash),
-      throwsA(isA<StateError>()),
+    final refused = await undoUnfinishedFix(storage, hash: hash);
+    expect(refused.items.keys, [ReportKind.undoFailed]);
+    expect(
+      refused.items[ReportKind.undoFailed]!.single,
+      isA<ReportItem>()
+          .having((i) => i.path, 'path', 'Band/Song')
+          .having((i) => i.detail, 'detail', contains('exists again')),
     );
     expect((await unfinishedFixIn(storage))?.fix, fix);
     expect(tree().keys, contains('Band/Other/a.rpp'));
@@ -667,6 +552,79 @@ void main() {
       expect(await unfinishedFixIn(storage), isNull);
     },
   );
+
+  /// Folders outside `.migration/`.
+  Set<String> folders() => {
+    for (final d in storage.dirs)
+      if (!d.startsWith(migrationFolderName)) d,
+  };
+
+  /// A fix whose last operation, the write of [file], is cut by a crash:
+  /// the target is not written, its temporary file is there.
+  Future<void> cutWrite(Migration m, String file) async {
+    await m.journal.startFix('organizeTitle', song);
+    final target = storage.files[file];
+    await m.storage.write(file, Stream.value(utf8.encode('whole')));
+    target == null ? storage.files.remove(file) : storage.files[file] = target;
+    storage.put('$file$tempSuffix', 'wh');
+  }
+
+  for (final (name, file) in [
+    ('create', '$song/New/Deep/x.wav'),
+    ('rewrite', '$song/a.rpp'),
+  ]) {
+    test('a $name cut by a crash: its temporary file is set aside', () async {
+      final m = await migration();
+      final before = tree();
+      final foldersBefore = folders();
+      await cutWrite(m, file);
+
+      final report = await undoUnfinishedFix(storage, hash: hash);
+
+      expect(report.items.keys, [ReportKind.fixUndone]);
+      expect(tree(), before);
+      expect(folders(), foldersBefore);
+      expect(storage.text('${m.folder}/undone/$file$tempSuffix'), 'wh');
+    });
+
+    test('the undo of a cut $name stopped at any change is resumed', () async {
+      for (var j = 1; ; j++) {
+        storage = MemoryStorage();
+        library();
+        final m = await migration();
+        final before = tree();
+        final foldersBefore = folders();
+        await cutWrite(m, file);
+
+        final failAt = storage.failAt = storage.changes + j;
+        storage.failAfter = true;
+        await undoUnfinishedFix(storage, hash: hash);
+        final reason = '$name, undo change $j: ${storage.failed}';
+        storage
+          ..failAt = null
+          ..failAfter = false;
+        final journal = '${m.folder}/${MigrationJournal.fileName}';
+        if (!storage.text(journal).contains('undoStart')) {
+          // Nothing moves before the undo is journaled.
+          expect(storage.files, contains('$file$tempSuffix'), reason: reason);
+        }
+
+        await undoUnfinishedFix(storage, hash: hash);
+
+        expect(tree(), before, reason: reason);
+        expect(folders(), foldersBefore, reason: reason);
+        final undone = '${m.folder}/undone/';
+        expect(storage.files.keys.where((f) => f.startsWith(undone)), [
+          '$undone$file$tempSuffix',
+        ], reason: reason);
+        expect(await unfinishedFixIn(storage), isNull, reason: reason);
+        if (!reached(failAt)) {
+          expect(j, greaterThan(3), reason: reason);
+          break;
+        }
+      }
+    });
+  }
 
   test('a fix left to undo is found without reading the inventory', () async {
     final m = await migration();

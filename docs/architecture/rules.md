@@ -107,7 +107,9 @@ is updated (decision of 2026-12-21).
 
 ## Persistence
 
-- Atomic write: temporary file, flushed to disk, then renamed.
+- Atomic write: temporary file, flushed to disk with
+  `RandomAccessFile.flush` (never `IOSink.flush`, which only hands the bytes
+  to the operating system), then renamed.
 - No destructive operation without trash, history or journal, and explicit
   confirmation (AGENTS.md).
 - On-disk formats (journal, `.node.json`, `.library.json`, settings) are

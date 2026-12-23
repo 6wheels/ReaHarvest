@@ -8,6 +8,13 @@ import 'memory_storage.dart';
 const folder = '.migration/s';
 const file = '$folder/${MigrationJournal.fileName}';
 
+JournaledRewrite rewrite(String path) => JournaledRewrite(
+  path,
+  DateTime(2020),
+  'copy',
+  const ContentDigest(1, '0123456789abcdef'),
+);
+
 void main() {
   late MemoryStorage storage;
 
@@ -25,9 +32,12 @@ void main() {
     final fix = await journal.startFix('normalizeMedia', 'Band/Song');
     await journal.recordMove('Band/Song/audio/a.wav', 'Band/Song/Media/a.wav');
     await journal.recordRewrite(
-      'Band/Song/Song.rpp',
-      DateTime.fromMicrosecondsSinceEpoch(1731300000000000),
-      '$folder/originals/Band/Song/Song.rpp',
+      JournaledRewrite(
+        'Band/Song/Song.rpp',
+        DateTime.fromMicrosecondsSinceEpoch(1731300000000000),
+        '$folder/originals/Band/Song/Song.rpp',
+        const ContentDigest(1234, '0123456789abcdef'),
+      ),
     );
     await journal.recordCreate('Band/Song/Media/b.wav');
     await journal.endFix(fix, ok: true);
@@ -51,6 +61,8 @@ void main() {
         'path': 'Band/Song/Song.rpp',
         'modified': 1731300000000000,
         'copy': '$folder/originals/Band/Song/Song.rpp',
+        'size': 1234,
+        'hash': '0123456789abcdef',
       },
       {'op': 'create', 'path': 'Band/Song/Media/b.wav'},
       {'op': 'fixEnd', 'fix': 1, 'ok': true},
@@ -136,7 +148,7 @@ void main() {
     final journal = MigrationJournal(storage, folder);
     final fix = await journal.startFix('moveProject', 'x/a.rpp');
     await journal.recordMove('x/a.rpp', 'song/a.rpp');
-    await journal.recordRewrite('song/a.rpp', DateTime(2020), 'copy');
+    await journal.recordRewrite(rewrite('song/a.rpp'));
     await journal.endFix(fix, ok: false);
     final before = journal.length;
     storage
@@ -153,12 +165,12 @@ void main() {
 
   test('gives the current paths of the files rewritten after a line', () async {
     final journal = MigrationJournal(storage, folder);
-    await journal.recordRewrite('a.rpp', DateTime(2020), 'copy');
+    await journal.recordRewrite(rewrite('a.rpp'));
     final position = journal.length;
-    await journal.recordRewrite('b.rpp', DateTime(2020), 'copy');
+    await journal.recordRewrite(rewrite('b.rpp'));
     await journal.recordMove('b.rpp', 'song/b.rpp');
     await journal.recordMove('a.rpp', 'song/a.rpp');
-    await journal.recordRewrite('c.rpp', DateTime(2020), 'copy');
+    await journal.recordRewrite(rewrite('c.rpp'));
 
     expect(journal.rewrittenAfter(0), {'song/a.rpp', 'song/b.rpp', 'c.rpp'});
     expect(journal.rewrittenAfter(position), {'song/b.rpp', 'c.rpp'});

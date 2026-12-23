@@ -425,6 +425,8 @@
   "reportFileLost": "Files missing or changed since the inventory",
   "reportFixFailed": "Fixes that failed",
   "reportUndoFailed": "Undo failed",
+  "reportUndoCopyUnusable": "Undo refused: copies missing or damaged",
+  "reportUndoCopyUnusableHint": "Each file needs the copy shown under it. Put a sound version of that copy back at the same place (version history of your cloud service). The undo is offered again at the next start or the next fix.",
   "reportTargetExists": "Not moved: the target already exists",
   "reportFolderMoved": "Folders moved",
   "taskStepInventory": "Inventory of the files",

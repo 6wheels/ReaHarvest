@@ -36,7 +36,7 @@ void main() {
       ..put('a/Media/x.wav', 'audio')
       ..put('.collab/m/member.json', '{}')
       ..put('.migration/old/inventory.json', '{}')
-      ..put('a/w.rpp${MountedFolderStorage.tempSuffix}', 'tmp');
+      ..put('a/w.rpp$tempSuffix', 'tmp');
     final progress = <String>[];
 
     final inventory = Inventory(storage, folder);

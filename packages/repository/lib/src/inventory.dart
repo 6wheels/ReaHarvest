@@ -2,7 +2,6 @@ import 'package:reaharvest_domain/reaharvest_domain.dart';
 
 import 'conventions.dart';
 import 'json_lines.dart';
-import 'mounted_folder_storage.dart';
 
 /// Library description (`libraryFileName` of the library package), left out
 /// of the inventory: the application rewrites it during a migration (known
@@ -221,7 +220,7 @@ final class Inventory {
       if (!e.isDirectory &&
           e.path.split('/').first != migrationFolderName &&
           e.path != _libraryFile &&
-          !e.path.endsWith(MountedFolderStorage.tempSuffix))
+          !e.path.endsWith(tempSuffix))
         e.path: e,
   };
 }

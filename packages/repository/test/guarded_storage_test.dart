@@ -70,12 +70,7 @@ void main() {
     expect(lines()[0], {'op': 'createDir', 'path': 'song'});
     expect(lines()[7], {'op': 'createDir', 'path': 'empty'});
     expect(lines()[1], {'op': 'move', 'from': 'a.rpp', 'to': 'song/a.rpp'});
-    expect(lines()[2], {
-      'op': 'rewrite',
-      'path': 'song/a.rpp',
-      'modified': date.microsecondsSinceEpoch,
-      'copy': '$folder/originals/a.rpp',
-    });
+    expect(lines()[2]['copy'], '$folder/originals/a.rpp');
     // Later rewrites, and those of a file the migration created, get a
     // copy of their own (outside a fix: fix 0).
     expect(lines()[3]['copy'], '$folder/fixes/0/song/a.rpp');
@@ -99,6 +94,23 @@ void main() {
       (await inventory.check(hash, locate: journal.locate)).isEmpty,
       isTrue,
     );
+  });
+
+  test('a rewrite line holds the digest of the bytes copied', () async {
+    storage.reads.clear();
+    await guarded.write('a.rpp', text('rewritten'));
+
+    expect(lines().single, {
+      'op': 'rewrite',
+      'path': 'a.rpp',
+      'modified': date.microsecondsSinceEpoch,
+      'copy': '$folder/originals/a.rpp',
+      // XXH3-64 of `original`, from another implementation.
+      'size': 8,
+      'hash': '9fa90f519f2da9f9',
+    });
+    // Computed on the way: the source read once, the copy never.
+    expect(storage.reads, ['a.rpp']);
   });
 
   test('refuses deletion, and appends outside .migration', () async {

@@ -8,6 +8,7 @@ String _absolute(String root, String path) =>
 
 /// Kinds whose detail is a path of the library, one per line.
 const _pathDetails = {
+  ReportKind.undoCopyUnusable,
   ReportKind.targetExists,
   ReportKind.folderMoved,
   ReportKind.projectMoved,

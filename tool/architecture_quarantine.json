@@ -863,7 +863,7 @@
     "file": "apps/desktop/lib/ui/dialogs/report_dialog.dart",
     "check": "function-lines",
     "symbol": "reportSections",
-    "value": 74,
+    "value": 59,
     "issue": 383
   },
   {
@@ -3235,7 +3235,7 @@
     "file": "packages/repository/lib/src/migration_batch.dart",
     "check": "function-lines",
     "symbol": "runMigrationBatch",
-    "value": 105,
+    "value": 103,
     "issue": 366
   },
   {
@@ -3325,7 +3325,7 @@
     "file": "packages/repository/lib/src/undo.dart",
     "check": "function-lines",
     "symbol": "undoFix",
-    "value": 111,
+    "value": 80,
     "issue": 366
   },
   {
@@ -3352,7 +3352,7 @@
     "file": "packages/repository/test/guarded_storage_test.dart",
     "check": "function-lines",
     "symbol": "journals, keeps originals and restores project dates",
-    "value": 57,
+    "value": 52,
     "issue": 372
   },
   {
@@ -3414,12 +3414,6 @@
     "check": "function-lines",
     "symbol": "reports media, record path and render target issues",
     "value": 80,
-    "issue": 372
-  },
-  {
-    "file": "packages/repository/test/undo_test.dart",
-    "check": "file-lines",
-    "value": 838,
     "issue": 372
   },
   {

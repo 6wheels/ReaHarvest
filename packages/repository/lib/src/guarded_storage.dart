@@ -1,5 +1,6 @@
 import 'package:reaharvest_domain/reaharvest_domain.dart';
 
+import 'content_hash.dart';
 import 'conventions.dart';
 import 'free_names.dart';
 import 'inventory.dart';
@@ -14,7 +15,8 @@ import 'project_file.dart';
 /// SPEC §4.2), and nothing is deleted. Every rewrite names a copy of the
 /// content it replaces, so that its fix can be undone (#94): the original
 /// when it is the first rewrite of an inventoried file, else a copy under
-/// `fixes/<fix>/` in the migration folder. The folders a fix creates are
+/// `fixes/<fix>/` in the migration folder; its line holds the size and hash
+/// of what was copied. The folders a fix creates are
 /// recorded before they are, and an empty folder is removed only after its
 /// removal is recorded, never with what it holds.
 final class GuardedStorage implements RepositoryStorage {
@@ -46,34 +48,30 @@ final class GuardedStorage implements RepositoryStorage {
       await _inner.write(path, content);
       return;
     }
-    final copy = await _keepOriginal(path) ?? await _keepCopy(path);
-    await _journal.recordRewrite(path, existing.modified, copy);
+    final copy = await _freeOriginal(path) ?? await _freeCopy(path);
+    final digester = ContentDigester();
+    await copyKeepingProjectDate(_inner, path, copy, onChunk: digester.add);
+    await _journal.recordRewrite(
+      JournaledRewrite(path, existing.modified, copy, digester.digest),
+    );
     await _inner.write(path, content);
     if (isProjectFile(path)) await _inner.setModified(path, existing.modified);
   }
 
-  /// Copies the raw file at [path] into `originals/` under its inventory
-  /// path and returns the copy, unless it is not inventoried or already
-  /// kept (null).
-  Future<String?> _keepOriginal(String path) async {
+  /// Where to keep the raw file at [path]: in `originals/` under its
+  /// inventory path, or null if it is not inventoried or already kept.
+  Future<String?> _freeOriginal(String path) async {
     final origin = _journal.origin(path);
     if (origin == null || _inventory.entryOf(origin) == null) return null;
     final copy = _inventory.originalPath(origin);
-    if (await _inner.stat(copy) != null) return null;
-    await copyKeepingProjectDate(_inner, path, copy);
-    return copy;
+    return await _inner.stat(copy) == null ? copy : null;
   }
 
-  /// Copies the raw file at [path] under `fixes/<fix>/` (a free name) and
-  /// returns the copy.
-  Future<String> _keepCopy(String path) async {
+  /// Where else to keep the raw file at [path]: a free name under
+  /// `fixes/<fix>/`.
+  Future<String> _freeCopy(String path) {
     final fix = _journal.openFix ?? 0;
-    final copy = await freePath(
-      _inner,
-      '${_inventory.folder}/fixes/$fix/$path',
-    );
-    await copyKeepingProjectDate(_inner, path, copy);
-    return copy;
+    return freePath(_inner, '${_inventory.folder}/fixes/$fix/$path');
   }
 
   /// Allowed in `.migration/` only.

@@ -36,7 +36,7 @@ final class _Cancelled implements Exception {
 /// A fix that fails is undone at once ([undoFix], SPEC §5.8 step 5) and
 /// reported under [ReportKind.fixFailed] and [ReportKind.fixUndone]; the
 /// batch goes on, and the fix gives no known value. If its undo fails too,
-/// it is reported under [ReportKind.undoFailed] and the batch stops there,
+/// it is reported ([undoFailure]) and the batch stops there,
 /// without check: the fix stays to undo. Throws [FixToUndo] before any
 /// change while a fix of the library is left to undo.
 Future<BatchResult> runMigrationBatch(
@@ -111,9 +111,7 @@ Future<BatchResult> runMigrationBatch(
             migration = await migration.reread();
           }
         } on Object catch (error) {
-          done += Report({
-            ReportKind.undoFailed: [ReportItem(fix.path, '$error')],
-          });
+          done += undoFailure(fix.path, error);
           reporter.log('$fix\n$done', warning: true);
           report += done;
           return result(cancelled: false);

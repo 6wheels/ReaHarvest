@@ -61,13 +61,21 @@ Future<void> writeProject(
 }
 
 /// Copies the file [from] to [to]; a project keeps its date (SPEC §4.2).
+/// Each chunk copied is given to [onChunk] on its way: [from] is read once.
 Future<void> copyKeepingProjectDate(
   RepositoryStorage storage,
   String from,
-  String to,
-) async {
+  String to, {
+  void Function(List<int> chunk)? onChunk,
+}) async {
   final modified = (await storage.stat(from))?.modified;
-  await storage.write(to, storage.read(from));
+  await storage.write(
+    to,
+    storage.read(from).map((chunk) {
+      onChunk?.call(chunk);
+      return chunk;
+    }),
+  );
   if (modified != null && isProjectFile(to)) {
     await storage.setModified(to, modified);
   }

@@ -32,7 +32,6 @@ The Design of a change that writes answers each line that applies, and a test pr
 ## Traps
 
 - REAPER locks nothing: writing an open project succeeds, and REAPER overwrites it at its next save (SPEC §5.7). Only the process check protects it.
-- `IOSink.flush()` hands the bytes to the operating system, not to the disk: a rename can survive a power cut, and its content not (#330).
 - A file is used by projects outside the current fix, or only named in a plugin state (SPEC §4.3; #96, #324).
 - A free-name search that ignores its own folder renames it at every run: `v1 (2)`, then `v1 (3)` (#297).
 - A folder named by local time goes back in time with daylight saving or another computer (#331).
