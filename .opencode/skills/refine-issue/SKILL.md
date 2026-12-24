@@ -115,6 +115,6 @@ Refining never writes code. Implementation is another phase, started by the user
 - The user has not approved: nothing is written to GitHub.
 - A level C gap: give the recommendation and wait. Never decide it. A gap without a recommendation is an incomplete refinement.
 - A Design that needs a budget exceeded, a rule copied, or quarantined code extended: report it as a gap, with the split, the reuse or the blocker you recommend. Never write it as the design.
-- Never edit SPEC.md, DECISIONS.md, `PROGRESS.md`, `docs/architecture/` or the code from this skill. When SPEC.md or the architecture needs a change, say so in the gap. In `progress/`, only the line of this issue may change.
+- Never edit SPEC.md, DECISIONS.md, `PROGRESS.md`, `docs/architecture/` or the code from this skill. When SPEC.md or the architecture needs a change, say so in the gap. In `progress/`, only the line of this issue may change. In `docs/architecture/target.md`, only the place of this issue in the refactor order may change.
 - `progress/M<n>.md` already has uncommitted changes that this run did not make: show them and stop before writing it.
 - The milestone has no `progress/M<n>.md` file: say so and stop before writing it. Creating a milestone file is the user's decision.
