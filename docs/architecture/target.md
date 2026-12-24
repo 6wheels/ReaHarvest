@@ -158,7 +158,7 @@ Umbrella: #358. Core steps:
 |---|---|---|
 | 1 | Guardrails: architecture check, quarantine, CI | #359 |
 | 2 | Characterization tests: scan and plan dumps; the three duplicate rules pinned | #360, #386 |
-| 3 | Safety fixes of M1, small and targeted | #328 to #332, #334, #385, #390 to #395, #397, #404 to #406 |
+| 3 | Safety fixes of M1, small and targeted | #328 to #332, #334, #385, #390 to #395, #397, #404 to #407 |
 | 4 | `repository` folders, trimmed barrel; `media.dart` and `media_plan.dart` split by file move only | #361 |
 | 5 | `paths/`: helpers, naming, conventions, constants | #362 |
 | 6 | `project/`: project facts, patches, plugin names | #363 (#342, #343, #402) |
@@ -181,7 +181,7 @@ Interface steps ([ui.md](ui.md)):
 | U2 | Theme split into `tokens/` and `material/`, one source per value, lint exemption narrowed; pixel-identical | #375 |
 | U3 | Showcase split into sections owning their state | #376 |
 | U4 | Kit: dialogs, selection and hover, text metrics, status and outcome lights, menu chip, legend, wizard frames; components moved from `ui/common/` | #377 |
-| U5 | Kit API and accessibility pass; kit layering | #378 (#350) |
+| U5 | Kit API and accessibility pass; kit layering | #378 (#350, #408) |
 | U6 | Library screens: title views, capabilities, per-item selection, list and tree view models, routes; page, overview, filter bar, cards, list and tree split | #379 |
 | U7 | Title detail split; version alerts and labels as views | #380 |
 | U8 | To sort: view off the UI isolate, choices and selection notifiers, lazy proposals, measured heights, fix preview and report view | #381 (#288, #289) |
