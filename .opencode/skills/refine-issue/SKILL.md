@@ -96,10 +96,12 @@ Refining never writes code. Implementation is another phase, started by the user
    - the level B choices made, one line each, open to a veto;
    - the level A answers that change the issue, one line each with their source;
    - the diff of the body (old against new);
+   - for a split: the title, labels and body of each new issue, every criterion of `<n>` kept in exactly one issue;
    - the proposed blocked-by relations, any label correction (type, area, priority), and the diff of `progress/M<n>.md`.
 8. **Integrate the answers**: each decision goes into the body and its **Open:** point disappears. Show the parts that changed. A question left without an answer stays **Open:**, and goes into a comment with its recommendation.
 9. **Apply only what the user approved**:
    - Body: `gh issue edit <n> --body-file <file>`.
+   - Split: create the new issues first (`gh issue create`), `needs-refinement`, in the milestone and under the parent of `<n>`, with their Design left `**Open:** written by refine-issue`. `<n>` keeps the rest of the scope, or becomes their umbrella; it loses `ready` when its Design no longer holds. Then review the relations of `<n>`: each goes to the issue that now needs it.
    - Comment for the questions left open: `gh issue comment <n> --body-file <file>`.
    - Each relation: `gh api -X POST repos/{owner}/{repo}/issues/<n>/dependencies/blocked_by -F issue_id=$(gh api repos/{owner}/{repo}/issues/<blocker> --jq .id)`. Afterwards, list the blockers again to check the relation was created.
    - Planning line:
