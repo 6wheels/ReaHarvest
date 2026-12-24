@@ -10,8 +10,8 @@ import '../kit/kit.dart';
 import '../common/project_actions.dart';
 import 'keep_versions_dialog.dart';
 
-/// Asks to confirm [action]; [danger] marks an action that moves or deletes
-/// several things at once.
+/// Asks to confirm [action]; [danger] gives the button of [action] the danger
+/// style, as for a permanent deletion.
 Future<bool?> confirm(
   BuildContext context, {
   required String title,
