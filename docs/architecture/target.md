@@ -158,7 +158,7 @@ Umbrella: #358. Core steps:
 |---|---|---|
 | 1 | Guardrails: architecture check, quarantine, CI | #359 |
 | 2 | Characterization tests: scan and plan dumps; the three duplicate rules pinned | #360, #386 |
-| 3 | Safety fixes of M1, small and targeted | #328 to #332, #334, #390 to #394, #397 |
+| 3 | Safety fixes of M1, small and targeted | #328 to #332, #334, #390 to #394, #397, #404 to #406 |
 | 4 | `repository` folders, trimmed barrel; `media.dart` and `media_plan.dart` split by file move only | #361 |
 | 5 | `paths/`: helpers, naming, conventions, constants | #362 |
 | 6 | `project/`: project facts, patches, plugin names | #363 (#342, #343, #402) |
