@@ -33,6 +33,7 @@ class TrashView extends ConsumerWidget {
       title: l10n.purgeTitle(files.length),
       content: l10n.purgeHint,
       action: action,
+      danger: true,
     );
     if (confirmed != true || !context.mounted) return;
     try {
