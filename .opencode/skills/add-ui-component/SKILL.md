@@ -7,7 +7,7 @@ description: Add or rework a ReaHarvest UI component. The component goes into th
 
 Arguments, from the request: the component name, and optionally the issue number.
 
-Order: **component, then showcase, then golden test, then screens**. The Design says where the component lives (`docs/architecture/ui.md`, "Kit") and whether its showcase part goes to another issue. Without a showcase section, the user validates the look on the golden images.
+Order: **component, then showcase, then golden test, then screens**. The Design says where the component lives (`docs/architecture/ui.md`, "Kit") and whether its showcase part goes to another issue. Without a showcase section, the user validates the look on the golden images: open them on the user's screen (`Invoke-Item`), a link is not enough.
 
 ## Steps
 

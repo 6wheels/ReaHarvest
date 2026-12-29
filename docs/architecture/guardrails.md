@@ -153,7 +153,7 @@ the issue needs that already exists is named; a copy is never planned.
 - A file touched that is over a budget, or a rule about to be copied: stop,
   and propose the split or the reuse before any feature code.
 - Verification adds the architecture check.
-- **Size**: about 500 changed lines of `lib/` and `bin/` (generated files
+- **Size**: about 500 added lines of `lib/` and `bin/` (generated files
   left out) is what a review reads well. A Design expected above it is split
   into issues, or says why it cannot be (a file moved as it is).
 - **Performance**: a change of the scan, the index, a query, the copies of

@@ -56,7 +56,7 @@ A deviation met later, while coding: stop and ask, whatever the track.
 - Run every check below in the foreground, never in the background, with an explicit shell timeout of 10 min (600000 ms), the longest the shell waits: a longer command moves to the background. On a timeout: stop the `dart`, `dartvm`, `flutter_tester` processes left in your worktree, run the check once again; a second timeout is reported with its output, never retried.
 - `dart format .`, then `flutter analyze` with no issue.
 - The architecture check of `docs/architecture/guardrails.md` passing, with the quarantine entries of the code dismantled removed and no entry added or raised.
-- **Size**: count the changed lines of `lib/` and `bin/`, new files included. Above both the size accepted (Design or maintainer) and about 500: stop and report before any commit.
+- **Size**: count the added lines of `lib/` and `bin/`, new files included. Above both the size accepted (Design or maintainer) and about 500: stop and report before any commit.
 - The benchmarks, when `docs/architecture/guardrails.md` ("Performance") asks for them.
 - `dart tool/coverage.dart <suite>` for every suite the issue names, plus the suites of every package changed. The `app` suite does not fit in one command. Delete `coverage/app-*.lcov`, then run one command each, one after the other (the batches share a generated file), stopping at the first failure:
   1. `dart tool/coverage.dart --no-gate widget`
