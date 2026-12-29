@@ -51,6 +51,7 @@ first if it does not exist yet. The column empties as the refactor goes.
 
 | Rule | Home | Today |
 |---|---|---|
+| When the popup of a foreground task shows | `apps/desktop/lib/state/infra/foreground.dart` | |
 | What the user may do on a title or a version (read only, free tree, collab ownership confirmation, move, keep only, fix) | `state/views/capabilities.dart`, from `Library` and `Title` rules | about 15 checks in `ui/library/`, `ui/title_detail/`, `ui/common/formats.dart` |
 | Version label shown (label, else folder name, generic text) as fields per screen form | `state/views/version_label.dart` | `overview.dart`, `version_list_item.dart`, `version_pane.dart`, `statistics_view.dart` |
 | Alerts of a version (missing plugins, duplicate, not adopted) | `state/views/version_alerts.dart` | `versionAlerts` in `ui/common/formats.dart` |

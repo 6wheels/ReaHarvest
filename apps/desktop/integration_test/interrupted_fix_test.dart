@@ -78,11 +78,11 @@ void main() {
     expect(find.text(title), findsNothing);
 
     // Offered again instead of a new batch.
-    final tasks = h.tasks.length;
     final fixing = h.migration.fix(library, [ballad]);
     await waitForText(tester, title);
     expect(await fixing, isNull);
-    expect(h.tasks.length, tasks);
+    expect(h.tasks.last.state, TaskState.cancelled);
+    final tasks = h.tasks.length;
     expect(File(h.path('Band/Live/Ballad/v1/v1.rpp')).existsSync(), isTrue);
 
     // Undone, after the warning that REAPER is open: the project back in

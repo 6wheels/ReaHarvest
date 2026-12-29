@@ -133,6 +133,9 @@ final class BackgroundTask {
   /// Done, with warnings, failed or cancelled.
   bool get isFinished => !isRunning && !isQueued;
 
+  /// In the foreground, waiting or running: it blocks the interface.
+  bool get isBlocking => foreground && !isFinished;
+
   /// Whether Cancel applies: queued, or running, cancellable and not asked
   /// to stop yet.
   bool get canCancel => isQueued || (isRunning && cancellable && !cancelling);
@@ -358,9 +361,7 @@ final tasksProvider = NotifierProvider<TasksNotifier, List<BackgroundTask>>(
 /// Whether a foreground task waits or runs: the interface is blocked
 /// (SPEC §5.2).
 final foregroundLockedProvider = Provider<bool>(
-  (ref) => ref.watch(
-    tasksProvider.select((t) => t.any((t) => t.foreground && !t.isFinished)),
-  ),
+  (ref) => ref.watch(tasksProvider.select((t) => t.any((t) => t.isBlocking))),
 );
 
 /// Whether the tasks zone is unfolded.

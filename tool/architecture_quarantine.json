@@ -309,7 +309,7 @@
   {
     "file": "apps/desktop/lib/main_showcase.dart",
     "check": "file-lines",
-    "value": 2078,
+    "value": 2075,
     "issue": 376
   },
   {
@@ -1809,20 +1809,6 @@
     "issue": 387
   },
   {
-    "file": "apps/desktop/lib/ui/shell/foreground_task_host.dart",
-    "check": "ui-global-state",
-    "symbol": "_PopupShown",
-    "value": 1,
-    "issue": 383
-  },
-  {
-    "file": "apps/desktop/lib/ui/shell/foreground_task_host.dart",
-    "check": "ui-global-state",
-    "symbol": "foregroundPopupShownProvider",
-    "value": 1,
-    "issue": 383
-  },
-  {
     "file": "apps/desktop/lib/ui/shell/over_library.dart",
     "check": "ui-pure-build",
     "symbol": "BackNavigation.build",
@@ -2462,7 +2448,7 @@
   {
     "file": "apps/desktop/lib/ui/to_sort/to_sort_list.dart",
     "check": "file-lines",
-    "value": 797,
+    "value": 795,
     "issue": 381
   },
   {
@@ -2497,13 +2483,6 @@
     "file": "apps/desktop/lib/ui/to_sort/to_sort_list.dart",
     "check": "ui-feature-import",
     "symbol": "../dialogs/report_dialog.dart",
-    "value": 1,
-    "issue": 381
-  },
-  {
-    "file": "apps/desktop/lib/ui/to_sort/to_sort_list.dart",
-    "check": "ui-feature-import",
-    "symbol": "../versions/version_ui_actions.dart",
     "value": 1,
     "issue": 381
   },
@@ -2700,13 +2679,6 @@
     "file": "apps/desktop/lib/ui/versions/unsorted_view.dart",
     "check": "ui-platform",
     "symbol": "package:path/path.dart",
-    "value": 1,
-    "issue": 380
-  },
-  {
-    "file": "apps/desktop/lib/ui/versions/version_ui_actions.dart",
-    "check": "ui-theme-read",
-    "symbol": "confirm",
     "value": 1,
     "issue": 380
   },

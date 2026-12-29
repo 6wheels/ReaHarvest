@@ -14,11 +14,11 @@ import '../../state/providers.dart';
 import '../../state/tasks.dart';
 import '../../theme/app_theme.dart';
 import '../kit/kit.dart';
+import '../common/action_dialog.dart';
 import '../common/labels.dart';
 import '../common/measured_list.dart';
 import '../common/project_actions.dart';
 import '../dialogs/report_dialog.dart';
-import '../versions/version_ui_actions.dart' show confirm;
 import 'candidate_card.dart';
 import 'fix_dialog.dart';
 import 'move_project_dialog.dart';
@@ -412,20 +412,18 @@ class _ToSortListState extends ConsumerState<ToSortList> {
   /// to the main view; refused with its reason or its report.
   Future<void> _finish(BuildContext context, ToSortLibrary library) async {
     final l10n = AppLocalizations.of(context);
-    final navigator = Navigator.of(context);
     final tasks = ref.read(tasksProvider.notifier);
     final name = library.entry.displayName;
-    if (!(await confirm(
-          context,
-          title: l10n.finishOrganizationTitle(name),
-          content: l10n.finishOrganizationBody,
-          action: l10n.finishOrganizationAction,
-        ) ??
-        false)) {
-      return;
-    }
+    final catalog = ref.read(libraryCatalogProvider);
     try {
-      await ref.read(libraryCatalogProvider).finish(library.entry.id);
+      final done = await confirmAction(
+        context,
+        title: l10n.finishOrganizationTitle(name),
+        content: l10n.finishOrganizationBody,
+        action: l10n.finishOrganizationAction,
+        run: () => catalog.finish(library.entry.id),
+      );
+      if (!done) return;
     } on FinishRefused catch (refused) {
       if (!context.mounted) return;
       switch (refused.problem) {
@@ -456,7 +454,7 @@ class _ToSortListState extends ConsumerState<ToSortList> {
       tasks.notify(failureMessage(l10n, error), level: NoticeLevel.error);
       return;
     }
-    if (context.mounted) navigator.pop();
+    if (context.mounted) closeOwnRoute(context);
   }
 
   /// "Select all", the counter and "Fix…" over the [shown] cards: the

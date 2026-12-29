@@ -97,7 +97,7 @@ void main() {
     );
     await waitFor(
       tester,
-      () => h.tasks.length > batch && !h.tasks[batch].isRunning,
+      () => h.tasks.length > batch && h.tasks[batch].isFinished,
       reason: 'batch done',
     );
     await tapText(tester, 'Close');

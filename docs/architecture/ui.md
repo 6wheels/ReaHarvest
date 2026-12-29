@@ -15,7 +15,7 @@ Rules of `apps/desktop/lib`, on top of [rules.md](rules.md) and
 | No provider or notifier is declared in `ui/`; no top-level mutable `var`, no static mutable field, no top-level `GlobalKey` except the app navigator key in `ui/shell/app_navigator.dart` | auto |
 | `FlutterError.onError` and `PlatformDispatcher.onError` are assigned in `main.dart` only | auto |
 | No rule in a widget: permissions (read-only, free tree, collab ownership, can move, can fix), validations, proposals, sorting and grouping come from `state/views/` or a package. A widget reads booleans and values | review; auto for `isReadOnly`, `isFreeTree`, `createdBy`, `LibraryMode.collab` in `ui/` |
-| A dialog collects and returns values; its caller acts. A widget whose name ends in `Dialog` calls no service | auto |
+| A dialog collects values and hands them to its caller, which acts. A widget whose name ends in `Dialog` calls no service; one that starts a foreground action is opened with `showActionDialog`. | auto |
 
 ## Widgets
 

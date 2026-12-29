@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:reaharvest_library/reaharvest_library.dart';
 
 import '../l10n/app_localizations.dart';
+import 'infra/foreground.dart';
 import 'providers.dart';
 import 'tasks.dart';
 
@@ -86,7 +87,9 @@ class WindowBehavior {
     if (tasks.isNotEmpty) {
       // Quit from the tray: the question needs the window.
       await _shell.show();
-      if (!await ref.read(quitConfirmerProvider)(tasks)) return;
+      final confirm = ref.read(quitConfirmerProvider);
+      final phase = ref.read(foregroundPhaseProvider.notifier);
+      if (!await phase.ask(() => confirm(tasks))) return;
       final notifier = ref.read(tasksProvider.notifier);
       for (final t in tasks) {
         notifier.cancel(t.id);

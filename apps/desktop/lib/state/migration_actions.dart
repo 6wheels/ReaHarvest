@@ -98,39 +98,25 @@ class MigrationActions {
   /// rescanned.
   /// A cancelled batch ends the task with the report of what was done.
   /// While a fix of the library is left to undo, runs nothing and offers
-  /// to undo it instead ([_offerUndo]). Runs in the turn of the library
-  /// ([LibraryTurns]): while it is taken, its task is shown at once,
-  /// queued, and ends cancelled if a fix is left to undo.
+  /// to undo it instead ([_offerUndo]): the task ends cancelled. The task
+  /// is added at once, and runs in the turn of the library ([LibraryTurns]).
   Future<Report?> _fix(
     LibraryEntry entry,
     RootKind source,
     List<MigrationFix> fixes,
     String Function(AppLocalizations l10n) label,
-  ) {
-    final tasks = ref.read(tasksProvider.notifier);
-    // Free turn: a fix left to undo is offered before any task is shown.
-    if (!_turns.isBusy(entry.id)) {
-      return _turns.run(entry.id, () async {
-        if (await _offerUndo(entry)) return null;
-        return tasks.run(
-          label,
-          (task) => _batch(entry, source, fixes, task),
-          openReport: true,
-          foreground: true,
-        );
-      });
-    }
-    return tasks.run(
-      label,
-      (task) async {
-        if (await _offerUndo(entry)) throw const TaskCancelled();
-        return _batch(entry, source, fixes, task);
-      },
-      openReport: true,
-      foreground: true,
-      library: entry.id,
-    );
-  }
+  ) => ref
+      .read(tasksProvider.notifier)
+      .run(
+        label,
+        (task) async {
+          if (await _offerUndo(entry)) throw const TaskCancelled();
+          return _batch(entry, source, fixes, task);
+        },
+        openReport: true,
+        foreground: true,
+        library: entry.id,
+      );
 
   /// The batch of [_fix], under its [task].
   Future<Report> _batch(

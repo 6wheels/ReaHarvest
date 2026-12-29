@@ -155,7 +155,7 @@ void main() {
     final fixing = h.migration.fix(library, [ballad]);
     await waitFor(tester, () => h.tasks.length > before, reason: 'started');
     cancelling.close();
-    await waitFor(tester, () => !h.tasks.last.isRunning, reason: 'cancelled');
+    await waitFor(tester, () => h.tasks.last.isFinished, reason: 'cancelled');
     await fixing;
     expect(h.tasks.last.state, TaskState.cancelled);
     // Its report opens, empty: nothing was done.

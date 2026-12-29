@@ -9,6 +9,7 @@ import '../../l10n/app_localizations.dart';
 import '../../state/tasks.dart';
 import '../../state/version_actions.dart';
 import '../../theme/app_theme.dart';
+import '../common/action_dialog.dart';
 import '../common/formats.dart';
 import '../kit/kit.dart';
 import 'version_ui_actions.dart';
@@ -28,19 +29,17 @@ class TrashView extends ConsumerWidget {
   }) async {
     final l10n = AppLocalizations.of(context);
     final tasks = ref.read(tasksProvider.notifier);
-    final confirmed = await confirm(
-      context,
-      title: l10n.purgeTitle(files.length),
-      content: l10n.purgeHint,
-      action: action,
-      danger: true,
-    );
-    if (confirmed != true || !context.mounted) return;
+    final actions = ref.read(versionActionsProvider);
     try {
-      await ref.read(versionActionsProvider).purge(title, [
-        for (final f in files) f.path,
-      ]);
-      tasks.notify(l10n.trashPurged);
+      final done = await confirmAction(
+        context,
+        title: l10n.purgeTitle(files.length),
+        content: l10n.purgeHint,
+        action: action,
+        danger: true,
+        run: () => actions.purge(title, [for (final f in files) f.path]),
+      );
+      if (done) tasks.notify(l10n.trashPurged);
     } on Object catch (e) {
       fail(tasks, l10n, e);
     }

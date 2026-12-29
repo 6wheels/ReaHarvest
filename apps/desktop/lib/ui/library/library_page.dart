@@ -78,12 +78,12 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
     super.dispose();
   }
 
-  /// Keys handled wherever the focus is, while no dialog covers the page:
+  /// Keys handled wherever the focus is, while nothing blocks the page:
   /// Ctrl+F (⌘F) focuses the search, Escape does what it does in the page
   /// when nothing has the focus.
   bool _onKey(KeyEvent event) {
     if (event is! KeyDownEvent ||
-        !mounted ||
+        ref.read(foregroundLockedProvider) ||
         !(ModalRoute.isCurrentOf(context) ?? true)) {
       return false;
     }

@@ -9,6 +9,7 @@ import '../../l10n/app_localizations.dart';
 import '../../state/navigation.dart';
 import '../../state/tasks.dart';
 import '../../state/version_actions.dart';
+import '../common/action_dialog.dart';
 import 'version_ui_actions.dart';
 
 /// Unsorted files of a title (SPEC §5.8, #180): each one is moved to the
@@ -41,24 +42,21 @@ class UnsortedView extends ConsumerWidget {
     final tasks = ref.read(tasksProvider.notifier);
     final actions = ref.read(versionActionsProvider);
     final name = p.posix.basename(file.path);
-    final confirmed = await confirm(
-      context,
-      title: trash
-          ? l10n.unsortedTrashTitle(name)
-          : l10n.unsortedDeleteTitle(name),
-      content: trash ? l10n.unsortedTrashHint : l10n.unsortedDeleteHint,
-      action: trash ? l10n.unsortedTrash : l10n.unsortedDelete,
-      danger: !trash,
-    );
-    if (confirmed != true || !context.mounted) return;
     try {
-      if (trash) {
-        await actions.trashUnsortedFile(title, file.path);
-        tasks.notify(l10n.unsortedTrashed);
-      } else {
-        await actions.deleteUnsortedFile(title, file.path);
-        tasks.notify(l10n.unsortedDeleted);
-      }
+      final done = await confirmAction(
+        context,
+        title: trash
+            ? l10n.unsortedTrashTitle(name)
+            : l10n.unsortedDeleteTitle(name),
+        content: trash ? l10n.unsortedTrashHint : l10n.unsortedDeleteHint,
+        action: trash ? l10n.unsortedTrash : l10n.unsortedDelete,
+        danger: !trash,
+        run: () => trash
+            ? actions.trashUnsortedFile(title, file.path)
+            : actions.deleteUnsortedFile(title, file.path),
+      );
+      if (!done) return;
+      tasks.notify(trash ? l10n.unsortedTrashed : l10n.unsortedDeleted);
     } on Object catch (e) {
       fail(tasks, l10n, e);
     }

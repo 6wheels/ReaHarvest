@@ -4,37 +4,21 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../state/infra/foreground.dart';
 import '../../state/tasks.dart';
 import '../kit/kit.dart';
 import 'cancel_task_dialog.dart';
 import 'progress_popup.dart';
-import 'foreground_lock.dart';
 import 'tasks_zone.dart';
 
-/// How long a foreground task runs before its popup shows: a quick action
-/// never flashes it, while the interface is blocked from its start. Long
-/// enough for the quick version actions (a copy, a rename), short enough
-/// for the wait not to feel dead.
-const foregroundPopupDelay = Duration(milliseconds: 200);
+/// Time before another try to show the popup, while the navigator is not
+/// there yet.
+const _retryDelay = Duration(milliseconds: 200);
 
-/// Whether the popup of a foreground task is shown: the glass pane over the
-/// tasks zone follows it ([ForegroundLock]).
-final foregroundPopupShownProvider = NotifierProvider<_PopupShown, bool>(
-  _PopupShown.new,
-);
-
-class _PopupShown extends Notifier<bool> {
-  @override
-  bool build() => false;
-
-  void set(bool shown) => state = shown;
-}
-
-/// Shows the foreground tasks ([BackgroundTask.foreground]) one after the
+/// Shows the foreground tasks ([BackgroundTask.isBlocking]) one after the
 /// other, each in a popup over the glass pane that blocks the interface
-/// until the task ends (SPEC §5.2). The popup shows after
-/// [foregroundPopupDelay], and never once its task has ended. Takes no
-/// room.
+/// until the task ends (SPEC §5.2), as soon as [foregroundPhaseProvider]
+/// asks for it and no question is open. Takes no room.
 class ForegroundTaskHost extends ConsumerStatefulWidget {
   const ForegroundTaskHost({super.key});
 
@@ -43,60 +27,59 @@ class ForegroundTaskHost extends ConsumerStatefulWidget {
 }
 
 class _ForegroundTaskHostState extends ConsumerState<ForegroundTaskHost> {
-  /// The task waited for or shown, the delay before its popup, and the
-  /// route of its popup.
+  /// The task shown and the route of its popup.
   int? _shown;
-  Timer? _delay;
   Route<void>? _route;
+  Timer? _retry;
 
-  Iterable<BackgroundTask> _active(List<BackgroundTask> tasks) =>
-      tasks.where((t) => t.foreground && !t.isFinished);
-
-  void _sync(List<BackgroundTask> tasks) {
-    final active = _active(tasks);
-    if (_shown case final id? when !active.any((t) => t.id == id)) {
-      _delay?.cancel();
-      // Removed, not popped: the popup may not be the top route when a
-      // report opens at the same time.
-      if (_route case final route? when route.isActive) {
-        appNavigatorKey.currentState?.removeRoute(route);
-      }
-      _shown = _route = null;
-      ref.read(foregroundPopupShownProvider.notifier).set(false);
+  /// Follows the tasks and the phase: two tasks can follow each other
+  /// without a change of phase.
+  void _sync() {
+    final active = ref.read(tasksProvider).where((t) => t.isBlocking);
+    if (active.any((t) => t.id == _shown)) return;
+    final ended = _route;
+    _shown = _route = null;
+    if (active.isNotEmpty &&
+        ref.read(foregroundPhaseProvider) == ForegroundPhase.popup &&
+        !ref.read(foregroundPhaseProvider.notifier).isAsking) {
+      _show(active.first.id);
     }
-    if (_shown != null || active.isEmpty) return;
-    final id = _shown = active.first.id;
-    _delay = Timer(foregroundPopupDelay, () => _show(id));
+    // After the next popup is there: the page under them never gets the
+    // focus in between. Removed, not popped: the popup may not be the top
+    // route when a report opens at the same time.
+    if (ended != null && ended.isActive) {
+      appNavigatorKey.currentState?.removeRoute(ended);
+    }
   }
 
-  /// Pushes the popup of [id] if its task is still there.
+  /// Pushes the popup of the task [id].
   void _show(int id) {
-    if (_shown != id) return;
     final navigator = appNavigatorKey.currentState;
     if (navigator == null) {
       // The navigator is not there yet: try again, the task stays locked.
-      _delay = Timer(foregroundPopupDelay, () => _show(id));
+      _retry?.cancel();
+      _retry = Timer(_retryDelay, _sync);
       return;
     }
-    if (!_active(ref.read(tasksProvider)).any((t) => t.id == id)) return;
+    _shown = id;
     final route = _route = glassDialogRoute<void>(
       navigator.context,
       (_) => _ProgressPopup(id),
       barrierDismissible: false,
     );
     navigator.push(route);
-    ref.read(foregroundPopupShownProvider.notifier).set(true);
   }
 
   @override
   void dispose() {
-    _delay?.cancel();
+    _retry?.cancel();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    ref.listen(tasksProvider, (_, tasks) => _sync(tasks));
+    ref.listen(tasksProvider, (_, _) => _sync());
+    ref.listen(foregroundPhaseProvider, (_, _) => _sync());
     return const SizedBox.shrink();
   }
 }
@@ -159,7 +142,8 @@ class _ProgressPopupState extends ConsumerState<_ProgressPopup> {
       child: CallbackShortcuts(
         bindings: {const SingleActivator(LogicalKeyboardKey.escape): _cancel},
         child: Focus(
-          autofocus: true,
+          // A question opened with the popup, over it, has the focus.
+          autofocus: ModalRoute.isCurrentOf(context) ?? true,
           child: ProgressPopup(task, onCancel: _cancel),
         ),
       ),

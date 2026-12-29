@@ -9,6 +9,7 @@ import '../../state/providers.dart';
 import '../../state/tasks.dart';
 import '../../state/version_actions.dart';
 import '../../theme/app_theme.dart';
+import '../common/action_dialog.dart';
 import '../kit/kit.dart';
 import '../versions/version_ui_actions.dart';
 
@@ -68,14 +69,16 @@ class _TitleTagsState extends ConsumerState<TitleTags> {
   /// Removes [tag] after confirmation: the tag is shared by the members.
   Future<void> _remove(String tag) async {
     final l10n = AppLocalizations.of(context);
-    final confirmed = await confirm(
-      context,
-      title: l10n.tagRemoveTitle(tag),
-      content: l10n.tagRemoveHint,
-      action: l10n.tagRemoveAction,
+    final title = widget.title;
+    await _edit(
+      (actions) => confirmAction(
+        context,
+        title: l10n.tagRemoveTitle(tag),
+        content: l10n.tagRemoveHint,
+        action: l10n.tagRemoveAction,
+        run: () => actions.removeTag(title, tag),
+      ),
     );
-    if (confirmed != true || !mounted) return;
-    await _edit((actions) => actions.removeTag(widget.title, tag));
   }
 
   @override
