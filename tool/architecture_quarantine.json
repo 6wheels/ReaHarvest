@@ -3035,14 +3035,7 @@
   {
     "file": "packages/index/test/index_test.dart",
     "check": "file-lines",
-    "value": 1028,
-    "issue": 372
-  },
-  {
-    "file": "packages/index/test/index_test.dart",
-    "check": "function-lines",
-    "symbol": "rescans one title of 1,000 as a full scan would",
-    "value": 56,
+    "value": 1022,
     "issue": 372
   },
   {

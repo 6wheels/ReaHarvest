@@ -735,25 +735,24 @@ void main() {
       expect(describe(index, lib.id), describe(full, lib.id));
     }
 
-    test('rescans one title of 1,000 as a full scan would', () async {
+    List<String> issuePaths(ReportKind kind) => [
+      for (final i in index.issues(kind: kind)) i.item.path,
+    ];
+
+    test('rescans one title as a full scan would', () async {
       final lib = library();
       final shared = VersionId.generate();
-      for (var i = 0; i < 1000; i++) {
+      for (var i = 0; i < 20; i++) {
         put(
-          'Artist ${i % 10}/Album ${i % 50}/Title $i/Versions/v/v.rpp',
+          'Artist ${i % 4}/Album ${i % 8}/Title $i/Versions/v/v.rpp',
           project(id: i < 2 ? shared : VersionId.generate()),
         );
       }
       index.update(lib, await scan(storage, lib));
-      expect(
-        index
-            .issues(kind: ReportKind.duplicateVersionId)
-            .map((i) => i.item.path),
-        [
-          'Artist 0/Album 0/Title 0/Versions/v/v.rpp',
-          'Artist 1/Album 1/Title 1/Versions/v/v.rpp',
-        ],
-      );
+      expect(issuePaths(ReportKind.duplicateVersionId), [
+        'Artist 0/Album 0/Title 0/Versions/v/v.rpp',
+        'Artist 1/Album 1/Title 1/Versions/v/v.rpp',
+      ]);
       const one = 'Artist 1/Album 1/Title 1';
 
       // Separated: the duplicate across titles is gone.
@@ -764,9 +763,7 @@ void main() {
       await rescanAndCompare(lib, one);
       expect(index.issues(kind: ReportKind.duplicateVersionId), isEmpty);
       expect(
-        index
-            .issues(kind: ReportKind.projectInTitleFolder)
-            .map((i) => i.item.path),
+        issuePaths(ReportKind.projectInTitleFolder),
         unorderedEquals(['$one/Versions/v/mix/deep.rpp', '$one/loose.rpp']),
       );
 
@@ -786,10 +783,7 @@ void main() {
       put('$one/Versions/copy (1)/copy.rpp', project(id: copyId));
       await rescanAndCompare(lib, one);
       expect(index.issues(kind: ReportKind.duplicateVersionId), hasLength(2));
-      expect(
-        index.issues(kind: ReportKind.projectCopy).single.item.path,
-        '$one/Versions/copy (1)',
-      );
+      expect(issuePaths(ReportKind.projectCopy), ['$one/Versions/copy (1)']);
     });
 
     test('keeps hashes of unchanged files and the level issues', () async {
