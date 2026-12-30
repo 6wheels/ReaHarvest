@@ -24,6 +24,7 @@ Read first: `docs/architecture/ui.md` (the rules), SPEC §7.1 (visual direction)
 - A Material button wraps its content in an `AnimatedTheme`: rebuilt at each keystroke or frame, it restarts its animation each time. Keep the button out of what rebuilds (#231).
 - One `State` owning a whole page: each `setState` lays out every section (#229).
 - A lazy list with items of uneven heights estimates its extent: the scrollbar changes size and the position jumps. Heights are measured and kept by key (#234).
+- `AbsorbPointer` blocks the pointer only, and from the next frame; a `HardwareKeyboard` handler escapes an early key handler. What must stop during a foreground task reads `foregroundPhaseProvider` (#405).
 - Material comes from the `material_ui` package, not from `flutter/material.dart` (SPEC §7.1).
 
 ## Tests to require

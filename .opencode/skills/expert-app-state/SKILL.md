@@ -24,6 +24,7 @@ Read first: "Riverpod" and "Concurrency" in `docs/architecture/rules.md`, "State
 - An error in the chain that starts the application skips everything after it, startup scan and interrupted fix included. Each startup step is tested as it is wired in `main.dart`, with the real types: `Future.timeout` on a `Future.wait` failed at run time only (#298).
 - A closure given to `Isolate.run` captures its whole context: `this`, a `ref` or a notifier makes it fail, or copies far more than needed. Call a top-level or static function with values.
 - Cancellation is cooperative (`TaskControl.checkCancelled`): between two steps, never in the middle of a write.
+- Inside a listener, a provider derived from the one listened to may still hold its old value: compute from the value received (#405).
 - The interface reads the index through a read-only connection; only background isolates write it (SPEC §7.1).
 
 ## Tests to require

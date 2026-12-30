@@ -33,7 +33,7 @@ first if it does not exist yet. The column empties as the refactor goes.
 | Free name `name (n)` | `repository/paths/naming.dart` | four loops in `media_plan.dart`, `freePath` |
 | Version folder name (`<label> - <member>`, then `(n)`) | `repository/paths/naming.dart` | `_Planner._free`, `_withOwner`, `_isFolderOf` |
 | Reserved, excluded, set-aside and application folders; what the listing skips | `repository/paths/conventions.dart` | `_Scanner._add`, `prefillKnownValues`, four filters in `media.dart` and `media_plan.dart` |
-| Application file names (`.library.json`, `Assets`, `Unsorted`…) | `repository/paths/conventions.dart` | private constants in `inventory.dart`, `scanner.dart`, `tool/clean_library.dart`; literals in `title_figures`, `library_statistics`, `version_actions.dart` |
+| Application file names (`.library.json`, `Assets`, `Unsorted`…) | `repository/paths/conventions.dart` | private constants in `inventory.dart`, `scanner.dart`, `tool/clean_library.dart`; literals in `title_figures`, `library_statistics`, `version_actions.dart`, `assets_tab.dart` |
 
 ## Libraries and settings
 
@@ -52,6 +52,7 @@ first if it does not exist yet. The column empties as the refactor goes.
 | Rule | Home | Today |
 |---|---|---|
 | When the popup of a foreground task shows | `apps/desktop/lib/state/infra/foreground.dart` | |
+| Failure of an action: a cancellation is none, the rest goes to the notification zone | `apps/desktop/lib/ui/common/failures.dart` | `fail` in `version_ui_actions.dart`, `to_sort_list.dart`, `project_actions.dart`, `history_view.dart` |
 | What the user may do on a title or a version (read only, free tree, collab ownership confirmation, move, keep only, fix) | `state/views/capabilities.dart`, from `Library` and `Title` rules | about 15 checks in `ui/library/`, `ui/title_detail/`, `ui/common/formats.dart` |
 | Version label shown (label, else folder name, generic text) as fields per screen form | `state/views/version_label.dart` | `overview.dart`, `version_list_item.dart`, `version_pane.dart`, `statistics_view.dart` |
 | Alerts of a version (missing plugins, duplicate, not adopted) | `state/views/version_alerts.dart` | `versionAlerts` in `ui/common/formats.dart` |

@@ -129,7 +129,8 @@ lib/state/services/  library_catalog, library_scans, migration_actions,
                      version_actions, reaper_actions
 lib/state/views/     titles, filters, to_sort, issues, title_files,
                      version_detail, statistics
-lib/state/infra/     ports, tasks, library_turns, reaper, window_behavior, logs
+lib/state/infra/     ports, tasks, foreground, library_turns, reaper,
+                     window_behavior, logs
 ```
 
 - Each service method: resolve the library, run one package operation in an
@@ -156,7 +157,7 @@ Umbrella: #358. Core steps:
 
 | Step | Content | Issues |
 |---|---|---|
-| 1 | Guardrails: architecture check, quarantine, CI | #359 |
+| 1 | Guardrails: architecture check, quarantine, CI | #359, #389 (before step 14) |
 | 2 | Characterization tests: scan and plan dumps; the three duplicate rules pinned | #360, #386 |
 | 3 | Safety fixes of M1, small and targeted | #328 to #332, #334, #385, #390 to #395, #397, #404 to #407, #410 |
 | 4 | `repository` folders, trimmed barrel; `media.dart` and `media_plan.dart` split by file move only | #361 |
@@ -186,4 +187,4 @@ Interface steps ([ui.md](ui.md)):
 | U7 | Title detail split; version alerts and labels as views | #380 |
 | U8 | To sort: view off the UI isolate, choices and selection notifiers, lazy proposals, measured heights, fix preview and report view | #381 (#288, #289) |
 | U9 | Library setup: wizard and form notifiers, one file per step, editors apart from dialogs, shared field groups | #382 |
-| U10 | Shell: app navigator, foreground phase, report-opening event, error hooks in `main.dart`, title bar through the window provider, recovery out of `ui/` | #383 (#348) |
+| U10 | Shell: app navigator, report-opening event, error hooks in `main.dart`, title bar through the window provider, recovery out of `ui/` | #383 (#348) |
