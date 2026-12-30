@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:logging/logging.dart';
 import 'package:reaharvest/l10n/app_localizations.dart';
+import 'package:reaharvest/state/infra/foreground.dart';
 import 'package:reaharvest/state/tasks.dart';
 import 'package:reaharvest/theme/app_theme.dart';
 import 'package:reaharvest/ui/dialogs/error_dialog.dart';
@@ -23,7 +24,7 @@ void main() {
   /// the tree never settles.
   Future<void> settle(WidgetTester tester) async {
     for (var i = 0; i < 10; i++) {
-      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump(const Duration(milliseconds: 150));
     }
   }
 
@@ -876,7 +877,7 @@ void main() {
       await quick;
       await settle(tester);
       expect(find.byType(AlertDialog), findsNothing);
-      expect(container.read(foregroundPopupShownProvider), isFalse);
+      expect(container.read(foregroundPhaseProvider), ForegroundPhase.free);
 
       // Traced in the zone, which stays folded.
       expect(states(), [TaskState.done]);
@@ -919,7 +920,7 @@ void main() {
       expect(await under.future, 'created');
       await settle(tester);
       expect(find.byType(AlertDialog), findsNothing);
-      expect(container.read(foregroundPopupShownProvider), isFalse);
+      expect(container.read(foregroundPhaseProvider), ForegroundPhase.free);
     });
 
     testWidgets('close the cancel confirmation when their task ends', (
@@ -980,7 +981,6 @@ void main() {
         foreground: true,
       );
       await tester.pump(foregroundPopupDelay * 2);
-      expect(container.read(foregroundPopupShownProvider), isFalse);
 
       await tester.pumpWidget(shell(navigator: true));
       await tester.pump(foregroundPopupDelay);

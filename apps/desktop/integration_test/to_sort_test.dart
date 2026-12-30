@@ -42,7 +42,7 @@ void main() {
     );
     await waitFor(
       tester,
-      () => h.tasks.length > before && !h.tasks[before].isRunning,
+      () => h.tasks.length > before && h.tasks[before].isFinished,
       reason: 'batch done',
     );
   }

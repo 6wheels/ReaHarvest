@@ -19,6 +19,7 @@ import 'package:window_manager/window_manager.dart';
 import 'app_window.dart';
 import 'l10n/app_localizations.dart';
 import 'showcase_tokens.dart';
+import 'state/infra/foreground.dart';
 import 'state/navigation.dart';
 import 'state/providers.dart';
 import 'state/reaper.dart';
@@ -34,7 +35,6 @@ import 'ui/common/path_row.dart';
 import 'ui/common/form_row.dart';
 import 'ui/shell/progress_popup.dart';
 import 'ui/shell/cancel_task_dialog.dart';
-import 'ui/shell/foreground_task_host.dart';
 import 'ui/shell/foreground_lock.dart';
 import 'ui/statistics/statistics_view.dart';
 import 'ui/shell/status_trail.dart';
@@ -1980,10 +1980,7 @@ class _LockedZone extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ProviderScope(
-    overrides: [
-      foregroundLockedProvider.overrideWithValue(true),
-      foregroundPopupShownProvider.overrideWithBuild((ref, notifier) => true),
-    ],
+    overrides: [foregroundPhaseProvider.overrideWithBuild((_, _) => .popup)],
     child: Column(
       mainAxisSize: MainAxisSize.min,
       children: [

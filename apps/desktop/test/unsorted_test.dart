@@ -22,14 +22,20 @@ class _Fake extends VersionActions {
   _Fake(super.ref);
 
   final calls = <String>[];
+  Object? failure;
+
+  Future<void> _call(String call) async {
+    if (failure case final failure?) throw failure;
+    calls.add(call);
+  }
 
   @override
-  Future<void> trashUnsortedFile(domain.Title title, String path) async =>
-      calls.add('trash $path');
+  Future<void> trashUnsortedFile(domain.Title title, String path) =>
+      _call('trash $path');
 
   @override
-  Future<void> deleteUnsortedFile(domain.Title title, String path) async =>
-      calls.add('delete $path');
+  Future<void> deleteUnsortedFile(domain.Title title, String path) =>
+      _call('delete $path');
 }
 
 void main() {
@@ -258,6 +264,27 @@ void main() {
       await tester.pumpAndSettle();
       expect(fake.calls, ['delete Artist/Song/Unsorted/notes.txt']);
     });
+
+    for (final (failure, states) in [
+      (const TaskCancelled(), <TaskState>[]),
+      (StateError('boom'), [TaskState.failed]),
+    ]) {
+      testWidgets('is not told as done after $failure', (tester) async {
+        await pump(tester);
+        container.read(versionActionsProvider);
+        fake.failure = failure;
+        await tester.tap(find.byTooltip('Delete permanently'));
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.widgetWithText(FilledButton, 'Delete permanently'),
+        );
+        await tester.pumpAndSettle();
+        expect(find.byType(AlertDialog), findsNothing);
+        expect([
+          for (final t in container.read(tasksProvider)) t.state,
+        ], states);
+      });
+    }
 
     testWidgets('is read only for a member who may not handle it', (
       tester,

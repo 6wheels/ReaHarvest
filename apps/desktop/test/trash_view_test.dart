@@ -40,11 +40,22 @@ class _Fake extends VersionActions {
   _Fake(super.ref, this.purged);
 
   final List<List<String>> purged;
+  Object? failure;
 
   @override
-  Future<void> purge(domain.Title title, List<String> paths) async =>
-      purged.add(paths);
+  Future<void> purge(domain.Title title, List<String> paths) async {
+    if (failure case final failure?) throw failure;
+    purged.add(paths);
+  }
 }
+
+ProviderContainer _container(WidgetTester tester) =>
+    ProviderScope.containerOf(tester.element(find.byType(TrashView)));
+
+/// State of each notice of the tasks zone.
+List<TaskState> _notices(WidgetTester tester) => [
+  for (final t in _container(tester).read(tasksProvider)) t.state,
+];
 
 /// Label [text] of a button of the open dialog.
 Finder _inDialog(String text) =>
@@ -111,7 +122,23 @@ void main() {
         await tester.tap(_inDialog('Cancel'));
         await tester.pumpAndSettle();
         expect(purged, isEmpty);
+        expect(_notices(tester), isEmpty);
       });
+
+      for (final (failure, levels) in [
+        (const TaskCancelled(), <TaskState>[]),
+        (StateError('boom'), [TaskState.failed]),
+      ]) {
+        testWidgets('is not told as done after $failure', (tester) async {
+          await ask(tester, button);
+          (_container(tester).read(versionActionsProvider) as _Fake).failure =
+              failure;
+          await tester.tap(_inDialog(action));
+          await tester.pumpAndSettle();
+          expect(find.byType(AlertDialog), findsNothing);
+          expect(_notices(tester), levels);
+        });
+      }
 
       testWidgets('purges exactly what was asked once confirmed', (
         tester,
@@ -120,6 +147,7 @@ void main() {
         await tester.tap(_inDialog(action));
         await tester.pumpAndSettle();
         expect(purged, [paths]);
+        expect(_notices(tester), [TaskState.done]);
       });
     });
   }

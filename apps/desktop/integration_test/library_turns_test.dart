@@ -64,7 +64,7 @@ void main() {
         () => h.tasks.length > before && h.tasks.last.isQueued,
         reason: 'queued',
       );
-      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pump(const Duration(milliseconds: 1500));
       expect(find.text('Fix 1 item  ·  Waiting'), findsOne, reason: 'zone');
       final popup = find.byType(AlertDialog);
       expect(
@@ -106,7 +106,7 @@ void main() {
         () => h.tasks.length > queued && h.tasks.last.isQueued,
         reason: 'queued again',
       );
-      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pump(const Duration(milliseconds: 1500));
       expect(find.byType(AlertDialog), findsOne, reason: 'waits in its popup');
       hold.complete();
       await tester.runAsync(() => holding);

@@ -147,7 +147,7 @@ void main() {
     await tester.tap(confirm);
     await waitFor(
       tester,
-      () => h.tasks.length > before && !h.tasks[before].isRunning,
+      () => h.tasks.length > before && h.tasks[before].isFinished,
       reason: 'media organized',
     );
     await tapText(tester, 'Close');

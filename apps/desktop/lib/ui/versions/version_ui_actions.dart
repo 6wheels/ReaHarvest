@@ -21,28 +21,16 @@ Future<bool?> confirm(
   bool danger = false,
 }) {
   final l10n = AppLocalizations.of(context);
-  final scheme = Theme.of(context).colorScheme;
   return showGlassDialog<bool>(
     context,
-    (context) => AlertDialog(
-      title: Text(title),
-      content: Text(content),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(false),
-          child: Text(cancel ?? l10n.cancel),
-        ),
-        FilledButton(
-          style: danger
-              ? FilledButton.styleFrom(
-                  backgroundColor: scheme.error,
-                  foregroundColor: scheme.onError,
-                )
-              : null,
-          onPressed: () => Navigator.of(context).pop(true),
-          child: Text(action),
-        ),
-      ],
+    (context) => ConfirmDialog(
+      title: title,
+      content: content,
+      action: action,
+      cancel: cancel ?? l10n.cancel,
+      danger: danger,
+      onConfirm: () => Navigator.of(context).pop(true),
+      onCancel: () => Navigator.of(context).pop(false),
     ),
   );
 }

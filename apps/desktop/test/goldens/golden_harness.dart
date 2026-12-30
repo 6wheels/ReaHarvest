@@ -5,7 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:reaharvest/theme/app_theme.dart';
 
-/// Width of the specimens.
+/// Width of the specimens, unless a test gives another.
 const _width = 360.0;
 
 /// Loads the fonts of the application: the tests would draw boxes instead
@@ -62,6 +62,7 @@ void goldenTest(
   String name,
   Widget Function(BuildContext) child, {
   bool withImages = false,
+  double width = _width,
 }) {
   setUpAll(loadFonts);
   for (final brightness in Brightness.values) {
@@ -79,7 +80,7 @@ void goldenTest(
                   builder: (context) => ColoredBox(
                     color: context.colors.background,
                     child: SizedBox(
-                      width: _width,
+                      width: width,
                       child: Padding(
                         padding: const EdgeInsets.all(Space.m),
                         child: Column(

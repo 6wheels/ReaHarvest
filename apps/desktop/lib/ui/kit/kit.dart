@@ -8,6 +8,7 @@ export 'busy_light.dart';
 export 'check_row.dart';
 export 'choice_light.dart';
 export 'choice_row.dart';
+export 'confirm_dialog.dart';
 export 'disclosure.dart';
 export 'disclosure_tile.dart';
 export 'dropdown.dart';
